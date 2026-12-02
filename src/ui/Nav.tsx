@@ -39,7 +39,6 @@ export function Nav({ active, onChange, liveJourney, liveCombat, liveFellowship 
             onClick={() => onChange(tab.id)}
             aria-current={tab.id === active ? 'page' : undefined}
           >
-            <span aria-hidden="true">{tab.icon}</span>
             {tab.label}
             {live && <span className="count" title="In progress">●</span>}
           </button>

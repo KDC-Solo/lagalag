@@ -734,7 +734,6 @@ export default function App() {
                     this game. One card, three lines, dismissed forever. */}
                 {!oriented && (
                   <div className="orient">
-                    <span aria-hidden="true">👋</span>
                     <div>
                       <p>
                         <strong>New here?</strong> The loop is small:

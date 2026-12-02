@@ -1,31 +1,46 @@
+/* ===================================================================
+   Palette sampled from the rulebooks themselves, not invented: the page
+   ground is #fffcf1, tables band in #e9decd, and the accent throughout
+   is a brick vermilion #c73434 — not gold. Body text is set in a warm
+   brown ink rather than grey-black, and the books are serif from top to
+   bottom. The design is therefore PARCHMENT-FIRST: :root is the light
+   palette, because that is the book's own identity, and dark mode is an
+   honest alternative for playing at night rather than the default.
+   Ornament is original work in the same idiom — the books' own borders
+   are copyrighted illustration and are never reproduced (C1).
+   =================================================================== */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --bg: #12140f;
-  --bg-elevated: #1a1d15;
-  --bg-hover: #22261b;
-  --bg-sunken: #0c0e0a;
-  --border: #2b3021;
-  --border-strong: #3d4530;
-  --fg: #ede8d8;
-  --fg-muted: #a3ab93;
-  --fg-subtle: #6d7660;
-  --accent: #d6a94a;
-  --accent-strong: #e8c169;
-  --accent-fg: #1a1509;
-  --danger: #e08a7a;
-  --success: #8fc26a;
-  --focus: #6fa8e0;
-  /* Stock colour for sheet-like surfaces: a touch warmer and lighter
-     than --bg-elevated, so a sheet reads as paper laid on the table. */
-  --paper: #1d2017;
+  --bg: #f4efe0;
+  --bg-elevated: #fffcf1;
+  --bg-hover: #efe7d4;
+  --bg-sunken: #e9decd;
+  --border: #ddd2b8;
+  --border-strong: #c3b48f;
+  --fg: #2e2317;
+  --fg-muted: #6b5842;
+  --fg-subtle: #94826a;
+  --accent: #c73434;
+  --accent-strong: #a62526;
+  --accent-fg: #fffcf1;
+  --danger: #a62526;
+  --success: #4a6b2f;
+  --focus: #2f6fb3;
+  /* Stock for sheet-like surfaces — the book's own page white. */
+  --paper: #fffcf1;
+  /* Table banding, straight off the page. */
+  --band: #e9decd;
+  --band-alt: #faf5e8;
+  /* Hairline the books rule their headings with. */
+  --rule: #c73434;
 
-  --radius-sm: 7px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
-  --shadow-glow: 0 0 0 1px rgba(214, 169, 74, 0.15), 0 8px 24px rgba(0, 0, 0, 0.4);
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --shadow-sm: 0 1px 2px rgba(60, 42, 20, 0.08);
+  --shadow-md: 0 10px 30px rgba(60, 42, 20, 0.12);
+  --shadow-glow: 0 0 0 1px rgba(199, 52, 52, 0.18), 0 10px 30px rgba(60, 42, 20, 0.14);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -35,33 +50,41 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif;
+  /* The books are serif throughout; sans survives only for the few
+     places digits must line up in a tight column. */
+  --font-sans: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color-scheme: light;
-    --bg: #faf7ee;
-    --bg-elevated: #ffffff;
-    --bg-hover: #f2ecd8;
-    --bg-sunken: #f0ead9;
-    --border: #e3dabd;
-    --border-strong: #cec093;
-    --fg: #221f18;
-    --fg-muted: #5c5642;
-    --fg-subtle: #948c6c;
-    --accent: #93691d;
-    --accent-strong: #7a5615;
-    --accent-fg: #fffaf0;
-    --danger: #ab3a29;
-    --success: #3f7a35;
-    --focus: #2f6fb3;
-    --shadow-sm: 0 1px 2px rgba(40, 30, 10, 0.08);
-    --shadow-md: 0 8px 24px rgba(40, 30, 10, 0.1);
-    --shadow-glow: 0 0 0 1px rgba(147, 105, 29, 0.12), 0 8px 24px rgba(40, 30, 10, 0.1);
-    --paper: #f7f1df;
+/* Night reading: the same page by candle rather than a different app.
+   Grounds go to a deep warm brown-black, the ink lifts to aged paper,
+   and the vermilion brightens just enough to hold on a dark ground. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #16120c;
+    --bg-elevated: #1f1a12;
+    --bg-hover: #2a2318;
+    --bg-sunken: #120e09;
+    --border: #3a3022;
+    --border-strong: #544734;
+    --fg: #ece2cd;
+    --fg-muted: #b3a187;
+    --fg-subtle: #7d6e59;
+    --accent: #e05a4f;
+    --accent-strong: #f07a6c;
+    --accent-fg: #1a120c;
+    --danger: #e07a6c;
+    --success: #9bbd6a;
+    --focus: #6fa8e0;
+    --paper: #1f1a12;
+    --band: #2a2318;
+    --band-alt: #231d14;
+    --rule: #c04a42;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --shadow-glow: 0 0 0 1px rgba(224, 90, 79, 0.2), 0 10px 30px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -1846,4 +1869,327 @@ button.ghost.icon:hover {
   .sheet-gear {
     grid-template-columns: 1fr;
   }
+}
+
+/* ===================================================================
+   ORNAMENT.  The books frame every page: a ruled band with a central
+   device at the head, a vertical motif down the outer margin, a vine
+   along the foot. These are ORIGINAL marks in the same idiom — their
+   artwork is copyrighted illustration and is never reproduced (C1).
+   Authored as inline SVG data URIs so nothing is fetched and the whole
+   thing still works offline.
+   =================================================================== */
+
+:root {
+  /* A chain of diamonds linked by a rule — the simplest honest reading
+     of the books' head-bands, drawn with currentColor so it takes the
+     vermilion from the token rather than hard-coding it. */
+  --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%23c73434' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%23c73434'/%3E%3C/g%3E%3C/svg%3E");
+  --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%23c73434' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%23c73434'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%23c73434'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%23e05a4f' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%23e05a4f'/%3E%3C/g%3E%3C/svg%3E");
+    --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%23e05a4f' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%23e05a4f'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%23e05a4f'/%3E%3C/g%3E%3C/svg%3E");
+  }
+}
+
+/* A framed page: band at the head, vine at the foot. Applied to the
+   surfaces that stand in for a printed page. */
+.framed {
+  position: relative;
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.framed::before,
+.framed::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background-repeat: repeat-x;
+  background-position: center;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.framed::before {
+  top: 0;
+  background-image: var(--ornament-band);
+}
+
+.framed::after {
+  bottom: 2px;
+  height: 10px;
+  background-image: var(--ornament-vine);
+}
+
+/* ---- the page's own type, as the books set it ---- */
+
+body {
+  font-family: var(--font-serif);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+}
+
+/* Section headings in the books are vermilion small caps over a red
+   hairline — that pairing is most of what makes a page read as theirs. */
+.label-caps {
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.66rem;
+}
+
+.sheet-rule {
+  height: 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: none;
+  opacity: 0.5;
+  margin: var(--space-3) 0;
+}
+
+.sheet-rule.thin {
+  opacity: 0.25;
+  margin: var(--space-2) 0;
+}
+
+/* Tables band rather than rule — alternating warm stock, no cell
+   borders, exactly as the weapons and armour tables are set. */
+.sheet-grid .rank-row:nth-child(odd),
+.sheet-gear .gear-line:nth-child(odd) {
+  background: var(--band);
+}
+
+.sheet-grid .rank-row,
+.sheet-gear .gear-line {
+  padding: 4px var(--space-2);
+}
+
+.sheet-section-head {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 3px;
+  margin-bottom: var(--space-2);
+}
+
+/* Numerals stay in the UI face wherever they have to line up. */
+.sheet-attr-value,
+.sheet-derived b,
+.sheet-tally b,
+.roll-math,
+.stepper b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Buttons read as pressed type on paper, not as plastic. */
+button {
+  font-family: var(--font-ui);
+  letter-spacing: 0.02em;
+}
+
+.nav button {
+  font-family: var(--font-ui);
+}
+
+/* ===================================================================
+   THE PAGE, NOT THE CARD.  The books have no floating cards: content
+   sits on one continuous page, divided by ruled headings. Panels keep
+   their class names (too much depends on them) but stop pretending to
+   be elevated objects — no lift, no rounding, a hairline where a rule
+   belongs.
+   =================================================================== */
+
+.roll-panel,
+.hero-form,
+.sheet {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* One ornamental device per page rather than per panel — on the
+   primary surface of each view, so the frame reads as the page's
+   rather than as decoration sprinkled on every box. */
+.roll-panel-main,
+.sheet {
+  position: relative;
+}
+
+.roll-panel-main::before,
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background-image: var(--ornament-band);
+  background-repeat: repeat-x;
+  background-position: center;
+  opacity: 0.8;
+  pointer-events: none;
+  border: 0;
+  width: auto;
+}
+
+.roll-panel-main,
+.sheet {
+  padding-top: var(--space-6);
+}
+
+.sheet::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  right: 0;
+  top: auto;
+  width: auto;
+  height: 10px;
+  background-image: var(--ornament-vine);
+  background-repeat: repeat-x;
+  background-position: center;
+  border: 0;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* Headings sit on a ruled line, as every section in the books does. */
+.view-intro h2 {
+  color: var(--accent);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: var(--space-2);
+}
+
+.roll-panel h3,
+.sheet-name {
+  letter-spacing: 0.01em;
+}
+
+/* Tabs as a ruled index, not a pill bar. */
+.nav {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.nav button {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 var(--space-3);
+}
+
+.nav button.active {
+  background: transparent;
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.nav button:hover {
+  background: transparent;
+  color: var(--accent);
+}
+
+.app-header {
+  background: var(--bg);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 1.05rem;
+}
+
+/* Inputs as ruled fields — a line to write on, not a sunken box. */
+input,
+select,
+textarea {
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+}
+
+button {
+  border-radius: 0;
+}
+
+button.primary {
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.badge {
+  border-radius: 0;
+  font-family: var(--font-ui);
+}
+
+.chip-list li,
+button.chip {
+  border-radius: 0;
+}
+
+/* A full red box reads as an alert, which is not how a book marks
+   anything. Emphasis comes from a marginal rule and red type instead. */
+.hero-card,
+.hero-card.active,
+.eye-panel.is-due,
+.orient,
+.danger-zone {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.hero-card.active {
+  border-color: var(--border);
+  border-left: 3px solid var(--accent);
+}
+
+.hero-card.active header h4 {
+  color: var(--accent);
+}
+
+.orient {
+  background: transparent;
+  border: 0;
+  border-left: 3px solid var(--accent);
+  padding-left: var(--space-4);
+}
+
+.eye-panel.is-due {
+  border-color: var(--border);
+  border-left: 3px solid var(--accent);
+}
+
+.danger-zone {
+  border-color: var(--border);
+  border-left: 3px solid var(--accent);
+}
+
+.toast {
+  border-radius: 0;
 }
