@@ -43,10 +43,10 @@ export default defineConfig({
       // App must be fully usable before the service worker registers and if it
       // never does (N6, N8) — this only adds offline caching on top.
       manifest: {
-        name: 'Wayfarer — Strider Mode Companion',
-        short_name: 'Wayfarer',
+        name: 'Strider — solo companion for The One Ring 2e',
+        short_name: 'Strider',
         description:
-          'Local-first solo companion for The One Ring 2e (Strider Mode) — dice, oracle, journeys, chronicle.',
+          'Local-first solo companion for The One Ring 2e — dice, oracle, journeys, chronicle. Unofficial; no licensed content included.',
         theme_color: '#12140f',
         background_color: '#12140f',
         display: 'standalone',

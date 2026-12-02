@@ -55,6 +55,9 @@ import {
  * room for them so the format doesn't need a breaking change when they land.
  */
 export interface StateEnvelope {
+  /** Never change this string. It is how an export file is recognised,
+   * so renaming it would make every backup a player has already taken
+   * unimportable — see the note in persistence.ts. */
   format: 'wayfarer-export';
   schemaVersion: number;
   exportedAt: string;
@@ -156,7 +159,7 @@ export function parseStateEnvelope(json: string): StateEnvelope {
     parsed === null ||
     (parsed as Record<string, unknown>).format !== 'wayfarer-export'
   ) {
-    throw new ImportError('File is not a Wayfarer export.');
+    throw new ImportError('File is not a Strider export.');
   }
   const envelope = parsed as StateEnvelope;
   if (typeof envelope.schemaVersion !== 'number' || envelope.schemaVersion > SCHEMA_VERSION) {
@@ -202,7 +205,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     throw new ImportError('File is not valid JSON.');
   }
   if (typeof parsed !== 'object' || parsed === null) {
-    throw new ImportError('File is not a Wayfarer content pack.');
+    throw new ImportError('File is not a Strider content pack.');
   }
   const pack = parsed as Partial<StateEnvelope>;
   const incomingTables = pack.oracleTables ?? [];

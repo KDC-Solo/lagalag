@@ -1481,3 +1481,8 @@ button.destructive:hover {
   flex: 1;
   margin: 0;
 }
+
+.app-footer .disclaimer {
+  font-size: 0.72rem;
+  color: var(--fg-subtle);
+}

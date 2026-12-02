@@ -6,6 +6,13 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // The 3D-dice specs run a wasm physics simulation in a real WebGL
+  // context, which on a CPU-constrained machine starves whatever shares
+  // the box — neighbouring specs then fail on timeouts that have nothing
+  // to do with them. CI runners have the headroom and keep the speed of
+  // full parallelism; local runs go serial, which is also the only way
+  // the dice specs' own 12s fallback timeouts stay honest.
+  workers: process.env.CI ? undefined : 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [['list']],

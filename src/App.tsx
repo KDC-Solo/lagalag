@@ -690,7 +690,7 @@ export default function App() {
       <header className="app-header">
         <div className="brand">
           <BrandMark className="brand-mark" />
-          <span>Wayfarer</span>
+          <span>Strider</span>
         </div>
         {hasCompany && (
           <Nav
@@ -740,7 +740,7 @@ export default function App() {
                         <strong>New here?</strong> The loop is small:
                       </p>
                       <ol>
-                        <li>Pick a skill and press Roll — Wayfarer reads the dice and totals them.</li>
+                        <li>Pick a skill and press Roll — Strider reads the dice and totals them.</li>
                         <li>Stuck on what happens next? Ask the Oracle a yes/no question.</li>
                         <li>Everything you do lands in the Chronicle, ready to read back.</li>
                       </ol>
@@ -917,7 +917,7 @@ export default function App() {
                 <div className="view-intro">
                   <h2>Setup</h2>
                   <p>
-                    The step-by-step procedures Wayfarer walks you through — journeys, combats and
+                    The step-by-step procedures Strider walks you through — journeys, combats and
                     downtime — plus your own dice art. Safe to ignore until you want to change how a
                     procedure runs.
                   </p>
@@ -946,6 +946,10 @@ export default function App() {
         <footer className="app-footer">
           {importControl}
           <span>{log.length} log entries · saved in this browser</span>
+          <span className="disclaimer">
+            Unofficial fan-made tool · not affiliated with or endorsed by the publishers of{' '}
+            <em>The One Ring</em>
+          </span>
         </footer>
       </main>
     </>

@@ -51,9 +51,22 @@ Vite + React + TypeScript PWA, no backend.
 - `npm test` — Vitest suite (`src/**/*.test.ts`); `npx vitest run -t "<name>"` for a single test. IndexedDB is polyfilled for tests via `fake-indexeddb` (`src/test-setup.ts`) since Vitest runs in a `node` environment.
 - `npm run test:e2e` — Playwright suite (`e2e/`, real Chromium + real IndexedDB, desktop + mobile projects; starts its own server). First run needs `npx playwright install chromium`. Locally it runs against the **dev server**; with `CI=1` it runs against the **production build** via `vite preview` — use `CI=1 npx playwright test` before trusting anything build-sensitive (asset paths, the service worker, chunk splitting). The deploy workflow gates on both suites.
 
+## Naming
+
+The app is **Strider**. The *storage* identifiers are deliberately still `wayfarer`: the
+IndexedDB database name, the `wayfarer.*` localStorage keys, and the `wayfarer-export`
+format discriminator. IndexedDB has no rename — a new name is just a new empty database —
+so changing them orphans every stored campaign and invalidates every export file a player
+already holds. They are never user-visible. Leave them alone however often the product is
+renamed, and see the note at the top of `persistence.ts`.
+
+A persistent "unofficial, not affiliated" disclaimer sits in the footer and on the welcome
+screen. Keep it: the app is named after a Tolkien character and shares its name with the
+supplement, so making the lack of endorsement explicit is the cheap mitigation.
+
 ## Repository conventions
 
-- Repo lives at `github.com/KDC-Solo/wayfarer` (public). Always commit and push without asking — except ask first if a commit would include copyrighted material.
+- Repo lives at `github.com/KDC-Solo/wayfarer` (public — repo name unchanged; the *app* is called Strider). Always commit and push without asking — except ask first if a commit would include copyrighted material.
 - `docs/` holds the user's personal copy of licensed rulebooks (currently the Strider Mode PDF) and is gitignored wholesale — never commit anything from it. When citing a rule in a commit or code comment, cite the page number, don't quote the book's text.
 - No IDs in the PRD are renumbered once frozen; clarifications append to existing requirement text and get a decision-log entry (see D8–D10) instead of new requirement numbers.
 
@@ -100,7 +113,7 @@ Vite + React + TypeScript PWA, no backend.
 
 ## What this project is
 
-**Strider Mode Companion** is a local-first, offline-capable web app that acts as a bookkeeping/oracle assistant for solo play of *The One Ring 2nd Edition* (Strider Mode). It handles dice resolution, oracle questions, journey procedures, resource tracking, and combat, and produces a readable campaign chronicle as a by-product of play. It supports a company of one to four player-controlled heroes (no Loremaster, no multiplayer).
+**Strider** (the app) is a local-first, offline-capable web app that acts as a bookkeeping/oracle assistant for solo play of *The One Ring 2nd Edition* (Strider Mode). It handles dice resolution, oracle questions, journey procedures, resource tracking, and combat, and produces a readable campaign chronicle as a by-product of play. It supports a company of one to four player-controlled heroes (no Loremaster, no multiplayer).
 
 Full detail lives in `strider-mode-companion-prd.md` — read it before starting any feature work. The sections below are the load-bearing decisions that should shape any implementation.
 

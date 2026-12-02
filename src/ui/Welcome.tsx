@@ -14,7 +14,7 @@ interface Props {
 // and what do I need to use it.
 //
 // The last one matters most and used to be buried in a single line about
-// "bring your own books". Wayfarer ships no licensed content by design
+// "bring your own books". Strider ships no licensed content by design
 // (PRD §5), which means the result tables start empty — so a visitor who
 // doesn't own the books needs to know that *before* investing time, and a
 // visitor who does own them needs to know how much works immediately.
@@ -24,7 +24,7 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation }: Props) 
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    onQuickStart(name.trim() || 'The Wayfarer');
+    onQuickStart(name.trim() || 'The Stranger');
   }
 
   return (
@@ -32,7 +32,7 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation }: Props) 
       <BrandMark className="brand-mark" />
       <h1>The road goes ever on.</h1>
       <p className="lede">
-        Play <em>The One Ring 2e</em> on your own — no group, no Loremaster. Wayfarer rolls the dice,
+        Play <em>The One Ring 2e</em> on your own — no group, no Loremaster. Strider rolls the dice,
         answers the questions a gamemaster normally would, runs your journeys, and writes the whole
         campaign down as you go.
       </p>
@@ -96,6 +96,10 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation }: Props) 
       </p>
       <p className="welcome-fineprint">
         Free · Works offline · Nothing leaves your device · No account, ever
+      </p>
+      <p className="welcome-fineprint">
+        An unofficial fan-made tool. Not affiliated with, endorsed by, or sponsored by the publishers
+        or rights holders of <em>The One Ring</em>. No licensed content is included.
       </p>
     </div>
   );
