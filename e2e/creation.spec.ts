@@ -81,3 +81,20 @@ test('the quick start still gets a player rolling without a pack', async ({ page
   await page.getByRole('button', { name: 'Start playing →' }).click();
   await expect(page.locator('.sheet')).toBeVisible();
 });
+
+test('starting a new campaign returns to the welcome screen with cultures kept', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Load a culture pack').setInputFiles(EXAMPLE_PACK);
+  await page.locator('.make').getByRole('button', { name: 'Back' }).click();
+  await page.getByLabel('Name your hero').fill('Temp');
+  await page.getByRole('button', { name: 'Start playing →' }).click();
+  await expect(page.locator('.sheet')).toBeVisible();
+
+  // Reachable from the Company page while the other tabs are gated.
+  await page.getByRole('button', { name: 'Start a new campaign…' }).click();
+  await page.getByRole('button', { name: 'Clear campaign, keep my content' }).click();
+
+  await expect(page.getByRole('heading', { name: 'The road goes ever on.' })).toBeVisible();
+  await expect(page.getByText('1 culture loaded')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make your hero →' })).toBeEnabled();
+});

@@ -822,6 +822,12 @@ export default function App() {
                   onDiceModeChange={handleDiceModeChange}
                   onAddHero={() => setShowHeroForm(true)}
                 />
+                {/* Its usual home is the Setup tab, which focus mode hides.
+                    Early on, starting over is how you get back to the
+                    welcome screen and a fresh hero, so keep it reachable. */}
+                {FOCUS_ON_CREATION && (
+                  <NewCampaign onExport={handleExport} onConfirm={handleNewCampaign} />
+                )}
                   </>
                 )}
               </>

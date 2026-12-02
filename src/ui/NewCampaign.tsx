@@ -21,8 +21,8 @@ export function NewCampaign({ onExport, onConfirm }: Props) {
       <section className="roll-panel">
         <h3>Start a new campaign</h3>
         <p>
-          Clears your heroes, chronicle, journeys and combats so you can begin again. Your tables,
-          templates and dice packs are kept unless you say otherwise.
+          Clears your heroes, chronicle, journeys and combats so you can begin again and make a new
+          hero. Your cultures, tables, templates and dice packs are kept unless you say otherwise.
         </p>
         <button onClick={() => setArming(true)}>Start a new campaign…</button>
       </section>
@@ -44,18 +44,18 @@ export function NewCampaign({ onExport, onConfirm }: Props) {
       <ul>
         <li>Heroes, chronicle and log — removed</li>
         <li>Journeys, combats and Fellowship phases — removed</li>
-        <li>Tables, Lore Table, templates and dice packs — {keepContent ? 'kept' : 'removed'}</li>
+        <li>Cultures, callings, tables, Lore Table, templates and dice packs — {keepContent ? 'kept' : 'removed'}</li>
       </ul>
 
       <label>
         <input type="checkbox" checked={keepContent} onChange={(e) => setKeepContent(e.target.checked)} />
-        Keep the table content I transcribed from my books
+        Keep the content I loaded from my books (cultures, tables…)
       </label>
 
       <div className="toolbar">
         <button onClick={() => setArming(false)}>Cancel</button>
         <button className="destructive" onClick={() => onConfirm({ keepContent })}>
-          {keepContent ? 'Clear campaign, keep my tables' : 'Clear everything'}
+          {keepContent ? 'Clear campaign, keep my content' : 'Clear everything'}
         </button>
       </div>
     </section>
