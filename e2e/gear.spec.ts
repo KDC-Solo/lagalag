@@ -38,17 +38,19 @@ test('gear attaches to a hero and totals Load and Protection', async ({ page }) 
 
   await openTab(page, 'Company');
   await page.getByRole('button', { name: 'Sheet' }).click();
-  const gear = page.locator('.hero-sheet').getByRole('group', { name: 'War gear' });
+  const sheet = page.locator('.sheet');
+  await sheet.getByRole('button', { name: 'Edit' }).click();
 
-  await gear.getByLabel('Add weapons').selectOption({ label: 'Testblade (4/16)' });
-  await gear.getByRole('button', { name: 'Add', exact: true }).first().click();
-  await gear.getByLabel('Add armour').selectOption({ label: 'Testmail (3d)' });
-  await gear.getByRole('button', { name: 'Add', exact: true }).last().click();
-  await gear.getByLabel('Add armour').selectOption({ label: 'Testhelm (1d)' });
-  await gear.getByRole('button', { name: 'Add', exact: true }).last().click();
+  await sheet.getByLabel('Choose weapons').selectOption({ label: 'Testblade (4/16)' });
+  await sheet.getByRole('button', { name: 'Add weapons' }).click();
+
+  for (const label of ['Testmail (3d)', 'Testhelm (1d)']) {
+    await sheet.getByLabel('Choose armour').selectOption({ label });
+    await sheet.getByRole('button', { name: 'Add armour' }).click();
+  }
 
   // Load 2+9+4; Protection is the suit plus the additive helm.
-  await expect(gear.getByText(/Load 15 · Protection 4d/)).toBeVisible();
+  await expect(sheet.getByText(/Load 15 · Protection 4d/)).toBeVisible();
 });
 
 test('a bestiary foe spawns with its stat block instead of being retyped', async ({ page }) => {
@@ -68,8 +70,6 @@ test('a bestiary foe spawns with its stat block instead of being retyped', async
 
 test('a favoured skill rolls Favoured without being told', async ({ page }) => {
   await createHero(page, 'Beran');
-  await page.getByRole('button', { name: 'Sheet' }).click();
-  await page.locator('.hero-sheet').getByRole('button', { name: 'Done' }).click();
 
   // No favoured skills yet, so the roll starts Normal.
   await expect(page.locator('.roll-panel-main').getByLabel(/^Favour/)).toHaveValue('normal');

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Hero } from '../engine/types.ts';
 import { totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
 
@@ -12,18 +12,28 @@ interface Props {
   onClose: () => void;
 }
 
-// F1.1's other half. HeroForm gets a hero onto the roster quickly; this
-// is where the player copies in their actual character sheet — skill
-// ranks, combat proficiencies, Valour, Wisdom, and the free-text lists.
-// Without it every roll used whatever placeholder rank the quick start
-// invented, and combat had no proficiencies at all.
-//
-// Names are open strings throughout (NG2): the eighteen seeded skills are
-// a starting point, and proficiency names come from the player's own book.
+/**
+ * F1.1's other half — where a real character is copied in.
+ *
+ * Built read-first. The sheet is consulted constantly and edited maybe
+ * twice a campaign, so it renders as the artifact a player recognises and
+ * only becomes a form when they ask for one. The previous version made
+ * every value a live stepper: forty-odd controls to read twenty numbers.
+ *
+ * Ranks are the exception and stay tappable in both modes — they're the
+ * thing most often changed, and a pip is one tap where a stepper was
+ * three presses.
+ */
+
+const MAX_RANK = 6;
 
 export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClose }: Props) {
-  const [newProficiency, setNewProficiency] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [filter, setFilter] = useState('');
   const [newSkill, setNewSkill] = useState('');
+  const [newProficiency, setNewProficiency] = useState('');
+
+  const favoured = useMemo(() => new Set(hero.favouredSkills ?? []), [hero.favouredSkills]);
 
   function setField<K extends keyof Hero>(key: K, value: Hero[K]) {
     onChange({ ...hero, [key]: value });
@@ -33,10 +43,21 @@ export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClos
     onChange({ ...hero, skills: { ...hero.skills, [name]: clamp(rank) } });
   }
 
-  function removeSkill(name: string) {
-    const next = { ...hero.skills };
+  function setProficiency(name: string, rank: number) {
+    onChange({ ...hero, combatProficiencies: { ...hero.combatProficiencies, [name]: clamp(rank) } });
+  }
+
+  function toggleFavoured(name: string) {
+    const next = new Set(favoured);
+    if (next.has(name)) next.delete(name);
+    else next.add(name);
+    setField('favouredSkills', [...next]);
+  }
+
+  function without(record: Record<string, number>, name: string) {
+    const next = { ...record };
     delete next[name];
-    setField('skills', next);
+    return next;
   }
 
   function addSkill() {
@@ -46,16 +67,6 @@ export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClos
     setNewSkill('');
   }
 
-  function setProficiency(name: string, rank: number) {
-    onChange({ ...hero, combatProficiencies: { ...hero.combatProficiencies, [name]: clamp(rank) } });
-  }
-
-  function removeProficiency(name: string) {
-    const next = { ...hero.combatProficiencies };
-    delete next[name];
-    setField('combatProficiencies', next);
-  }
-
   function addProficiency() {
     const name = newProficiency.trim();
     if (!name || name in hero.combatProficiencies) return;
@@ -63,220 +74,230 @@ export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClos
     setNewProficiency('');
   }
 
+  const needle = filter.trim().toLowerCase();
+  const skillNames = Object.keys(hero.skills).filter((n) => !needle || n.toLowerCase().includes(needle));
+  const proficiencyNames = Object.keys(hero.combatProficiencies);
+  const descriptor = [hero.culture, hero.calling].filter(Boolean).join(' · ');
+  const weapons = hero.weapons ?? [];
+  const armour = hero.armour ?? [];
+  const showGear =
+    weaponLibrary.length > 0 || armourLibrary.length > 0 || weapons.length > 0 || armour.length > 0;
+
   return (
-    <section className="roll-panel hero-sheet">
-      <div className="sheet-head">
-        <h3>{hero.name}'s sheet</h3>
-        <button className="ghost" onClick={onClose}>
-          Done
-        </button>
-      </div>
-
-      <div className="roll-fields">
-        <label>
-          Name
-          <input value={hero.name} onChange={(e) => setField('name', e.target.value)} />
-        </label>
-        <label>
-          Culture
-          <input value={hero.culture} onChange={(e) => setField('culture', e.target.value)} />
-        </label>
-        <label>
-          Calling
-          <input value={hero.calling} onChange={(e) => setField('calling', e.target.value)} />
-        </label>
-      </div>
-
-      <fieldset>
-        <legend>Attributes</legend>
-        <div className="stat-row">
-          {(['strength', 'heart', 'wits'] as const).map((attr) => (
-            <Stepper
-              key={attr}
-              label={attr[0].toUpperCase() + attr.slice(1)}
-              value={hero.attributes[attr]}
-              onChange={(v) => setField('attributes', { ...hero.attributes, [attr]: clamp(v) })}
+    <section className="sheet">
+      <header className="sheet-top">
+        <div className="sheet-ident">
+          {editing ? (
+            <input
+              className="sheet-name-input"
+              value={hero.name}
+              aria-label="Name"
+              onChange={(e) => setField('name', e.target.value)}
             />
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Standard of living &amp; standing</legend>
-        <div className="stat-row">
-          <Stepper label="Valour" value={hero.valour} onChange={(v) => setField('valour', clamp(v))} />
-          <Stepper label="Wisdom" value={hero.wisdom} onChange={(v) => setField('wisdom', clamp(v))} />
-        </div>
-        <label>
-          Patron
-          <input value={hero.patron} onChange={(e) => setField('patron', e.target.value)} />
-        </label>
-      </fieldset>
-
-      <fieldset>
-        <legend>Skills</legend>
-        {/* Book order, not alphabetical: you copy a character sheet
-            straight down, and hunting for each name would be worse. */}
-        <div className="skill-grid">
-          {Object.keys(hero.skills).map((name) => (
-            <Stepper
-              key={name}
-              label={name}
-              value={hero.skills[name]}
-              onChange={(v) => setSkill(name, v)}
-              onRemove={() => removeSkill(name)}
-            />
-          ))}
-        </div>
-        <div className="quickstart-row">
-          <input
-            value={newSkill}
-            placeholder="Add a skill"
-            aria-label="New skill"
-            onChange={(e) => setNewSkill(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                addSkill();
-              }
-            }}
-          />
-          <button onClick={addSkill} disabled={!newSkill.trim()}>
-            Add
-          </button>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>Combat proficiencies</legend>
-        {Object.keys(hero.combatProficiencies).length === 0 && (
-          <p>None yet — add the weapon skills from your sheet so attacks can roll against them.</p>
-        )}
-        <div className="skill-grid">
-          {Object.keys(hero.combatProficiencies)
-            .sort((a, b) => a.localeCompare(b))
-            .map((name) => (
-              <Stepper
-                key={name}
-                label={name}
-                value={hero.combatProficiencies[name]}
-                onChange={(v) => setProficiency(name, v)}
-                onRemove={() => removeProficiency(name)}
+          ) : (
+            <h3 className="sheet-name">{hero.name}</h3>
+          )}
+          {editing ? (
+            <div className="sheet-add">
+              <input
+                value={hero.culture}
+                aria-label="Culture"
+                placeholder="Culture"
+                onChange={(e) => setField('culture', e.target.value)}
               />
-            ))}
+              <input
+                value={hero.calling}
+                aria-label="Calling"
+                placeholder="Calling"
+                onChange={(e) => setField('calling', e.target.value)}
+              />
+            </div>
+          ) : (
+            descriptor && <p className="sheet-sub">{descriptor}</p>
+          )}
         </div>
-        <div className="quickstart-row">
-          <input
-            value={newProficiency}
-            placeholder="Swords, Bows, Axes…"
-            aria-label="New combat proficiency"
-            onChange={(e) => setNewProficiency(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                addProficiency();
-              }
-            }}
-          />
-          <button onClick={addProficiency} disabled={!newProficiency.trim()}>
-            Add
+        <div className="sheet-actions">
+          <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>
+          <button className="ghost" onClick={onClose}>
+            Close
           </button>
         </div>
-      </fieldset>
+      </header>
 
-      {(weaponLibrary.length > 0 || armourLibrary.length > 0) && (
-        <fieldset>
-          <legend>War gear</legend>
-          <p className="hint">
-            Picked from your imported libraries, so attacks fill in damage and Injury for you.
-            {(hero.weapons?.length || hero.armour?.length) ? (
-              <>
-                {' '}Load {totalLoad(hero.weapons ?? [], hero.armour ?? [])} · Protection{' '}
-                {totalProtection(hero.armour ?? [])}d
-              </>
-            ) : null}
-          </p>
-          <LibraryPicker
-            label="Weapons"
-            library={weaponLibrary}
-            chosen={hero.weapons ?? []}
-            describe={(w) => `${w.name} (${w.damage}/${w.injury})`}
-            onChange={(next) => setField('weapons', next)}
+      <Rule />
+
+      <div className="sheet-attrs">
+        {(['strength', 'heart', 'wits'] as const).map((attr) => (
+          <div className="sheet-attr" key={attr}>
+            <span className="label-caps">{attr}</span>
+            {editing ? (
+              <input
+                type="number"
+                className="sheet-attr-input"
+                value={hero.attributes[attr]}
+                aria-label={attr[0].toUpperCase() + attr.slice(1)}
+                onChange={(e) =>
+                  setField('attributes', { ...hero.attributes, [attr]: clamp(Number(e.target.value)) })
+                }
+              />
+            ) : (
+              <span className="sheet-attr-value">{hero.attributes[attr]}</span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <Rule thin />
+
+      <div className="sheet-derived">
+        <span>
+          Endurance <b>{hero.resources.endurance}</b>
+        </span>
+        <span>
+          Hope <b>{hero.resources.hope}</b>
+        </span>
+        {hero.parry !== undefined && (
+          <span>
+            Parry <b>{hero.parry}</b>
+          </span>
+        )}
+        <RankLine label="Valour" rank={hero.valour} onSet={(r) => setField('valour', r)} />
+        <RankLine label="Wisdom" rank={hero.wisdom} onSet={(r) => setField('wisdom', r)} />
+      </div>
+
+      <Rule />
+
+      <div className="sheet-section-head">
+        <span className="label-caps">Skills</span>
+        <input
+          className="sheet-filter"
+          value={filter}
+          aria-label="Filter skills"
+          placeholder="Filter…"
+          onChange={(e) => setFilter(e.target.value)}
+        />
+      </div>
+
+      <div className="sheet-grid">
+        {skillNames.map((name) => (
+          <RankRow
+            key={name}
+            name={name}
+            rank={hero.skills[name]}
+            favoured={favoured.has(name)}
+            editing={editing}
+            onSet={(r) => setSkill(name, r)}
+            onToggleFavoured={() => toggleFavoured(name)}
+            onRemove={() => setField('skills', without(hero.skills, name))}
           />
-          <LibraryPicker
-            label="Armour"
-            library={armourLibrary}
-            chosen={hero.armour ?? []}
-            describe={(a) => `${a.name} (${a.protection}d)`}
-            onChange={(next) => setField('armour', next)}
-          />
-        </fieldset>
+        ))}
+      </div>
+      {skillNames.length === 0 && <p className="sheet-empty">No skill matches “{filter}”.</p>}
+
+      <p className="sheet-legend">★ favoured — rolls two Feat dice and keeps the better</p>
+
+      {editing && (
+        <AddRow label="skill" value={newSkill} placeholder="Add a skill" onChange={setNewSkill} onAdd={addSkill} />
       )}
 
-      <ListField label="Virtues" values={hero.virtues} onChange={(v) => setField('virtues', v)} />
-      <ListField label="Rewards" values={hero.rewards} onChange={(v) => setField('rewards', v)} />
-      <ListField label="Gear" values={hero.gear} onChange={(v) => setField('gear', v)} />
-    </section>
-  );
-}
+      <Rule />
 
-/** Add-from-library / remove, for weapons and armour alike. */
-function LibraryPicker<T extends { id: string; name: string }>({
-  label,
-  library,
-  chosen,
-  describe,
-  onChange,
-}: {
-  label: string;
-  library: T[];
-  chosen: T[];
-  describe: (item: T) => string;
-  onChange: (next: T[]) => void;
-}) {
-  const [pick, setPick] = useState('');
-  if (library.length === 0) return null;
-  return (
-    <div>
-      <ul className="chip-list">
-        {chosen.map((item, i) => (
-          <li key={`${item.id}-${i}`}>
-            <span>{describe(item)}</span>
-            <button
-              className="ghost"
-              aria-label={`Remove ${item.name}`}
-              onClick={() => onChange(chosen.filter((_, j) => j !== i))}
-            >
-              ✕
-            </button>
-          </li>
-        ))}
-        {chosen.length === 0 && <li className="empty">None</li>}
-      </ul>
-      <div className="quickstart-row">
-        <label className="grow">
-          Add {label.toLowerCase()}
-          <select value={pick} onChange={(e) => setPick(e.target.value)}>
-            <option value="">Choose…</option>
-            {library.map((item) => (
-              <option key={item.id} value={item.id}>
-                {describe(item)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          onClick={() => {
-            const item = library.find((i) => i.id === pick);
-            if (item) onChange([...chosen, item]);
-            setPick('');
-          }}
-          disabled={!pick}
-        >
-          Add
-        </button>
+      <div className="sheet-section-head">
+        <span className="label-caps">Combat proficiencies</span>
       </div>
-    </div>
+      {proficiencyNames.length === 0 ? (
+        <p className="sheet-empty">
+          None yet — add the weapon skills from your sheet so attacks can roll against them.
+        </p>
+      ) : (
+        <div className="sheet-grid">
+          {proficiencyNames.map((name) => (
+            <RankRow
+              key={name}
+              name={name}
+              rank={hero.combatProficiencies[name]}
+              editing={editing}
+              onSet={(r) => setProficiency(name, r)}
+              onRemove={() => setField('combatProficiencies', without(hero.combatProficiencies, name))}
+            />
+          ))}
+        </div>
+      )}
+      {editing && (
+        <AddRow
+          label="combat proficiency"
+          value={newProficiency}
+          placeholder="Swords, Bows, Axes…"
+          onChange={setNewProficiency}
+          onAdd={addProficiency}
+        />
+      )}
+
+      {showGear && (
+        <>
+          <Rule />
+          <div className="sheet-section-head">
+            <span className="label-caps">War gear</span>
+            {(weapons.length > 0 || armour.length > 0) && (
+              <span className="sheet-tally">
+                Load <b>{totalLoad(weapons, armour)}</b> · Protection <b>{totalProtection(armour)}d</b>
+              </span>
+            )}
+          </div>
+          <div className="sheet-gear">
+            {weapons.map((w, i) => (
+              <GearLine
+                key={`${w.id}-${i}`}
+                text={`${w.name} — ${w.damage}/${w.injury}`}
+                name={w.name}
+                editing={editing}
+                onRemove={() => setField('weapons', weapons.filter((_, j) => j !== i))}
+              />
+            ))}
+            {armour.map((a, i) => (
+              <GearLine
+                key={`${a.id}-${i}`}
+                text={`${a.name} — ${a.protection}d`}
+                name={a.name}
+                editing={editing}
+                onRemove={() => setField('armour', armour.filter((_, j) => j !== i))}
+              />
+            ))}
+            {weapons.length === 0 && armour.length === 0 && <p className="sheet-empty">Nothing carried.</p>}
+          </div>
+          {editing && (
+            <>
+              <LibraryPicker
+                label="weapons"
+                library={weaponLibrary}
+                describe={(w) => `${w.name} (${w.damage}/${w.injury})`}
+                onPick={(w) => setField('weapons', [...weapons, w])}
+              />
+              <LibraryPicker
+                label="armour"
+                library={armourLibrary}
+                describe={(a) => `${a.name} (${a.protection}d)`}
+                onPick={(a) => setField('armour', [...armour, a])}
+              />
+            </>
+          )}
+        </>
+      )}
+
+      <Rule />
+
+      <div className="sheet-lists">
+        <ListField
+          label="Distinctive features"
+          values={hero.distinctiveFeatures ?? []}
+          editing={editing}
+          onChange={(v) => setField('distinctiveFeatures', v)}
+        />
+        <ListField label="Virtues" values={hero.virtues} editing={editing} onChange={(v) => setField('virtues', v)} />
+        <ListField label="Rewards" values={hero.rewards} editing={editing} onChange={(v) => setField('rewards', v)} />
+        <ListField label="Gear" values={hero.gear} editing={editing} onChange={(v) => setField('gear', v)} />
+      </div>
+    </section>
   );
 }
 
@@ -284,92 +305,233 @@ function clamp(value: number): number {
   return Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
 }
 
-function Stepper({
-  label,
-  value,
-  onChange,
+/** The sheet's divider — ruled like the printed page, not a CSS border. */
+function Rule({ thin = false }: { thin?: boolean }) {
+  return <div className={thin ? 'sheet-rule thin' : 'sheet-rule'} role="presentation" />;
+}
+
+/**
+ * Ranks as pips. Tapping pip N sets rank N; tapping the pip that *is* the
+ * current rank steps back down, so a mis-tap costs one more tap instead of
+ * a trip to another control.
+ */
+function Pips({ name, rank, onSet }: { name: string; rank: number; onSet: (rank: number) => void }) {
+  return (
+    <span className="pips">
+      {Array.from({ length: MAX_RANK }, (_, i) => i + 1).map((n) => (
+        <button
+          key={n}
+          type="button"
+          className="pip"
+          aria-pressed={n <= rank}
+          aria-label={`Set ${name} to rank ${n}`}
+          onClick={() => onSet(rank === n ? n - 1 : n)}
+        />
+      ))}
+    </span>
+  );
+}
+
+function RankRow({
+  name,
+  rank,
+  favoured = false,
+  editing,
+  onSet,
+  onToggleFavoured,
   onRemove,
 }: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  onRemove?: () => void;
+  name: string;
+  rank: number;
+  favoured?: boolean;
+  editing: boolean;
+  onSet: (rank: number) => void;
+  onToggleFavoured?: () => void;
+  onRemove: () => void;
 }) {
   return (
-    <div className="sheet-stat">
-      <span className="sheet-stat-label">{label}</span>
-      <span className="stepper">
-        <button onClick={() => onChange(value - 1)} aria-label={`Decrease ${label}`}>
-          −
-        </button>
-        <b>{value}</b>
-        <button onClick={() => onChange(value + 1)} aria-label={`Increase ${label}`}>
-          +
-        </button>
-        {onRemove && (
-          <button className="ghost" onClick={onRemove} aria-label={`Remove ${label}`}>
-            ✕
-          </button>
+    <div className={favoured ? 'rank-row is-favoured' : 'rank-row'}>
+      <span className="rank-name">
+        {name}
+        {favoured && (
+          <span className="rank-star" aria-label="favoured">
+            ★
+          </span>
         )}
       </span>
+      <Pips name={name} rank={rank} onSet={onSet} />
+      {editing && (
+        <span className="rank-tools">
+          {onToggleFavoured && (
+            <button
+              className="ghost icon"
+              aria-label={favoured ? `Unmark ${name} as favoured` : `Mark ${name} as favoured`}
+              onClick={onToggleFavoured}
+            >
+              ★
+            </button>
+          )}
+          <button className="ghost icon" aria-label={`Remove ${name}`} onClick={onRemove}>
+            ✕
+          </button>
+        </span>
+      )}
     </div>
   );
 }
 
-/** Virtues, rewards and gear are free-text lists — one line each, since
- * their content is core-rulebook material the app doesn't ship. */
+/** Valour and Wisdom read with the derived stats but are player-set. */
+function RankLine({ label, rank, onSet }: { label: string; rank: number; onSet: (rank: number) => void }) {
+  return (
+    <span className="rank-inline">
+      {label} <Pips name={label} rank={rank} onSet={onSet} />
+    </span>
+  );
+}
+
+function AddRow({
+  label,
+  value,
+  placeholder,
+  onChange,
+  onAdd,
+}: {
+  label: string;
+  value: string;
+  placeholder: string;
+  onChange: (value: string) => void;
+  onAdd: () => void;
+}) {
+  return (
+    <div className="sheet-add">
+      <input
+        value={value}
+        placeholder={placeholder}
+        aria-label={`New ${label}`}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onAdd();
+          }
+        }}
+      />
+      <button onClick={onAdd} disabled={!value.trim()} aria-label={`Add ${label}`}>
+        Add
+      </button>
+    </div>
+  );
+}
+
+function GearLine({
+  text,
+  name,
+  editing,
+  onRemove,
+}: {
+  text: string;
+  name: string;
+  editing: boolean;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="gear-line">
+      <span>{text}</span>
+      {editing && (
+        <button className="ghost icon" aria-label={`Remove ${name}`} onClick={onRemove}>
+          ✕
+        </button>
+      )}
+    </div>
+  );
+}
+
+function LibraryPicker<T extends { id: string; name: string }>({
+  label,
+  library,
+  describe,
+  onPick,
+}: {
+  label: string;
+  library: T[];
+  describe: (item: T) => string;
+  onPick: (item: T) => void;
+}) {
+  const [pick, setPick] = useState('');
+  if (library.length === 0) return null;
+  return (
+    <div className="sheet-add">
+      <select value={pick} aria-label={`Choose ${label}`} onChange={(e) => setPick(e.target.value)}>
+        <option value="">Add {label}…</option>
+        {library.map((item) => (
+          <option key={item.id} value={item.id}>
+            {describe(item)}
+          </option>
+        ))}
+      </select>
+      <button
+        onClick={() => {
+          const item = library.find((i) => i.id === pick);
+          if (item) onPick(item);
+          setPick('');
+        }}
+        disabled={!pick}
+        aria-label={`Add ${label}`}
+      >
+        Add
+      </button>
+    </div>
+  );
+}
+
+/** Free-text lists — their content is rulebook material the app doesn't ship. */
 function ListField({
   label,
   values,
+  editing,
   onChange,
 }: {
   label: string;
   values: string[];
+  editing: boolean;
   onChange: (values: string[]) => void;
 }) {
   const [draft, setDraft] = useState('');
-
-  function add() {
-    const v = draft.trim();
-    if (!v) return;
-    onChange([...values, v]);
-    setDraft('');
-  }
+  if (!editing && values.length === 0) return null;
 
   return (
-    <fieldset>
-      <legend>{label}</legend>
+    <div className="sheet-list">
+      <span className="label-caps">{label}</span>
       <ul className="chip-list">
         {values.map((v, i) => (
           <li key={`${v}-${i}`}>
             <span>{v}</span>
-            <button
-              className="ghost"
-              onClick={() => onChange(values.filter((_, j) => j !== i))}
-              aria-label={`Remove ${v}`}
-            >
-              ✕
-            </button>
+            {editing && (
+              <button
+                className="ghost icon"
+                aria-label={`Remove ${v}`}
+                onClick={() => onChange(values.filter((_, j) => j !== i))}
+              >
+                ✕
+              </button>
+            )}
           </li>
         ))}
         {values.length === 0 && <li className="empty">None</li>}
       </ul>
-      <div className="quickstart-row">
-        <input
+      {editing && (
+        <AddRow
+          label={`${label.toLowerCase()} entry`}
           value={draft}
-          aria-label={`New ${label.toLowerCase()} entry`}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
+          placeholder={`Add to ${label.toLowerCase()}`}
+          onChange={setDraft}
+          onAdd={() => {
+            if (!draft.trim()) return;
+            onChange([...values, draft.trim()]);
+            setDraft('');
           }}
         />
-        <button onClick={add} disabled={!draft.trim()}>
-          Add
-        </button>
-      </div>
-    </fieldset>
+      )}
+    </div>
   );
 }

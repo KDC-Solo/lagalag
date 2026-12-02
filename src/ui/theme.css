@@ -16,6 +16,9 @@
   --danger: #e08a7a;
   --success: #8fc26a;
   --focus: #6fa8e0;
+  /* Stock colour for sheet-like surfaces: a touch warmer and lighter
+     than --bg-elevated, so a sheet reads as paper laid on the table. */
+  --paper: #1d2017;
 
   --radius-sm: 7px;
   --radius-md: 12px;
@@ -58,6 +61,7 @@
     --shadow-sm: 0 1px 2px rgba(40, 30, 10, 0.08);
     --shadow-md: 0 8px 24px rgba(40, 30, 10, 0.1);
     --shadow-glow: 0 0 0 1px rgba(147, 105, 29, 0.12), 0 8px 24px rgba(40, 30, 10, 0.1);
+    --paper: #f7f1df;
   }
 }
 
@@ -1497,4 +1501,349 @@ button.destructive:hover {
 .name-gloss strong {
   font-family: var(--font-serif);
   color: var(--fg-muted);
+}
+
+/* ===================================================================
+   THE SHEET — the character sheet as the artifact a player recognises,
+   not a web form. Warm stock, ruled dividers, small-caps labels, ranks
+   as pips. This section also establishes the vocabulary the rest of the
+   app borrows: .label-caps, .sheet-rule, .pips.
+   =================================================================== */
+
+.sheet {
+  position: relative;
+  /* A sheet reads as a page: past ~44rem the skill columns sprawl and
+     the pips strand themselves from their names. */
+  max-width: 44rem;
+  background: var(--paper);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-5) var(--space-5) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Corner marks, as printed sheets are trimmed. Decorative only. */
+.sheet::before,
+.sheet::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.sheet::before {
+  top: 7px;
+  left: 7px;
+  border-width: 1px 0 0 1px;
+}
+
+.sheet::after {
+  bottom: 7px;
+  right: 7px;
+  border-width: 0 1px 1px 0;
+}
+
+.sheet-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.sheet-ident {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.sheet-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+}
+
+.sheet-name-input {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  padding: var(--space-1) var(--space-2);
+}
+
+.sheet-sub {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  font-style: italic;
+  color: var(--fg-muted);
+}
+
+.sheet-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* A ruled divider rather than a border — the pair of hairlines is what
+   makes it read as a sheet rather than a card. */
+.sheet-rule {
+  height: 3px;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  opacity: 0.55;
+  margin: var(--space-3) 0;
+}
+
+.sheet-rule.thin {
+  height: 0;
+  border-bottom: none;
+  opacity: 0.35;
+  margin: var(--space-2) 0;
+}
+
+.label-caps {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+}
+
+.sheet-attrs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.sheet-attr {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sheet-attr-value {
+  font-family: var(--font-serif);
+  font-size: 2.3rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-attr-input {
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+}
+
+.sheet-derived {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  font-size: 0.88rem;
+  color: var(--fg-muted);
+}
+
+.sheet-derived b {
+  color: var(--fg);
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.sheet-tally {
+  font-size: 0.82rem;
+  color: var(--fg-muted);
+}
+
+.sheet-tally b {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-filter {
+  width: auto;
+  max-width: 11rem;
+  min-height: 1.9rem;
+  padding: 2px var(--space-2);
+  font-size: 0.82rem;
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 var(--space-5);
+}
+
+.rank-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 3px 0;
+  font-size: 0.9rem;
+}
+
+.rank-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* The leader does real work: without it the eye loses which pips belong
+   to which skill across the column gap. */
+.rank-row::after {
+  content: '';
+  order: 1;
+  flex: 1 1 auto;
+  min-width: var(--space-3);
+  align-self: center;
+  border-bottom: 1px dotted var(--border-strong);
+  opacity: 0.6;
+}
+
+.rank-row .pips,
+.rank-row .rank-tools {
+  order: 2;
+}
+
+.rank-star {
+  color: var(--accent);
+  font-size: 0.78rem;
+}
+
+.rank-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rank-tools {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* Ranks as pips: one tap sets a rank, where a stepper took three. */
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.pip {
+  width: 12px;
+  height: 12px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.pip[aria-pressed='true'] {
+  background: var(--fg-muted);
+  border-color: var(--fg-muted);
+}
+
+.rank-row.is-favoured .pip[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.pip:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.pip[aria-pressed='true']:hover {
+  background: var(--accent-strong);
+}
+
+.sheet-legend,
+.sheet-empty {
+  margin: var(--space-2) 0 0;
+  font-size: 0.78rem;
+  color: var(--fg-subtle);
+}
+
+.sheet-add {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.sheet-add input,
+.sheet-add select {
+  flex: 1;
+  min-height: 2.1rem;
+  font-size: 0.88rem;
+}
+
+.sheet-gear {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 2px var(--space-6);
+  font-size: 0.9rem;
+}
+
+.gear-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 2px 0;
+}
+
+.sheet-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-4);
+}
+
+.sheet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.sheet-list .chip-list {
+  margin: 0;
+}
+
+button.ghost.icon {
+  min-height: 1.6rem;
+  min-width: 1.6rem;
+  padding: 0 4px;
+  border: none;
+  color: var(--fg-subtle);
+  font-size: 0.8rem;
+}
+
+button.ghost.icon:hover {
+  color: var(--accent);
+  background: transparent;
+}
+
+@media (max-width: 560px) {
+  .sheet {
+    padding: var(--space-4) var(--space-4) var(--space-5);
+  }
+
+  .sheet-grid,
+  .sheet-gear {
+    grid-template-columns: 1fr;
+  }
 }

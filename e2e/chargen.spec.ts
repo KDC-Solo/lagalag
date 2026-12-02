@@ -75,9 +75,13 @@ test('a character built from imported data gets its stats without hand-copying',
   await expect(card).toContainText('Testfolk');
 
   await card.getByRole('button', { name: 'Sheet' }).click();
-  const sheet = page.locator('.hero-sheet');
-  await expect(sheet.getByLabel('Culture')).toHaveValue('Testfolk');
-  await expect(sheet.getByLabel('Calling')).toHaveValue('Testcalling');
-  // The culture's skill ranks came across rather than needing retyping.
-  await expect(sheet.getByRole('button', { name: 'Increase Travel' })).toBeVisible();
+  const sheet = page.locator('.sheet');
+  await expect(sheet).toContainText('Testfolk');
+  await expect(sheet).toContainText('Testcalling');
+  // The culture's skill ranks came across rather than needing retyping:
+  // Travel is rank 3 in the imported culture.
+  await expect(sheet.getByRole('button', { name: 'Set Travel to rank 3' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
