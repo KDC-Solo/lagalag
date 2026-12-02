@@ -73,7 +73,7 @@ export function TableEditor({ tables, onCreate, onUpdate, onDelete, onImportPack
           <input
             ref={packRef}
             type="file"
-            accept="application/json"
+            accept="application/json,.json"
             hidden
             onChange={(e) => {
               const file = e.target.files?.[0];

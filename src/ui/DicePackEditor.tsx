@@ -92,7 +92,7 @@ export function DicePackEditor({ packs, activePackId, onCreate, onUpdate, onDele
         <input
           ref={importRef}
           type="file"
-          accept="application/json"
+          accept="application/json,.json"
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];

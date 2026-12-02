@@ -657,7 +657,20 @@ export default function App() {
     }
   }
 
+  // The footer's Import takes either kind of file: a content pack (cultures,
+  // tables, bestiary, landmarks) is merged in like every other "Load" button;
+  // a full backup from Export replaces everything, so it asks first.
   async function handleImportFile(file: File) {
+    let isBackup = false;
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      isBackup = typeof parsed === 'object' && parsed !== null && 'chronicle' in parsed && 'log' in parsed;
+    } catch {
+      setStatus({ tone: 'error', text: 'Import failed: that file is not JSON.' });
+      return;
+    }
+    if (!isBackup) return handleImportPack(file);
+    if (!window.confirm('This is a full backup. Restoring it replaces your current campaign and everything in this browser. Continue?')) return;
     try {
       await importState(await file.text());
       await refresh();
@@ -694,7 +707,7 @@ export default function App() {
       <input
         ref={fileInputRef}
         type="file"
-        accept="application/json"
+        accept="application/json,.json"
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0];
