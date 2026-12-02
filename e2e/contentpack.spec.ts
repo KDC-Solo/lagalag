@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab, selectTable } from './helpers.ts';
+import { createHero, openTab, selectTable, FOCUS_ON_CREATION } from './helpers.ts';
 
 // Importing table content must fill the shipped skeletons in place and
 // leave a campaign in progress untouched. Uses an invented pack — the
@@ -22,6 +22,9 @@ const PACK = JSON.stringify({
     },
   ],
 });
+
+
+test.skip(FOCUS_ON_CREATION, 'Parked: these features are gated out while character creation is the focus.');
 
 test('a content pack fills the skeletons and spares the chronicle', async ({ page }) => {
   await createHero(page);

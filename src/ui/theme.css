@@ -12,28 +12,28 @@
 :root {
   color-scheme: light;
 
-  --bg: #f4efe0;
-  --bg-elevated: #fffcf1;
-  --bg-hover: #efe7d4;
-  --bg-sunken: #e9decd;
-  --border: #ddd2b8;
-  --border-strong: #c3b48f;
-  --fg: #2e2317;
-  --fg-muted: #6b5842;
-  --fg-subtle: #94826a;
-  --accent: #c73434;
-  --accent-strong: #a62526;
-  --accent-fg: #fffcf1;
-  --danger: #a62526;
-  --success: #4a6b2f;
+  --bg: #e8dfce;
+  --bg-elevated: #f4efe6;
+  --bg-hover: #e3d9c4;
+  --bg-sunken: #ded3bd;
+  --border: rgba(43, 38, 35, 0.2);
+  --border-strong: rgba(43, 38, 35, 0.45);
+  --fg: #2b2623;
+  --fg-muted: rgba(43, 38, 35, 0.68);
+  --fg-subtle: rgba(43, 38, 35, 0.45);
+  --accent: #9e7b3e;
+  --accent-strong: #866327;
+  --accent-fg: #f4efe6;
+  --danger: #8d3b34;
+  --success: #3a4f41;
   --focus: #2f6fb3;
   /* Stock for sheet-like surfaces — the book's own page white. */
-  --paper: #fffcf1;
+  --paper: #f4efe6;
   /* Table banding, straight off the page. */
-  --band: #e9decd;
-  --band-alt: #faf5e8;
+  --band: #e8dfce;
+  --band-alt: #f4efe6;
   /* Hairline the books rule their headings with. */
-  --rule: #c73434;
+  --rule: rgba(43, 38, 35, 0.2);
 
   --radius-sm: 3px;
   --radius-md: 4px;
@@ -55,6 +55,9 @@
   --font-sans: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
   --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif;
+  /* Stands in for Cinzel until a face is bundled — wide caps, high
+     contrast. See the note in CLAUDE.md about the no-webfont rule. */
+  --font-display: 'Optima', 'Trajan Pro', 'Palatino Linotype', Palatino, 'Iowan Old Style', Georgia, serif;
 }
 
 /* Night reading: the same page by candle rather than a different app.
@@ -63,25 +66,25 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #16120c;
-    --bg-elevated: #1f1a12;
-    --bg-hover: #2a2318;
-    --bg-sunken: #120e09;
-    --border: #3a3022;
-    --border-strong: #544734;
-    --fg: #ece2cd;
-    --fg-muted: #b3a187;
-    --fg-subtle: #7d6e59;
-    --accent: #e05a4f;
-    --accent-strong: #f07a6c;
-    --accent-fg: #1a120c;
-    --danger: #e07a6c;
-    --success: #9bbd6a;
+    --bg: #161817;
+    --bg-elevated: #212422;
+    --bg-hover: #2a2e2b;
+    --bg-sunken: #101211;
+    --border: rgba(226, 217, 200, 0.14);
+    --border-strong: rgba(226, 217, 200, 0.3);
+    --fg: #e2d9c8;
+    --fg-muted: #8fa3ad;
+    --fg-subtle: rgba(226, 217, 200, 0.45);
+    --accent: #d9822b;
+    --accent-strong: #e6933c;
+    --accent-fg: #1a120a;
+    --danger: #c96a5a;
+    --success: #8fa3ad;
     --focus: #6fa8e0;
-    --paper: #1f1a12;
-    --band: #2a2318;
-    --band-alt: #231d14;
-    --rule: #c04a42;
+    --paper: #212422;
+    --band: #262a27;
+    --band-alt: #212422;
+    --rule: rgba(226, 217, 200, 0.18);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
     --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
     --shadow-glow: 0 0 0 1px rgba(224, 90, 79, 0.2), 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -1884,43 +1887,43 @@ button.ghost.icon:hover {
   /* A chain of diamonds linked by a rule — the simplest honest reading
      of the books' head-bands, drawn with currentColor so it takes the
      vermilion from the token rather than hard-coding it. */
-  --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%23c73434' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%23c73434'/%3E%3C/g%3E%3C/svg%3E");
-  --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%23c73434' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%23c73434'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%23c73434'/%3E%3C/g%3E%3C/svg%3E");
+  --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%239e7b3e' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%239e7b3e'/%3E%3C/g%3E%3C/svg%3E");
+  --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%239e7b3e' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%239e7b3e'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%239e7b3e'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%23e05a4f' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%23e05a4f'/%3E%3C/g%3E%3C/svg%3E");
-    --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%23e05a4f' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%23e05a4f'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%23e05a4f'/%3E%3C/g%3E%3C/svg%3E");
+    --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%23d9822b' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%23d9822b'/%3E%3C/g%3E%3C/svg%3E");
+    --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%23d9822b' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%23d9822b'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%23d9822b'/%3E%3C/g%3E%3C/svg%3E");
   }
 }
 
 :root[data-theme='dark'] {
-    --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%23e05a4f' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%23e05a4f'/%3E%3C/g%3E%3C/svg%3E");
-    --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%23e05a4f' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%23e05a4f'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%23e05a4f'/%3E%3C/g%3E%3C/svg%3E");
+    --ornament-band: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' viewBox='0 0 48 12'%3E%3Cg fill='none' stroke='%23d9822b' stroke-width='1'%3E%3Cpath d='M0 6h12M36 6h12'/%3E%3Cpath d='M18 1.5 23.5 6 18 10.5 12.5 6Z'/%3E%3Cpath d='M30 1.5 35.5 6 30 10.5 24.5 6Z'/%3E%3Cpath d='M24 3.5 26.5 6 24 8.5 21.5 6Z' fill='%23d9822b'/%3E%3C/g%3E%3C/svg%3E");
+    --ornament-vine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='10' viewBox='0 0 64 10'%3E%3Cg fill='none' stroke='%23d9822b' stroke-width='0.9'%3E%3Cpath d='M0 5c8 0 8-4 16-4s8 8 16 8 8-4 16-4 8 4 16 4'/%3E%3Ccircle cx='16' cy='1.6' r='1.4' fill='%23d9822b'/%3E%3Ccircle cx='48' cy='1.6' r='1.4' fill='%23d9822b'/%3E%3C/g%3E%3C/svg%3E");
 }
 
 :root[data-theme='dark'] {
     color-scheme: dark;
-    --bg: #16120c;
-    --bg-elevated: #1f1a12;
-    --bg-hover: #2a2318;
-    --bg-sunken: #120e09;
-    --border: #3a3022;
-    --border-strong: #544734;
-    --fg: #ece2cd;
-    --fg-muted: #b3a187;
-    --fg-subtle: #7d6e59;
-    --accent: #e05a4f;
-    --accent-strong: #f07a6c;
-    --accent-fg: #1a120c;
-    --danger: #e07a6c;
-    --success: #9bbd6a;
+    --bg: #161817;
+    --bg-elevated: #212422;
+    --bg-hover: #2a2e2b;
+    --bg-sunken: #101211;
+    --border: rgba(226, 217, 200, 0.14);
+    --border-strong: rgba(226, 217, 200, 0.3);
+    --fg: #e2d9c8;
+    --fg-muted: #8fa3ad;
+    --fg-subtle: rgba(226, 217, 200, 0.45);
+    --accent: #d9822b;
+    --accent-strong: #e6933c;
+    --accent-fg: #1a120a;
+    --danger: #c96a5a;
+    --success: #8fa3ad;
     --focus: #6fa8e0;
-    --paper: #1f1a12;
-    --band: #2a2318;
-    --band-alt: #231d14;
-    --rule: #c04a42;
+    --paper: #212422;
+    --band: #262a27;
+    --band-alt: #212422;
+    --rule: rgba(226, 217, 200, 0.18);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
     --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
     --shadow-glow: 0 0 0 1px rgba(224, 90, 79, 0.2), 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -2383,4 +2386,376 @@ button.chip {
 .at-table-aside .roll-fields {
   grid-template-columns: 1fr;
   gap: 0;
+}
+
+/* ===================================================================
+   JOURNAL + NIGHT WATCH.  The parchment palette from the first
+   direction, the folio and engraved-tablet components from the second.
+   =================================================================== */
+
+h1, h2, h3,
+.sheet-name,
+.journal-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+
+h1, h2, .sheet-name {
+  text-transform: uppercase;
+}
+
+/* Containers are double-ruled rather than shadowed. */
+.sheet,
+.roll-panel {
+  box-shadow: 0 0 0 1px var(--paper) inset, 0 0 0 4px var(--band) inset;
+  border-color: var(--border-strong);
+}
+
+/* Fields are ruled lines you write on. */
+input,
+select,
+textarea {
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  background: transparent;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 0;
+  border-bottom: 2px solid var(--accent);
+}
+
+/* A folio: a collapsible panel, for anything long. */
+.folio {
+  background: var(--paper);
+  border: 1px solid var(--border);
+}
+
+.folio > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.folio > summary::-webkit-details-marker { display: none; }
+
+.folio > summary::after {
+  content: '▾';
+  color: var(--fg-subtle);
+  font-size: 0.7rem;
+}
+
+.folio[open] > summary::after { content: '▴'; }
+.folio > summary:hover { background: var(--bg-hover); }
+
+.folio-body {
+  padding: 0 var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* The engraved tablet: where a roll lands. */
+.tablet {
+  background: var(--band);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 0 rgba(255, 253, 246, 0.5) inset, 0 -2px 6px rgba(43, 38, 35, 0.12) inset;
+  padding: var(--space-4);
+  text-align: center;
+}
+
+/* Wax seal: the one action per screen that matters most. */
+button.seal {
+  width: 76px;
+  height: 76px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #8d3b34, #6d2a25 62%, #541f1b);
+  color: #f1e4d2;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 5px rgba(43, 38, 35, 0.4), 0 0 0 1px rgba(84, 31, 27, 0.5) inset;
+  transition: transform 0.1s ease;
+}
+
+button.seal:hover { transform: translateY(-1px) rotate(-2deg); background: radial-gradient(circle at 38% 32%, #9a4139, #78302a 62%, #5c231e); }
+button.seal:active { transform: translateY(1px); }
+
+/* Engraved plate: pressed metal, for ordinary actions. */
+button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip) {
+  background: linear-gradient(180deg, var(--bg-hover), var(--bg-sunken));
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 0 rgba(255, 253, 246, 0.6) inset, 0 -1px 0 rgba(43, 38, 35, 0.14) inset;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+button.primary {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--accent-fg);
+  box-shadow: 0 1px 0 rgba(255, 253, 246, 0.2) inset;
+}
+
+button.primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Rank marks become struck diamonds rather than discs. */
+.pip {
+  border-radius: 0;
+  transform: rotate(45deg);
+  width: 11px;
+  height: 11px;
+}
+
+.pips { gap: 5px; }
+
+/* Diamond toggles in place of checkboxes. */
+input[type='checkbox'] {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  transform: rotate(45deg);
+  cursor: pointer;
+}
+
+input[type='checkbox']:checked {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---- making a hero ---- */
+
+.make {
+  max-width: 40rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.make-head { text-align: center; margin-bottom: var(--space-3); }
+
+.make-title {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--fg);
+}
+
+.make-sub {
+  margin: var(--space-2) 0 0;
+  font-style: italic;
+  color: var(--fg-muted);
+}
+
+.make-folio > summary { align-items: baseline; }
+
+.make-folio-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+/* Numbered in the margin, as a printed passage is. */
+.make-n {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  min-width: 1.6rem;
+}
+
+.make-folio-label {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.make-folio-answer {
+  font-style: italic;
+  color: var(--fg-muted);
+  font-size: 0.88rem;
+  text-align: right;
+}
+
+.make-folio.is-done .make-n { color: var(--success); }
+
+.make-field { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
+.make-field input { font-size: 1.1rem; font-family: var(--font-serif); }
+.make-hint { margin: 0; font-size: 0.86rem; font-style: italic; color: var(--fg-muted); }
+
+.make-choices,
+.make-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+}
+
+button.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  min-height: 0;
+  padding: var(--space-2) var(--space-3);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+button.choice.is-chosen {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+.choice-name {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.choice-note {
+  font-family: var(--font-ui);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+  font-weight: 400;
+}
+
+.choice-trio {
+  display: flex;
+  gap: var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.make-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+button.chip {
+  min-height: 0;
+  padding: 4px var(--space-3);
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+}
+
+button.chip.is-active {
+  background: var(--success);
+  border-color: var(--success);
+  color: var(--accent-fg);
+}
+
+/* The tablet shows what the choices have made — the sheet, forming. */
+.make-tablet { margin-top: var(--space-3); }
+
+.make-tablet-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+
+.make-tablet-sub {
+  margin: 2px 0 var(--space-3);
+  font-style: italic;
+  color: var(--fg-muted);
+}
+
+.make-tablet-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-5);
+  font-size: 0.9rem;
+  color: var(--fg-muted);
+}
+
+.make-tablet-stats b {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.make-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.make-actions .primary { flex: 1; }
+
+.make .seal { align-self: center; margin-top: var(--space-2); }
+
+button.make-next {
+  align-self: flex-end;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0;
+}
+
+/* Teaching copy: the app has to work for someone meeting this game for
+   the first time, so each question explains the thing it asks for. */
+.make-teach {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--fg-muted);
+  border-left: 2px solid var(--accent);
+  padding-left: var(--space-3);
+}
+
+.make-teach b {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.make-remaining {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+  font-style: italic;
+  color: var(--fg-muted);
 }

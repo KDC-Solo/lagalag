@@ -75,7 +75,7 @@ import { CombatRunner } from './ui/CombatRunner.tsx';
 import { ChroniclePanel } from './ui/ChroniclePanel.tsx';
 import { LorePanel } from './ui/LorePanel.tsx';
 import { DicePackEditor } from './ui/DicePackEditor.tsx';
-import { Nav, type TabId } from './ui/Nav.tsx';
+import { Nav, FOCUS_ON_CREATION, type TabId } from './ui/Nav.tsx';
 import { BrandMark } from './ui/BrandMark.tsx';
 import { Welcome } from './ui/Welcome.tsx';
 import { Toast, type ToastMessage } from './ui/Toast.tsx';
@@ -760,6 +760,22 @@ export default function App() {
                     dice roller for someone you haven't seen yet. The roll
                     sits alongside on wide screens and directly beneath on
                     narrow ones, so it still costs no clicks. */}
+                {showHeroForm ? (
+                  cultures.length > 0 ? (
+                    <CharacterCreation
+                      cultures={cultures}
+                      callings={callings}
+                      onCreate={(hero) => {
+                        setShowHeroForm(false);
+                        void handleAddHero(hero);
+                      }}
+                      onCancel={() => setShowHeroForm(false)}
+                    />
+                  ) : (
+                    <HeroForm onCreate={handleAddHero} onCancel={() => setShowHeroForm(false)} />
+                  )
+                ) : (
+                  <>
                 {activeHero && (
                   <div className="at-table">
                     <div className="at-table-sheet">
@@ -797,25 +813,12 @@ export default function App() {
                   onDiceModeChange={handleDiceModeChange}
                   onAddHero={() => setShowHeroForm(true)}
                 />
-
-                {showHeroForm &&
-                  (cultures.length > 0 ? (
-                    <CharacterCreation
-                      cultures={cultures}
-                      callings={callings}
-                      onCreate={(hero) => {
-                        setShowHeroForm(false);
-                        void handleAddHero(hero);
-                      }}
-                      onCancel={() => setShowHeroForm(false)}
-                    />
-                  ) : (
-                    <HeroForm onCreate={handleAddHero} onCancel={() => setShowHeroForm(false)} />
-                  ))}
+                  </>
+                )}
               </>
             )}
 
-            {tab === 'oracle' && (
+            {!FOCUS_ON_CREATION && tab === 'oracle' && (
               <>
                 <div className="view-intro">
                   <h2>Oracle</h2>
@@ -838,7 +841,7 @@ export default function App() {
               </>
             )}
 
-            {tab === 'journey' &&
+            {!FOCUS_ON_CREATION && tab === 'journey' &&
               (activeJourney && activeJourneyTemplate ? (
                 <JourneyRunner
                   chronicle={chronicle}
@@ -859,7 +862,7 @@ export default function App() {
                 />
               ))}
 
-            {tab === 'combat' &&
+            {!FOCUS_ON_CREATION && tab === 'combat' &&
               (activeCombat && activeCombatTemplate ? (
                 <CombatRunner
                   chronicle={chronicle}
@@ -879,7 +882,7 @@ export default function App() {
                 />
               ))}
 
-            {tab === 'fellowship' &&
+            {!FOCUS_ON_CREATION && tab === 'fellowship' &&
               (activeFellowshipPhase && activeFellowshipTemplate ? (
                 <FellowshipRunner
                   chronicle={chronicle}
@@ -897,7 +900,7 @@ export default function App() {
                 />
               ))}
 
-            {tab === 'chronicle' && (
+            {!FOCUS_ON_CREATION && tab === 'chronicle' && (
               <>
                 <div className="view-intro">
                   <h2>Chronicle</h2>
@@ -915,7 +918,7 @@ export default function App() {
               </>
             )}
 
-            {tab === 'templates' && (
+            {!FOCUS_ON_CREATION && tab === 'templates' && (
               <>
                 <div className="view-intro">
                   <h2>Setup</h2>

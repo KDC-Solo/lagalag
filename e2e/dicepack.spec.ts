@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab } from './helpers.ts';
+import { createHero, openTab, FOCUS_ON_CREATION } from './helpers.ts';
 
 // F7.4 end to end: author a pack from a real file, activate it, and see
 // the art land on the tap-selection dice — with the numeral still there,
@@ -17,6 +17,9 @@ async function makePack(page: import('@playwright/test').Page, name: string) {
   await page.getByLabel('New pack name').fill(name);
   await page.getByRole('button', { name: 'Create pack' }).click();
 }
+
+
+test.skip(FOCUS_ON_CREATION, 'Parked: these features are gated out while character creation is the focus.');
 
 test('author a pack, map a face, and see it on the Feat die picker', async ({ page }) => {
   await createHero(page);

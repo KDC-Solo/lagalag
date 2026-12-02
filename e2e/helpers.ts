@@ -1,12 +1,20 @@
 import { expect, type Page } from '@playwright/test';
 
+/**
+ * Mirrors FOCUS_ON_CREATION in src/ui/Nav.tsx. While the
+ * character-creation pass is in flight the other features are gated out
+ * of the app, so the specs that exercise them are parked rather than
+ * deleted — flip both together when the features come back.
+ */
+export const FOCUS_ON_CREATION = true;
+
 /** The activation path itself: name, one click, playable. */
 export async function createHero(page: Page, name = 'Idis') {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'The road goes ever on.' })).toBeVisible();
   await page.getByLabel('Name your hero').fill(name);
   await page.getByRole('button', { name: 'Start playing →' }).click();
-  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+  await expect(page.locator('.sheet')).toBeVisible();
 }
 
 /** The "I have my character sheet" path, for tests that need exact stats. */
@@ -18,11 +26,17 @@ export async function createHeroFromSheet(page: Page, name = 'Idis') {
   await page.getByLabel('Endurance').fill('24');
   await page.getByLabel('Hope').fill('12');
   await page.getByRole('button', { name: 'Add to company' }).click();
-  await expect(page.getByRole('navigation', { name: 'Sections' })).toBeVisible();
+  await expect(page.locator('.sheet')).toBeVisible();
 }
 
 export async function openTab(page: Page, label: string) {
-  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: label }).click();
+  if (FOCUS_ON_CREATION && label !== 'Company') {
+    throw new Error(`Tab "${label}" is gated while character creation is the focus.`);
+  }
+  const nav = page.getByRole('navigation', { name: 'Sections' });
+  if (await nav.isVisible().catch(() => false)) {
+    await nav.getByRole('button', { name: label }).click();
+  }
 }
 
 /**

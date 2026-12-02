@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab } from './helpers.ts';
+import { createHero, openTab, FOCUS_ON_CREATION } from './helpers.ts';
 
 // Guided character creation is driven entirely by imported culture data,
 // since the app ships none. Invented cultures here — the real ones come
@@ -36,6 +36,9 @@ const PACK = JSON.stringify({
     },
   ],
 });
+
+
+test.skip(FOCUS_ON_CREATION, 'Parked: these features are gated out while character creation is the focus.');
 
 test('guided creation is offered only once cultures are imported', async ({ page }) => {
   await createHero(page, 'Temp');

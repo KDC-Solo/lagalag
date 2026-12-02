@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createHero, openTab } from './helpers.ts';
+import { createHero, openTab, FOCUS_ON_CREATION } from './helpers.ts';
 
 // End-to-end smoke of every tab's core loop, in a real browser with real
 // IndexedDB. Screenshots land in e2e/screenshots/ (gitignored) for visual
@@ -15,6 +15,9 @@ async function shot(page: Page, name: string, projectName: string) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `e2e/screenshots/${projectName}-${name}.png`, fullPage: true });
 }
+
+
+test.skip(FOCUS_ON_CREATION, 'Parked: these features are gated out while character creation is the focus.');
 
 test('first run: welcome → hero → skill roll lands in the log', async ({ page }, testInfo) => {
   await createHero(page);

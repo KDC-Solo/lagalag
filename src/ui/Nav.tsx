@@ -16,6 +16,17 @@ const TABS: TabDef[] = [
   { id: 'templates', label: 'Setup', icon: '⚙️' },
 ];
 
+/**
+ * While the character-creation pass is in flight the rest of the app is
+ * gated out of the way — not deleted. Everything still builds, tests and
+ * works; it is simply not reachable, so the beginning can be got right
+ * without the other screens competing for attention. Flip this to false
+ * to bring them all back.
+ */
+export const FOCUS_ON_CREATION = true;
+
+const FOCUSED_TABS: readonly TabId[] = ['company'];
+
 interface Props {
   active: TabId;
   onChange: (tab: TabId) => void;
@@ -25,9 +36,11 @@ interface Props {
 }
 
 export function Nav({ active, onChange, liveJourney, liveCombat, liveFellowship }: Props) {
+  const tabs = FOCUS_ON_CREATION ? TABS.filter((t) => FOCUSED_TABS.includes(t.id)) : TABS;
+  if (tabs.length < 2) return null;
   return (
     <nav className="nav" aria-label="Sections">
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const live =
           (tab.id === 'journey' && liveJourney) ||
           (tab.id === 'combat' && liveCombat) ||

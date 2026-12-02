@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab } from './helpers.ts';
+import { createHero, openTab, FOCUS_ON_CREATION } from './helpers.ts';
 
 // Weapons, armour and the bestiary exist to stop combat making you
 // retype the same numbers every round. Invented entries here — the real
@@ -31,6 +31,9 @@ async function importGear(page: import('@playwright/test').Page) {
   });
   await expect(page.getByText(/1 weapons/)).toBeVisible();
 }
+
+
+test.skip(FOCUS_ON_CREATION, 'Parked: these features are gated out while character creation is the focus.');
 
 test('gear attaches to a hero and totals Load and Protection', async ({ page }) => {
   await createHero(page, 'Beran');

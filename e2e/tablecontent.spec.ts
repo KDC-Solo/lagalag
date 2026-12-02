@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab, selectTable } from './helpers.ts';
+import { createHero, openTab, selectTable, FOCUS_ON_CREATION } from './helpers.ts';
 
 // Filling tables from your own book is the app's real onboarding, so it
 // gets browser coverage: the fill-as-you-play path (roll a blank row,
 // type what the book says, never type it again) and the bulk paste path.
+
+
+test.skip(FOCUS_ON_CREATION, 'Parked: these features are gated out while character creation is the focus.');
 
 test('a blank row points at the book and remembers what you type', async ({ page }) => {
   await createHero(page);

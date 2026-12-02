@@ -1,7 +1,7 @@
 # Product Requirements Document
 ## Strider Mode Companion — a solo play assistant for The One Ring 2e
 
-**Version:** 2.0 (development baseline)
+**Version:** 2.1 (development baseline)
 **Status:** Approved for development
 **Last updated:** 13 August 2026
 
@@ -14,6 +14,8 @@
 **Changes since 1.2:** F3.5 clarified — roles are skipped entirely (not just de-emphasised) for a company of one, confirmed directly in Strider Mode rather than inferred from the general solo-adjustment pattern (D11). No numeric journey-procedure values (leg length, Fatigue accrual, roll frequency) were added to F3.3, since those live in the core rulebook, which isn't on file — see D12.
 
 **Changes since 1.3:** F4.3 clarified with the verified "Spiritual Recovery" three-tier mechanic (p.20). F4.4 clarified — "experience" is two separate currencies (Adventure Points, Skill Points), not one generic pool (D13); the app validates spend against whichever pool the player selects rather than assuming which currency pays for which advancement. D14 records why the Fellowship Phase reuses the step-template *interpreter* rather than the `Journey` entity itself.
+
+**Changes since 2.0:** **N9 added — the app must be usable by someone learning The One Ring and Strider Mode, not only by someone who already knows them.** This is a core requirement, not a courtesy: the vocabulary (Feat die, Favoured, Target Number, Shadow, Valour) is meaningless to a newcomer, and an app that assumes fluency excludes exactly the audience solo play attracts. Every surface that asks for a game concept must also explain it, in plain words, at the point of asking. Recorded as D22.
 
 **Changes since 1.9:** **A requirement gap was found and closed.** The Eye of Mordor — Eye Awareness, the Hunt threshold, and the Revelation Episode it triggers (Strider Mode p.13-14) — is the supplement's signature solo mechanic and appeared nowhere in this document, so it was never built. The shipped Fortune/Ill-Fortune tables instruct the player to raise and lower a score the app could not track. Added as **Phase 8 / F8.1-F8.5** below, and D21 records what is encoded versus left to the player.
 
@@ -391,6 +393,15 @@ No accounts and no telemetry, so measurement is indirect and qualitative:
 
 ---
 
+### N9 — Usable while learning the game
+
+The app must be usable by a player who is **new to The One Ring and to Strider Mode**, with the books
+to hand but not yet read. Concretely: every surface that asks for a game concept explains that
+concept where it is asked for, in plain language; no screen assumes prior fluency with the system's
+vocabulary; and nothing silently requires a rule the player has not met yet. This sits alongside N7
+(manual override of every computed value) — together they mean the app never blocks play, whether
+the obstacle is a value it got wrong or a rule the player hasn't learned.
+
 ## 14. Decision log
 
 | # | Decision | Rationale |
@@ -411,6 +422,7 @@ No accounts and no telemetry, so measurement is indirect and qualitative:
 | D14 | The Fellowship Phase reuses the Phase 3 step template engine via a generic interpreter (`stepRunner.ts`), not by reusing the `Journey` entity itself | A Fellowship Phase iterates per hero turn, not per waypoint, and has no roles/land-danger — genuinely different targeting semantics from a journey. Forcing it into the `Journey` shape would have been the wrong kind of reuse; sharing the branch-resolution algorithm (the actual "Phase 3 engine") is the right kind, and is what F4.6 asks for |
 | D15 | Combat (F5.8) is the third consumer of the shared interpreter, via its own `Combat` entity and a new `attack` step type in the `StepTemplateStep` union | Same reasoning as D14: the round loop (opening volleys → repeating close-combat rounds, per hero per round, ended only by player decision) is genuinely new targeting semantics, but the branch-resolution algorithm is shared. The attack step is a real new step *type* (adversary targeting, damage, Piercing flow don't fit any existing step), added to the union exactly as §7 intends — it carries no configuration, since everything about an attack is live input |
 | D16 | Combat ships with blank stance TNs and player-entered damage/Injury/Protection numbers; only Strider Mode p.15 content is encoded | Same reasoning as D12: the base combat procedure and its numbers live in the core rulebook, which isn't on file. What p.15 verifies and the engine encodes: the Skirmish stance's dice modifiers and escape roll, the Gain Ground task, the opening-volley framing, and the adversary-action guidance the default template's prompts cite. Piercing-Blow detection is therefore assisted-but-player-confirmed rather than automatic |
+| D22 | Teaching is part of the interface, not a separate help system | A newcomer cannot use a glossary they do not know they need, and a tooltip is not read at the moment of a decision. So explanation lives inline at the point of asking — the roll panel's "What do these mean?", character creation's per-folio teaching, blank tables naming the page to look up. The cost is wordier screens; the alternative is an app only its author can use (N9) |
 | D21 | The Eye of Mordor (F8.x) encodes only the region thresholds and the increase/reset triggers; the starting score and Hunt modifiers are player-entered | The three region thresholds and the trigger rules are procedural mechanics of the same kind already encoded from this supplement (Experience Milestones p.21, Spiritual Recovery p.20), not narrative content — the same reasoning as D8/D9. What is *not* encoded is anything whose derivation lives in the core rulebook or depends on data the app doesn't model: the starting score depends on culture and famous items, and the Hunt modifiers are situational judgements. Those are entered by the player, so the app never guesses at values it cannot verify |
 | D20 | Dice packs (F7.4) are applied to the 2D tap-selection dice, not to the 3D simulation | dice-box renders faces from a single texture atlas over a mesh whose UV layout is undocumented, so routing 18 arbitrary user images to individual faces would mean reverse-engineering that layout and regenerating an atlas per pack — fragile, and gated on a library internal that can change. The tap-selection faces are also where the art is seen most: they're what a player actually looks at while entering physical dice results at the table. The pack schema is renderer-agnostic, so 3D face art later consumes the same packs |
 | D18 | The 3D Feat die is the stock numbered d12 with faces 11/12 read as Eye/rune, not a custom mesh | The evaluation §9 asked for came out favourably — dice-box themes do accept custom meshes — but F7.3 forbids licensed symbols anyway, so generic geometry is not a compromise here, it is the requirement. Reading two numeric faces as the special ones keeps all TOR meaning in our own code (`dice.ts` stays the sole owner of what a Feat face means) and avoids custom UVs entirely |

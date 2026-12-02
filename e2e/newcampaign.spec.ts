@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab, selectTable } from './helpers.ts';
+import { createHero, openTab, selectTable, FOCUS_ON_CREATION } from './helpers.ts';
 
 const PACK = JSON.stringify({
   format: 'wayfarer-export',
@@ -28,6 +28,9 @@ async function importTables(page: import('@playwright/test').Page) {
   });
   await expect(page.getByText(/Imported —/)).toBeVisible();
 }
+
+
+test.skip(FOCUS_ON_CREATION, 'Parked: these features are gated out while character creation is the focus.');
 
 test('a new campaign clears play but keeps the tables you transcribed', async ({ page }) => {
   await createHero(page, 'Beran');

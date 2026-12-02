@@ -12,7 +12,7 @@ test('parchment can be forced on a dark-OS device, and persists', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   // The ground actually changes, not just the attribute.
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(244, 239, 224)');
+  expect(bg).toBe('rgb(232, 223, 206)');
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -25,7 +25,7 @@ test('candlelight can be forced on a light-OS device', async ({ page }) => {
   await page.getByLabel('Page').selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(22, 18, 12)');
+  expect(bg).toBe('rgb(22, 24, 23)');
 });
 
 test('matching the system removes the override', async ({ page }) => {
@@ -35,5 +35,5 @@ test('matching the system removes the override', async ({ page }) => {
   await page.getByLabel('Page').selectOption('system');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(22, 18, 12)');
+  expect(bg).toBe('rgb(22, 24, 23)');
 });

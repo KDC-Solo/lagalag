@@ -124,6 +124,14 @@ rules source), not of the app. Don't rename those.
 
 Full detail lives in `strider-mode-companion-prd.md` — read it before starting any feature work. The sections below are the load-bearing decisions that should shape any implementation.
 
+## Governing constraint: usable while learning (PRD N9, D22)
+
+The app must work for someone who owns the books but has **not read them**. Every surface that asks
+for a game concept explains it there and then, in plain words — not in a glossary, not in a tooltip.
+Existing examples to follow: the roll panel's "What do these mean?" disclosure, character creation's
+per-folio teaching copy, and a blank table naming the row and page to look up. When adding a screen,
+assume the reader has never heard of a Feat die.
+
 ## Governing constraint: content separation (PRD §5)
 
 This precedes all feature work and is non-negotiable:
