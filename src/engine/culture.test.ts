@@ -241,6 +241,8 @@ describe('createHeroFromChoices with Previous Experience, gear and a variant', (
         wisdom: 3,
         startingVirtues: 3,
         startingRewards: 3,
+        minCommonVirtues: 1,
+        effects: { extraMainActions: 1, halveEnduranceLoss: true, halveFatigueGain: true, resilientWounds: true },
         rules: [{ name: 'Tireless', text: 'Halve Fatigue.' }],
       },
       gear: ['A lamp (Scan)'],
@@ -253,7 +255,35 @@ describe('createHeroFromChoices with Previous Experience, gear and a variant', (
     expect(hero.shadowPaths?.map((p) => p.name)).toEqual(['The Gloom', 'The Wander']);
     expect(hero.valour).toBe(3);
     expect(hero.wisdom).toBe(3);
-    expect(hero.variant).toEqual({ name: 'Old One', rules: [{ name: 'Tireless', text: 'Halve Fatigue.' }] });
+    expect(hero.variant?.rules).toEqual([{ name: 'Tireless', text: 'Halve Fatigue.' }]);
+    expect(hero.variant?.effects.halveFatigueGain).toBe(true);
     expect(hero.gear).toEqual(['A lamp (Scan)']);
+  });
+});
+
+describe('starting Virtues apply their plain-number effects', () => {
+  const virtue = (name: string, effects: Record<string, unknown>) => ({ name, text: '', effects });
+  it('raises Hope, Endurance (or Wisdom if higher), Parry, Favoured skills and lowers a TN', () => {
+    const hero = createHeroFromChoices({
+      name: 'X',
+      culture,
+      callings: [],
+      attributeSet: culture.attributeSets[0],
+      favouredSkills: ['Awe'],
+      distinctiveFeatures: [],
+      virtues: [
+        { rule: virtue('Spark', { hope: 2 }) },
+        { rule: virtue('Grit', { endurance: 2, enduranceAtLeastWisdom: true }) },
+        { rule: virtue('Dodge', { parry: 1 }) },
+        { rule: virtue('Knack', { favouredSkills: 2 }), favouredSkills: ['Lore', 'Song'] },
+        { rule: virtue('Edge', { lowerAttributeTn: 1 }), tnAttribute: 'wits' },
+      ],
+    });
+    expect(hero.resources.hope).toBe(15 + 2);
+    expect(hero.resources.endurance).toBe(25 + 2); // Wisdom 1 < 2
+    expect(hero.parry).toBe(14 + 1);
+    expect(hero.favouredSkills).toEqual(['Awe', 'Lore', 'Song']);
+    expect(hero.targetNumberModifiers).toEqual({ wits: -1 });
+    expect(hero.virtues).toEqual(['Spark', 'Grit', 'Dodge', 'Knack', 'Edge']);
   });
 });

@@ -36,6 +36,9 @@ export interface Armour {
   type: string;
   /** Lowest Standard of Living that can start with it; blank = anyone. */
   minStandardOfLiving: string;
+  /** Added to the result of Protection rolls made wearing it (a Reward). */
+  protectionBonus: number;
+  notes: string;
   sourceReference: string;
 }
 
@@ -107,6 +110,8 @@ export function validateArmour(value: unknown): Armour {
     load: num(v.load),
     type: v.type ?? '',
     minStandardOfLiving: v.minStandardOfLiving ?? '',
+    protectionBonus: num(v.protectionBonus),
+    notes: v.notes ?? '',
     sourceReference: v.sourceReference ?? '',
   };
 }
@@ -142,6 +147,11 @@ export function totalProtection(pieces: Armour[]): number {
   const suit = pieces.filter((p) => p.slot === 'armour').reduce((best, p) => Math.max(best, p.protection), 0);
   const extra = pieces.filter((p) => p.slot === 'helm').reduce((sum, p) => sum + p.protection, 0);
   return suit + extra;
+}
+
+/** Bonus added to Protection roll results by what's worn (armour and helm). */
+export function protectionRollBonus(pieces: Armour[]): number {
+  return pieces.filter((p) => p.slot !== 'shield').reduce((sum, p) => sum + p.protectionBonus, 0);
 }
 
 /** Parry bonus from the best shield carried. */

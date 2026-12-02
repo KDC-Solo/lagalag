@@ -8,7 +8,7 @@ import {
   type Culture,
 } from './culture.ts';
 import type { Hero } from './types.ts';
-import type { HeroVariant } from './creation.ts';
+import type { HeroVariant, RewardRule, VirtueRule } from './creation.ts';
 import type { Armour, Weapon } from './gear.ts';
 
 export interface NewHeroInput {
@@ -102,6 +102,14 @@ const QUICK_START_FOCUS_SKILLS = ['Awe', 'Athletics', 'Travel', 'Insight'];
  */
 export type AttributeKey = 'strength' | 'heart' | 'wits';
 
+export interface ChosenVirtue {
+  rule: VirtueRule;
+  /** For a Virtue that makes more skills Favoured. */
+  favouredSkills?: string[];
+  /** For a Virtue that lowers one Attribute's TN. */
+  tnAttribute?: AttributeKey;
+}
+
 export interface CharacterCreationChoices {
   name: string;
   culture: Culture;
@@ -129,6 +137,11 @@ export interface CharacterCreationChoices {
   armour?: Armour[];
   /** Useful items, mount and other carried things, as written. */
   gear?: string[];
+  /** Chosen Virtues, with the picks their effects need. */
+  virtues?: ChosenVirtue[];
+  /** Chosen Rewards — already applied to `weapons`/`armour` by the caller
+   * (see applyRewardTo*); recorded here for the sheet. */
+  rewards?: RewardRule[];
   patron?: string;
 }
 
@@ -175,6 +188,24 @@ export function createHeroFromChoices(choices: CharacterCreationChoices): Hero {
 
   const attributes = finalAttributes(culture, attributeSet, choices.bonusAttribute);
   const armour = choices.armour ?? [];
+  const wisdom = variant?.wisdom ?? 1;
+
+  // Virtues whose effect is a plain number are applied, not just noted.
+  let endurance = deriveEndurance(culture, attributes.strength);
+  let hope = deriveHope(culture, attributes.heart);
+  let parry = deriveParry(culture, attributes.wits);
+  const favoured = [...choices.favouredSkills];
+  const tnModifiers: Partial<Record<AttributeKey, number>> = {};
+  for (const v of choices.virtues ?? []) {
+    const e = v.rule.effects;
+    if (e.endurance) endurance += e.enduranceAtLeastWisdom ? Math.max(e.endurance, wisdom) : e.endurance;
+    if (e.hope) hope += e.hope;
+    if (e.parry) parry += e.parry;
+    if (e.favouredSkills) favoured.push(...(v.favouredSkills ?? []));
+    if (e.lowerAttributeTn && v.tnAttribute) {
+      tnModifiers[v.tnAttribute] = (tnModifiers[v.tnAttribute] ?? 0) - e.lowerAttributeTn;
+    }
+  }
 
   return {
     ...base,
@@ -184,23 +215,26 @@ export function createHeroFromChoices(choices: CharacterCreationChoices): Hero {
     // Every new hero starts at 1 in both (core rules); a variant may say
     // otherwise.
     valour: variant?.valour ?? 1,
-    wisdom: variant?.wisdom ?? 1,
-    favouredSkills: Array.from(new Set(choices.favouredSkills)),
+    wisdom,
+    favouredSkills: Array.from(new Set(favoured)),
     distinctiveFeatures: features,
-    parry: deriveParry(culture, attributes.wits),
+    parry,
+    virtues: (choices.virtues ?? []).map((v) => v.rule.name),
+    rewards: (choices.rewards ?? []).map((r) => r.name),
+    virtueRules: (choices.virtues ?? []).map((v) => ({ name: v.rule.name, text: v.rule.text })),
+    rewardRules: (choices.rewards ?? []).map((r) => ({ name: r.name, text: r.text })),
+    targetNumberModifiers: tnModifiers,
     age: choices.age,
     culturalBlessing: { ...culture.blessing },
     shadowPaths: callings.map((c) => ({ ...c.shadowPath })),
     standardOfLiving: culture.standardOfLiving.tier,
-    variant: variant ? { name: variant.name, rules: variant.rules.map((r) => ({ ...r })) } : undefined,
+    variant: variant
+      ? { name: variant.name, rules: variant.rules.map((r) => ({ ...r })), effects: { ...variant.effects } }
+      : undefined,
     weapons: choices.weapons ?? [],
     armour,
     gear: choices.gear ?? [],
-    resources: {
-      ...base.resources,
-      endurance: deriveEndurance(culture, attributes.strength),
-      hope: deriveHope(culture, attributes.heart),
-    },
+    resources: { ...base.resources, endurance, hope },
   };
 }
 

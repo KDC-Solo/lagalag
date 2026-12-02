@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { changeResource, recordCombatEvent, recordSkillRoll, recordWoundChange } from '../engine/actions.ts';
+import { changeResource, recordCombatEvent, recordSkillRoll, recordWoundChange, setResource } from '../engine/actions.ts';
+import { adjustResourceChange, heroEffects, repeatWoundOutcome } from '../engine/variantRules.ts';
 import {
   applyAdversaryDelta,
   attackDiceDelta,
@@ -18,7 +19,7 @@ import {
   type SkillRollResult,
 } from '../engine/dice.ts';
 import { completeStep } from '../engine/stepRunner.ts';
-import { injuryOptions, totalProtection, type Weapon } from '../engine/gear.ts';
+import { injuryOptions, protectionRollBonus, totalProtection, type Weapon } from '../engine/gear.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import { RollPanel } from './RollPanel.tsx';
 
@@ -48,9 +49,13 @@ function ProtectionRollForm({
   targetName,
   defaultDice = 0,
   defaultTn = 0,
+  resultBonus = 0,
   onResolved,
 }: {
   targetName: string;
+  /** Added to the roll's result by what's worn (a Close-fitting Reward):
+   * applied by lowering the TN by the same amount, which is equivalent. */
+  resultBonus?: number;
   /** Filled from the wearer's armour and the attacking weapon's Injury
    * rating when those are known, so the player confirms rather than
    * looks them up mid-fight. */
@@ -72,7 +77,12 @@ function ProtectionRollForm({
         Target number (weapon's Injury rating)
         <input type="number" value={tn} onChange={(e) => setTn(Number(e.target.value))} />
       </label>
-      <button className="primary" onClick={() => onResolved(autoRollCheck(dice, tn, 'normal'))}>
+      {resultBonus > 0 && (
+        <p className="make-hint">
+          {targetName}'s armour adds +{resultBonus} to the result, so this rolls against TN {tn - resultBonus}.
+        </p>
+      )}
+      <button className="primary" onClick={() => onResolved(autoRollCheck(dice, tn - resultBonus, 'normal'))}>
         Roll Protection
       </button>
     </fieldset>
@@ -521,6 +531,12 @@ export function AdversaryAttackPanel({
           Damage (from the stat block)
           <input type="number" min={0} value={damage} onChange={(e) => setDamage(Number(e.target.value))} />
         </label>
+        {damage > 0 && adjustResourceChange(hero, 'endurance', -damage, { injury: true }).note && (
+          <p className="make-hint">
+            {hero.name} loses {-adjustResourceChange(hero, 'endurance', -damage, { injury: true }).delta} Endurance:{' '}
+            {adjustResourceChange(hero, 'endurance', -damage, { injury: true }).note}.
+          </p>
+        )}
         <label>
           <input type="checkbox" checked={piercing} onChange={(e) => setPiercing(e.target.checked)} />
           Piercing Blow
@@ -531,16 +547,18 @@ export function AdversaryAttackPanel({
             const entries: LogEntry[] = [rollEntry];
             let nextChronicle = chronicle;
             if (damage > 0) {
+              const taken = adjustResourceChange(hero, 'endurance', -damage, { injury: true });
               const { chronicle: updated, logEntry } = changeResource(
                 chronicle,
                 hero.id,
                 'endurance',
-                -damage,
+                taken.delta,
                 chronicle.diceInputMode,
                 combat.id,
               );
               nextChronicle = updated;
               entries.push(logEntry);
+              if (taken.note) entries.push(recordCombatEvent(combat.id, hero.id, `${hero.name}'s damage ${taken.note}.`));
             }
             if (piercing) {
               setStage({ kind: 'protection', heldEntries: entries, chronicle: nextChronicle });
@@ -557,10 +575,12 @@ export function AdversaryAttackPanel({
   }
 
   // stage.kind === 'protection' — the hero's Protection roll.
+  const bonus = protectionRollBonus(hero.armour ?? []);
   return (
     <ProtectionRollForm
       targetName={hero.name}
       defaultDice={totalProtection(hero.armour ?? [])}
+      resultBonus={bonus}
       onResolved={(result) => {
         const entries = [...stage.heldEntries];
         let nextChronicle = stage.chronicle;
@@ -568,6 +588,11 @@ export function AdversaryAttackPanel({
           entries.push(
             recordCombatEvent(combat.id, hero.id, `${hero.name} resists the Piercing Blow (Protection ${result.total} vs TN ${result.targetNumber}).`),
           );
+        } else if (heroEffects(hero).resilientWounds) {
+          const woundedHero = nextChronicle.company.find((h) => h.id === hero.id) ?? hero;
+          const applied = applyResilientWound(nextChronicle, woundedHero, combat.id);
+          nextChronicle = applied.chronicle;
+          entries.push(...applied.logEntries);
         } else {
           const { chronicle: updated, logEntry } = recordWoundChange(nextChronicle, hero.id, 'wounded', combat.id);
           nextChronicle = updated;
@@ -578,4 +603,55 @@ export function AdversaryAttackPanel({
       }}
     />
   );
+}
+
+/**
+ * A Wound for a hero whose variant makes them shrug Wounds off: the first
+ * needs no severity roll; a further one rolls the Feat die (rune —
+ * unharmed; number — that much Endurance, not halved; Eye — 0 and Dying).
+ */
+function applyResilientWound(
+  chronicle: Chronicle,
+  hero: Hero,
+  combatId: string,
+): { chronicle: Chronicle; logEntries: LogEntry[] } {
+  const who = hero.variant?.name ?? '';
+  if (!hero.wounded) {
+    const { chronicle: next, logEntry } = recordWoundChange(chronicle, hero.id, 'wounded', combatId);
+    return {
+      chronicle: next,
+      logEntries: [
+        logEntry,
+        recordCombatEvent(combatId, hero.id, `${hero.name}'s first Wound needs no severity roll: it counts as a Gandalf rune result (${who}).`),
+      ],
+    };
+  }
+  const face = rollFeatDie();
+  const outcome = repeatWoundOutcome(face);
+  const rolled = face === 'rune' ? 'a Gandalf rune' : face === 'eye' ? 'an Eye' : String(face);
+  if (outcome.kind === 'unharmed') {
+    return {
+      chronicle,
+      logEntries: [recordCombatEvent(combatId, hero.id, `${hero.name} is Wounded again and rolls ${rolled}: unharmed, though still Wounded (${who}).`)],
+    };
+  }
+  if (outcome.kind === 'endurance') {
+    const { chronicle: next, logEntry } = changeResource(chronicle, hero.id, 'endurance', -outcome.amount, chronicle.diceInputMode, combatId);
+    const left = next.company.find((h) => h.id === hero.id)?.resources.endurance ?? 0;
+    return {
+      chronicle: next,
+      logEntries: [
+        recordCombatEvent(combatId, hero.id, `${hero.name} is Wounded again and rolls ${rolled}: loses ${outcome.amount} Endurance${left <= 0 ? ' and is Dying' : ''} (${who}).`),
+        logEntry,
+      ],
+    };
+  }
+  const { chronicle: next, logEntry } = setResource(chronicle, hero.id, 'endurance', 0, chronicle.diceInputMode, combatId);
+  return {
+    chronicle: next,
+    logEntries: [
+      recordCombatEvent(combatId, hero.id, `${hero.name} is Wounded again and rolls an Eye: drops to 0 Endurance and is Dying (${who}).`),
+      logEntry,
+    ],
+  };
 }

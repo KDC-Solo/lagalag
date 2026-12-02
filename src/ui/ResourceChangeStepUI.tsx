@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { changeResource, setResource } from '../engine/actions.ts';
+import { createLogEntry } from '../engine/log.ts';
+import { adjustResourceChange, heroEffects } from '../engine/variantRules.ts';
 import type { StepTemplateStep } from '../engine/stepTemplate.ts';
 import type { Chronicle, LogEntry } from '../engine/types.ts';
 
@@ -20,17 +22,34 @@ interface Props {
  * (e.g. a Fellowship-phase Fatigue reset). */
 export function ResourceChangeStepUI({ chronicle, step, affectedHeroIds, runId, onApplied }: Props) {
   const [amount, setAmount] = useState(step.amount);
+  // A variant may halve Endurance lost to attacks or injury; only the
+  // player knows whether this loss is one, so they say.
+  const [isInjury, setIsInjury] = useState(true);
+
+  const isDelta = step.mode !== 'set';
+  const adjusted = affectedHeroIds.map((heroId) => {
+    const hero = chronicle.company.find((h) => h.id === heroId);
+    const change = isDelta ? adjustResourceChange(hero, step.field, amount, { injury: isInjury }) : { delta: amount, note: null };
+    return { heroId, hero, ...change };
+  });
+  const losesEnduranceAsVariant =
+    isDelta &&
+    step.field === 'endurance' &&
+    amount < 0 &&
+    adjusted.some((a) => a.hero && heroEffects(a.hero).halveEnduranceLoss);
 
   function apply() {
     let current = chronicle;
     const entries: LogEntry[] = [];
-    for (const heroId of affectedHeroIds) {
-      const { chronicle: next, logEntry } =
-        step.mode === 'set'
-          ? setResource(current, heroId, step.field, amount, chronicle.diceInputMode, runId)
-          : changeResource(current, heroId, step.field, amount, chronicle.diceInputMode, runId);
+    for (const { heroId, delta, note, hero } of adjusted) {
+      const { chronicle: next, logEntry } = isDelta
+        ? changeResource(current, heroId, step.field, delta, chronicle.diceInputMode, runId)
+        : setResource(current, heroId, step.field, amount, chronicle.diceInputMode, runId);
       current = next;
       entries.push(logEntry);
+      if (note && hero) {
+        entries.push(createLogEntry({ type: 'prose', heroId, journeyId: runId, prose: `${hero.name}'s ${step.field} ${note}.` }));
+      }
     }
     onApplied({ chronicle: current, logEntries: entries });
   }
@@ -41,6 +60,19 @@ export function ResourceChangeStepUI({ chronicle, step, affectedHeroIds, runId, 
         {step.label || step.field} ({step.mode === 'set' ? 'set to' : 'change by'})
         <input type="number" value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
       </label>
+      {losesEnduranceAsVariant && (
+        <label>
+          <input type="checkbox" checked={isInjury} onChange={(e) => setIsInjury(e.target.checked)} />
+          This loss is from an attack or injury
+        </label>
+      )}
+      {adjusted
+        .filter((a) => a.note && a.hero)
+        .map((a) => (
+          <p key={a.heroId} className="make-hint">
+            {a.hero!.name}: {a.note}.
+          </p>
+        ))}
       <button onClick={apply}>Apply &amp; continue</button>
     </div>
   );

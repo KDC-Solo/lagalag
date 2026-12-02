@@ -134,12 +134,16 @@ export function describeRollRequirement(params: {
   /** Direct TN override (F5.7/N7) — e.g. a combat stance TN entered by the
    * player, replacing the attribute-derived formula. */
   targetNumberOverride?: number;
+  /** Added to the attribute-derived TN — e.g. a Virtue lowering one TN by 1
+   * passes -1. Ignored when the TN is overridden outright. */
+  targetNumberModifier?: number;
 }): RollRequirement {
   return {
     featDiceCount: params.favourMode === 'normal' ? 1 : 2,
     successDiceCount: Math.max(0, params.skillRank + (params.successDiceDelta ?? 0)),
     targetNumber:
-      params.targetNumberOverride ?? targetNumber(params.attributeValue, params.companySize),
+      params.targetNumberOverride ??
+      targetNumber(params.attributeValue, params.companySize) + (params.targetNumberModifier ?? 0),
     favourMode: params.favourMode,
     weary: params.weary,
   };

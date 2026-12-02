@@ -1,3 +1,4 @@
+import type { VariantEffects } from './creation.ts';
 // Core data model — PRD §7.
 
 import type { EyeAwarenessState } from './eyeAwareness.ts';
@@ -95,7 +96,14 @@ export interface Hero {
   standardOfLiving?: string;
   /** A supplement's special kind of hero (e.g. "Elf-lord") and the rules
    * it brings, copied whole for the sheet. */
-  variant?: { name: string; rules: { name: string; text: string }[] };
+  variant?: { name: string; rules: { name: string; text: string }[]; effects: VariantEffects };
+  /** Starting (and later) Virtues and Rewards with their text, for the
+   * sheet. `virtues`/`rewards` keep just the names. */
+  virtueRules?: { name: string; text: string }[];
+  rewardRules?: { name: string; text: string }[];
+  /** Added to an Attribute's TN (negative makes rolls easier), e.g. from
+   * a Virtue that lowers one TN. */
+  targetNumberModifiers?: Partial<Record<'strength' | 'heart' | 'wits', number>>;
 }
 
 export interface Chronicle {
@@ -154,4 +162,4 @@ export interface LogEntry {
 // Bumped for the Eye of Mordor tracker (F8.x). Backwards compatible with
 // versions 5-8: every field added since 5 is optional, and newer
 // collections simply may be absent from older exports.
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;

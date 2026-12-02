@@ -8,6 +8,13 @@ import { rollSuccessDie, targetNumber } from '../engine/dice.ts';
 import type { Hero } from '../engine/types.ts';
 import { PreviousExperienceStep } from './PreviousExperienceStep.tsx';
 import { NO_GEAR, resolveGear, StartingGearStep, type GearChoices } from './StartingGearStep.tsx';
+import {
+  NO_VIRTUES_REWARDS,
+  resolveVirtuesRewards,
+  VirtuesRewardsStep,
+  virtuesRewardsDone,
+  type VirtueRewardChoices,
+} from './VirtuesRewardsStep.tsx';
 
 interface Props {
   cultures: Culture[];
@@ -51,7 +58,8 @@ type Stage =
   | 'name'
   | 'calling'
   | 'experience'
-  | 'gear';
+  | 'gear'
+  | 'virtues';
 
 const ATTRIBUTES: { key: AttributeKey; label: string; what: string }[] = [
   { key: 'strength', label: 'Strength', what: 'body: toughness, speed, force' },
@@ -92,6 +100,7 @@ export function CharacterCreation({
   const [peFinished, setPeFinished] = useState(false);
   const [gear, setGear] = useState<GearChoices>(NO_GEAR);
   const [gearFinished, setGearFinished] = useState(false);
+  const [virtuesRewards, setVirtuesRewards] = useState<VirtueRewardChoices>(NO_VIRTUES_REWARDS);
   const [openFolio, setOpenFolio] = useState<Stage | null>('culture');
 
   const culture = cultures.find((c) => c.id === cultureId) ?? null;
@@ -147,6 +156,10 @@ export function CharacterCreation({
     ? pePoints - pointsSpent(pe.skillCosts, baseSkills, finalSkills) - pointsSpent(pe.proficiencyCosts, baseProfs, finalProfs)
     : 0;
   const hasGearStep = !!creationRules || weaponLibrary.length > 0 || armourLibrary.length > 0;
+  const wisdom = variant?.wisdom ?? 1;
+  const hasVirtueStep =
+    !!creationRules && (creationRules.startingVirtues.length > 0 || creationRules.startingRewards.length > 0);
+  const carried = culture ? resolveGear(gear, culture, creationRules, weaponLibrary, armourLibrary) : null;
 
   const callingDone = (c: Calling) =>
     (callingFavoured[c.id] ?? []).length >= Math.min(c.favouredSkillCount, c.favouredSkillChoices.length) &&
@@ -169,15 +182,19 @@ export function CharacterCreation({
     experience: !pe || peLeft === 0 || peFinished,
     // Gear is the player's to skip: a hero can set out with nothing.
     gear: !hasGearStep || gearFinished,
+    virtues:
+      !hasVirtueStep ||
+      (!!culture && !!creationRules && virtuesRewardsDone(virtuesRewards, creationRules, culture, variant, wisdom)),
   };
   const order: Stage[] = (
-    ['culture', 'attributes', 'skills', 'combat', 'features', 'name', 'calling', 'experience', 'gear'] as Stage[]
+    ['culture', 'attributes', 'skills', 'combat', 'features', 'name', 'calling', 'experience', 'gear', 'virtues'] as Stage[]
   ).filter(
     (s) =>
       (s !== 'combat' || profGroups.length > 0 || !culture) &&
       (s !== 'calling' || callings.length > 0) &&
       (s !== 'experience' || !!pe) &&
-      (s !== 'gear' || hasGearStep),
+      (s !== 'gear' || hasGearStep) &&
+      (s !== 'virtues' || hasVirtueStep),
   );
   const firstUndone = order.find((s) => !done[s]) ?? null;
   const num = (s: Stage) => String(order.indexOf(s) + 1);
@@ -212,10 +229,12 @@ export function CharacterCreation({
     resetExperience();
     setGear(NO_GEAR);
     setGearFinished(false);
+    setVirtuesRewards(NO_VIRTUES_REWARDS);
   }
 
   function chooseVariant(id: string | null) {
     setVariantId(id);
+    setVirtuesRewards(NO_VIRTUES_REWARDS);
     setExtraFavoured([]);
     setCallingIds((ids) => ids.slice(0, 1));
     resetExperience();
@@ -253,7 +272,10 @@ export function CharacterCreation({
   function submit() {
     if (!culture || !attributeSet || !name.trim() || firstUndone) return;
     const parsedAge = Number.parseInt(age, 10);
-    const carried = resolveGear(gear, culture, creationRules, weaponLibrary, armourLibrary);
+    const packed = resolveGear(gear, culture, creationRules, weaponLibrary, armourLibrary);
+    const upgraded = creationRules
+      ? resolveVirtuesRewards(virtuesRewards, creationRules, culture, packed.weapons, packed.armour)
+      : { virtues: [], rewards: [], weapons: packed.weapons, armour: packed.armour };
     onCreate(
       createHeroFromChoices({
         name: name.trim(),
@@ -273,7 +295,11 @@ export function CharacterCreation({
         additionalFeatureChoices: featureChoices,
         age: Number.isFinite(parsedAge) ? parsedAge : undefined,
         variant,
-        ...carried,
+        gear: packed.gear,
+        weapons: upgraded.weapons,
+        armour: upgraded.armour,
+        virtues: upgraded.virtues,
+        rewards: upgraded.rewards,
       }),
     );
   }
@@ -952,6 +978,32 @@ export function CharacterCreation({
         </Folio>
       )}
 
+      {/* ── Virtues and Rewards ────────────────────────────────── */}
+      {hasVirtueStep && culture && creationRules && carried && (
+        <Folio
+          n={num('virtues')}
+          label="Virtues and Rewards"
+          open={openFolio === 'virtues'}
+          onToggle={fold('virtues')}
+          done={done.virtues}
+          summary={[...virtuesRewards.virtues.map((v) => v.name), ...virtuesRewards.rewards.map((r) => r.name).filter(Boolean)].join(' · ')}
+          disabled={!done.combat}
+        >
+          <VirtuesRewardsStep
+            rules={creationRules}
+            culture={culture}
+            variant={variant}
+            wisdom={wisdom}
+            skillNames={Object.keys(culture.skills)}
+            favoured={[...allFavoured]}
+            weapons={carried.weapons}
+            armour={carried.armour}
+            value={virtuesRewards}
+            onChange={setVirtuesRewards}
+          />
+        </Folio>
+      )}
+
       {culture && attrs && (
         <div className="tablet make-tablet">
           <p className="make-tablet-name">{name.trim() || 'Your hero'}</p>
@@ -997,16 +1049,18 @@ export function CharacterCreation({
               </li>
             )}
             <li>
-              <b>Valour and Wisdom</b> start at {variant ? variant.valour : 1}. Lagalag sets this for you.
+              <b>Valour and Wisdom</b> start at {variant ? variant.valour : 1}. Lagalag set this for you.
             </li>
-            <li>
-              <b>
-                {variant
-                  ? `${variant.startingVirtues} Virtues and ${variant.startingRewards} Rewards`
-                  : 'One starting Virtue and one starting Reward'}
-              </b>{' '}
-              from the lists in your book. Add them on your sheet.
-            </li>
+            {!hasVirtueStep && (
+              <li>
+                <b>
+                  {variant
+                    ? `${variant.startingVirtues} Virtues and ${variant.startingRewards} Rewards`
+                    : 'One starting Virtue and one starting Reward'}
+                </b>{' '}
+                from the lists in your book. Add them on your sheet.
+              </li>
+            )}
             {variant?.rules.some((r) => /heirloom/i.test(r.name)) && (
               <li>
                 <b>Heirlooms:</b> your {variant.name}'s treasured possessions. The rule is on your sheet.
@@ -1045,7 +1099,9 @@ function remainingMessage(stage: Stage | null): string {
     case 'experience':
       return 'Next, spend your Previous Experience points.';
     case 'gear':
-      return 'Last, pack what you carry (or skip it).';
+      return 'Next, pack what you carry (or skip it).';
+    case 'virtues':
+      return 'Last, choose your Virtue and Reward.';
     default:
       return 'Ready. They can take to the road.';
   }

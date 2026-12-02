@@ -80,6 +80,7 @@ import { DicePackEditor } from './ui/DicePackEditor.tsx';
 import { Nav, FOCUS_ON_CREATION, type TabId } from './ui/Nav.tsx';
 import { BrandMark } from './ui/BrandMark.tsx';
 import { Welcome } from './ui/Welcome.tsx';
+import { BuildInfo } from './ui/BuildInfo.tsx';
 import { Toast, type ToastMessage } from './ui/Toast.tsx';
 import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
@@ -989,6 +990,7 @@ export default function App() {
             Unofficial fan-made tool · not affiliated with or endorsed by the publishers of{' '}
             <em>The One Ring</em>
           </span>
+          <BuildInfo />
         </footer>
       </main>
     </>

@@ -7,13 +7,13 @@ import { createHero, openTab, FOCUS_ON_CREATION } from './helpers.ts';
 
 const PACK = JSON.stringify({
   format: 'wayfarer-export',
-  schemaVersion: 11,
+  schemaVersion: 14,
   weapons: [
     { id: 'w1', name: 'Testblade', damage: 4, injury: '16', load: 2, proficiency: 'Swords', notes: '', sourceReference: 'mine' },
   ],
   armour: [
-    { id: 'a1', name: 'Testmail', protection: 3, additive: false, load: 9, type: 'Mail', sourceReference: 'mine' },
-    { id: 'a2', name: 'Testhelm', protection: 1, additive: true, load: 4, type: 'Headgear', sourceReference: 'mine' },
+    { id: 'a1', name: 'Testmail', slot: 'armour', protection: 3, load: 9, type: 'Mail', sourceReference: 'mine' },
+    { id: 'a2', name: 'Testhelm', slot: 'helm', protection: 1, load: 4, type: 'Headgear', sourceReference: 'mine' },
   ],
   bestiary: [
     {
@@ -51,7 +51,7 @@ test('gear attaches to a hero and totals Load and Protection', async ({ page }) 
     await sheet.getByRole('button', { name: 'Add armour' }).click();
   }
 
-  // Load 2+9+4; Protection is the suit plus the additive helm.
+  // Load 2+9+4; Protection is the suit plus the helm.
   await expect(sheet.getByText(/Load 15 · Protection 4d/)).toBeVisible();
 });
 

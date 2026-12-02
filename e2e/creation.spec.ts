@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { FOCUS_ON_CREATION } from './helpers.ts';
 
 // The beginner's path: load a culture pack from the welcome screen, then
 // make a hero in the book's order. Uses the invented example pack — real
@@ -90,6 +91,12 @@ test('a new player loads cultures first, then is walked through creation', async
   await expect(make.getByLabel('Useful item 1', { exact: true })).toHaveValue('A spare wick');
   await make.getByRole('button', { name: 'Done packing →' }).click();
 
+  // 10 — A Virtue (with the pick its effect needs) and a Reward on a weapon.
+  await make.getByRole('button', { name: /^Keen Sense/ }).click();
+  await make.getByRole('button', { name: 'Wits', exact: true }).click();
+  await make.getByRole('button', { name: /^Heavy Head/ }).click();
+  await make.getByLabel('Item for reward 1').selectOption({ label: 'Hatchet' });
+
   await expect(make.getByText('Ready. They can take to the road.')).toBeVisible();
   await make.getByRole('button', { name: 'Take to the road' }).click();
 
@@ -104,6 +111,9 @@ test('a new player loads cultures first, then is walked through creation', async
   await expect(sheet).toContainText('Parry 17');
   await expect(sheet).toContainText('A spare wick (Craft)');
   await expect(sheet).toContainText('Mount: An old mule (Vigour 1)');
+  await expect(sheet).toContainText('Hatchet (Heavy Head) — Damage 5');
+  await expect(sheet.locator('.sheet-lore')).toContainText('Keen Sense');
+  await expect(sheet.locator('.sheet-attr-note')).toHaveText('TN −1');
 });
 
 test('a hero variant changes the steps it touches and lands on the sheet', async ({ page }) => {
@@ -138,12 +148,22 @@ test('a hero variant changes the steps it touches and lands on the sheet', async
   await expect(make.locator('.make-points')).toContainText('12 of 12 points left');
   await make.getByRole('button', { name: /Leave 12 unspent/ }).click();
   await make.getByRole('button', { name: 'Done packing →' }).click();
+
+  // Wisdom 2 opens the culture's own Virtues; at least one must be Common.
+  await make.getByRole('button', { name: /^Second Wick/ }).click();
+  await make.getByRole('button', { name: /^Old Tricks/ }).click();
+  await make.getByRole('button', { name: /^Heavy Head/ }).first().click();
+  await make.getByRole('button', { name: /^Padded/ }).nth(1).click();
+  await expect(make.getByText('Ready. They can take to the road.')).toBeVisible();
   await make.getByRole('button', { name: 'Take to the road' }).click();
 
   const sheet = page.locator('.sheet');
   await expect(sheet.locator('.sheet-lore')).toContainText('Never Dark');
   await expect(sheet.locator('.sheet-lore')).toContainText('Lamp-warden');
   await expect(sheet.getByRole('button', { name: 'Set Valour to rank 2' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.locator('.sheet-lore')).toContainText('Second Wick');
+  // Row 2 Heart 4 + Hope base 9, +1 from the Cultural Virtue.
+  await expect(sheet.locator('.sheet-pools')).toContainText('14');
 });
 
 test('the quick start still gets a player rolling without a pack', async ({ page }) => {
@@ -154,6 +174,7 @@ test('the quick start still gets a player rolling without a pack', async ({ page
 });
 
 test('starting a new campaign returns to the welcome screen with cultures kept', async ({ page }) => {
+  test.skip(!FOCUS_ON_CREATION, 'The Company-page button only exists while focus mode hides the Setup tab.');
   await page.goto('/');
   await page.getByLabel('Load a culture pack').setInputFiles(EXAMPLE_PACK);
   await page.locator('.make').getByRole('button', { name: 'Back' }).click();

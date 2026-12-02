@@ -190,6 +190,9 @@ export interface Combat extends StepRunPosition {
   status: CombatStatus;
   /** Free text set when the combat ends — how it ended. */
   outcome: string;
+  /** Extra main actions each hero has taken this turn (variant rules such
+   * as the Elf-lord's); cleared when a new round or volley begins. */
+  extraActionsTaken: Record<string, number>;
   createdAt: string;
 }
 
@@ -219,6 +222,7 @@ export function createCombat(input: {
     currentStepIndex: 0,
     lastOutcome: null,
     betweenRounds: false,
+    extraActionsTaken: {},
     stances,
     stanceTargetNumbers: input.stanceTargetNumbers ?? emptyStanceTargetNumbers(),
     adversaries: input.adversaries ?? [],
@@ -291,12 +295,24 @@ export function completeHeroTurn(combat: Combat): Combat {
   return { ...combat, currentHeroIndex: next, currentStepIndex: 0, lastOutcome: null };
 }
 
+/** A hero spends one of their extra main actions: the turn's steps run
+ * again from the top for the same hero. */
+export function takeExtraAction(combat: Combat, heroId: string): Combat {
+  return {
+    ...combat,
+    currentStepIndex: 0,
+    lastOutcome: null,
+    extraActionsTaken: { ...combat.extraActionsTaken, [heroId]: (combat.extraActionsTaken[heroId] ?? 0) + 1 },
+  };
+}
+
 /** F5.2 — the round loop: remaining opening volleys first, then close-combat
  * rounds, repeating until `endCombat`. */
 export function beginNextRound(combat: Combat): Combat {
   const reset = {
     ...combat,
     betweenRounds: false,
+    extraActionsTaken: {},
     currentHeroIndex: 0,
     currentStepIndex: 0,
     lastOutcome: null,

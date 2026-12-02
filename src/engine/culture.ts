@@ -9,6 +9,10 @@
 // The shapes mirror how the book lays a culture out, so a player reading
 // their book can see what goes where.
 
+// creation.ts imports CultureError from here; the cycle is safe because
+// neither module uses the other's exports while loading.
+import { validateVirtueRules, type VirtueRule } from './creation.ts';
+
 export interface AttributeSet {
   /** The Success-die roll that selects this row (1-6), kept so a player
    * can roll for it exactly as the book allows. */
@@ -114,7 +118,7 @@ export interface Culture {
   names: NameList[];
   /** Chosen later in play (on gaining WISDOM), not at creation — kept so
    * the hero's whole culture lives in one place. */
-  culturalVirtues: RuleText[];
+  culturalVirtues: VirtueRule[];
 }
 
 export interface Calling {
@@ -287,7 +291,7 @@ export function validateCulture(value: unknown): Culture {
       if (!isObj(x)) throw new CultureError(`${who}: "${at}" needs a "label" and "names".`);
       return { label: str(who, `${at}.label`, x.label, true), names: strList(who, `${at}.names`, x.names, true) };
     }),
-    culturalVirtues: list(who, 'culturalVirtues', c.culturalVirtues, (x, at) => rule(who, at, x)),
+    culturalVirtues: validateVirtueRules(who, 'culturalVirtues', c.culturalVirtues),
   };
 }
 

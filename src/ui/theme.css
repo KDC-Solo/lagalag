@@ -2970,3 +2970,8 @@ details.make-more p { margin: var(--space-2) 0 0; line-height: 1.6; font-size: 0
 .make-item-row { display: grid; grid-template-columns: 1fr minmax(8rem, auto); gap: var(--space-2); }
 
 .make button.choice:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.sheet-attr-note { font-size: 0.72rem; color: var(--success); letter-spacing: 0.04em; }
+.make-virtue { display: flex; flex-direction: column; gap: var(--space-2); }
+
+.build-info { font-size: 0.72rem; color: var(--fg-subtle); font-variant-numeric: tabular-nums; }

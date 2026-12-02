@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { heroEffects } from '../engine/variantRules.ts';
 import { changeResource, recordCombatEvent, recordSkillRoll, recordTableRoll, recordWoundChange } from '../engine/actions.ts';
 import {
   applyAdversaryDelta,
@@ -6,6 +7,7 @@ import {
   COMBAT_STANCES,
   COMBAT_STANCE_LABEL,
   completeHeroTurn,
+  takeExtraAction,
   describeCombatPosition,
   endCombat,
   generateCombatSummary,
@@ -78,6 +80,29 @@ export function CombatRunner({ chronicle, combat, template, oracleTables, log, o
       ) : !step ? (
         <div>
           <p>{hero.name}'s turn is complete.</p>
+          {(() => {
+            const extra = heroEffects(hero).extraMainActions - (workingCombat.extraActionsTaken[hero.id] ?? 0);
+            if (extra <= 0) return null;
+            return (
+              <p>
+                <button
+                  onClick={() => {
+                    const entry = recordCombatEvent(
+                      combat.id,
+                      hero.id,
+                      `${hero.name} takes an extra main action (${hero.variant?.name}).`,
+                    );
+                    onApply({ chronicle, combat: takeExtraAction(workingCombat, hero.id), logEntries: [entry] });
+                  }}
+                >
+                  Take your extra main action
+                </button>{' '}
+                {hero.variant?.name ? `As ${/^[aeiou]/i.test(hero.variant.name) ? 'an' : 'a'} ${hero.variant.name}, ` : ''}
+                {hero.name} may act again this turn: attack, do a combat task, or anything else a main action
+                allows.
+              </p>
+            );
+          })()}
           <button
             className="primary"
             onClick={() => onApply({ chronicle, combat: completeHeroTurn(workingCombat), logEntries: [] })}

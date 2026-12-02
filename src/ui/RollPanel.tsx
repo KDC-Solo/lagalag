@@ -100,6 +100,7 @@ export function RollPanel({
     const requirement = describeRollRequirement({
       skillRank,
       attributeValue,
+      targetNumberModifier: hero.targetNumberModifiers?.[attribute],
       companySize,
       favourMode: effectiveFavour,
       weary,

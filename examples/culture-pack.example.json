@@ -1,6 +1,6 @@
 {
   "format": "wayfarer-export",
-  "schemaVersion": 13,
+  "schemaVersion": 14,
   "packName": "Example culture pack (invented — not from any book)",
   "cultures": [
     {
@@ -152,7 +152,10 @@
       "culturalVirtues": [
         {
           "name": "Second Wick",
-          "text": "Taken later in play, not at creation.\n\n• A bulleted effect."
+          "text": "An invented Cultural Virtue.\n\n• Raise your maximum Hope rating by 1 point.",
+          "effects": {
+            "hope": 1
+          }
         }
       ],
       "sourceReference": "Invented for the format documentation"
@@ -260,7 +263,72 @@
         "name": "Thrifty",
         "text": "An invented description of thrifty."
       }
-    ]
+    ],
+    "startingVirtues": [
+      {
+        "name": "Bright Spirit",
+        "text": "Invented.\n\n• Raise your maximum Hope rating by 2 points.",
+        "effects": {
+          "hope": 2
+        }
+      },
+      {
+        "name": "Sure Hands",
+        "text": "Invented.\n\n• Choose two Skills and make them Favoured.",
+        "effects": {
+          "favouredSkills": 2
+        }
+      },
+      {
+        "name": "Keen Sense",
+        "text": "Invented.\n\n• Lower one of your Attribute TNs by 1.",
+        "effects": {
+          "lowerAttributeTn": 1
+        }
+      },
+      {
+        "name": "Old Tricks",
+        "text": "Invented: a rule the app can't apply, left for the player.",
+        "effects": {}
+      }
+    ],
+    "startingRewards": [
+      {
+        "name": "Heavy Head",
+        "appliesTo": [
+          "weapon"
+        ],
+        "text": "Invented.\n\n• Add 1 to the Damage rating.",
+        "effects": {
+          "damage": 1
+        }
+      },
+      {
+        "name": "Padded",
+        "appliesTo": [
+          "armour",
+          "helm"
+        ],
+        "text": "Invented.\n\n• Add +2 to Protection rolls.",
+        "effects": {
+          "protectionBonus": 2
+        }
+      },
+      {
+        "name": "Light Frame",
+        "appliesTo": [
+          "armour",
+          "helm",
+          "shield"
+        ],
+        "text": "Invented.\n\n• Reduce Load by 2.",
+        "effects": {
+          "loadReduction": 2,
+          "note": "Lighter than it looks"
+        }
+      }
+    ],
+    "culturalVirtuesFromWisdom": 2
   },
   "heroVariants": [
     {
@@ -284,7 +352,14 @@
           "name": "Never Dark",
           "text": "An invented special rule, copied onto the hero's sheet."
         }
-      ]
+      ],
+      "minCommonVirtues": 1,
+      "effects": {
+        "extraMainActions": 1,
+        "halveEnduranceLoss": true,
+        "halveFatigueGain": true,
+        "resilientWounds": true
+      }
     }
   ],
   "weapons": [
@@ -339,7 +414,9 @@
       "load": 3,
       "type": "Cloth",
       "minStandardOfLiving": "",
-      "sourceReference": "Invented"
+      "sourceReference": "Invented",
+      "protectionBonus": 0,
+      "notes": ""
     },
     {
       "id": "a-plate",
@@ -350,7 +427,9 @@
       "load": 10,
       "type": "Metal",
       "minStandardOfLiving": "Prosperous",
-      "sourceReference": "Invented"
+      "sourceReference": "Invented",
+      "protectionBonus": 0,
+      "notes": ""
     },
     {
       "id": "a-hat",
@@ -361,7 +440,9 @@
       "load": 3,
       "type": "Headgear",
       "minStandardOfLiving": "",
-      "sourceReference": "Invented"
+      "sourceReference": "Invented",
+      "protectionBonus": 0,
+      "notes": ""
     },
     {
       "id": "a-lid",
@@ -372,7 +453,9 @@
       "load": 2,
       "type": "Shield",
       "minStandardOfLiving": "",
-      "sourceReference": "Invented"
+      "sourceReference": "Invented",
+      "protectionBonus": 0,
+      "notes": ""
     }
   ]
 }

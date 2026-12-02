@@ -1,6 +1,6 @@
 # Wayfarer content schemas
 
-**Contract version: 13** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
+**Contract version: 14** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
 
 This document is the stable public contract PRD requirement **C4** promises: everything a
 third party needs to author content packs — oracle tables, step templates, or full state
@@ -114,8 +114,9 @@ in brief:
 ```
 
 Packs may also carry `creationRules` (Previous Experience, Standard of Living rows, starting
-gear, Distinctive Feature descriptions) and `heroVariants` (special kinds of hero such as an
-Elf-lord); see CULTURE_PACKS.md.
+gear, Distinctive Feature descriptions, starting Virtues and Rewards with their effects) and
+`heroVariants` (special kinds of hero such as an Elf-lord, with mechanical `effects` applied
+in play); see CULTURE_PACKS.md.
 
 All of these are rejected on import, with the offending field named, if a required field is
 missing or any field is malformed.
@@ -132,7 +133,8 @@ them (asking for damage and Injury by hand) and fills those in once they exist.
 
 // armour[] — slot: "armour" (one suit), "helm" (adds Protection), "shield" (adds parry)
 { "id": "a1", "name": "Mail-shirt", "slot": "armour", "protection": 3, "parry": 0, "load": 9,
-  "type": "Mail armour", "minStandardOfLiving": "Common", "sourceReference": "core rules, p.100" }
+  "type": "Mail armour", "minStandardOfLiving": "Common", "protectionBonus": 0, "notes": "",
+  "sourceReference": "core rules, p.100" }
 
 // bestiary[] (also accepted as "adversaries")
 { "id": "b1", "name": "Orc Soldier", "attributeLevel": 4, "endurance": 12, "might": 1,
@@ -179,7 +181,7 @@ The Export button writes one JSON document:
 ```jsonc
 {
   "format": "wayfarer-export",     // required discriminator
-  "schemaVersion": 13,
+  "schemaVersion": 14,
   "exportedAt": "ISO-8601",
   "chronicle": { /* campaign container incl. company */ },
   "log": [ /* append-only LogEntry records */ ],

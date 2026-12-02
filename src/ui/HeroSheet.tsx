@@ -152,11 +152,17 @@ export function HeroSheet({
 
       {/* What creation copied from the book, so the sheet can say what the
           blessing and Shadow Path *do* without the culture library. */}
-      {(hero.culturalBlessing || hero.shadowPaths?.length || hero.variant) && (
+      {(hero.culturalBlessing || hero.shadowPaths?.length || hero.variant || hero.virtueRules?.length) && (
         <div className="sheet-lore">
           {hero.culturalBlessing && <LoreNote kicker="Blessing" rule={hero.culturalBlessing} />}
           {(hero.shadowPaths ?? []).map((p) => (
             <LoreNote key={p.name} kicker="Shadow Path" rule={p} />
+          ))}
+          {(hero.virtueRules ?? []).map((r) => (
+            <LoreNote key={`v-${r.name}`} kicker="Virtue" rule={r} />
+          ))}
+          {(hero.rewardRules ?? []).map((r, i) => (
+            <LoreNote key={`r-${r.name}-${i}`} kicker="Reward" rule={r} />
           ))}
           {hero.variant?.rules.map((r) => (
             <LoreNote key={r.name} kicker={hero.variant!.name} rule={r} />
@@ -183,6 +189,12 @@ export function HeroSheet({
             ) : (
               <span className="sheet-attr-value">{hero.attributes[attr]}</span>
             )}
+            {hero.targetNumberModifiers?.[attr] ? (
+              <span className="sheet-attr-note">
+                TN {hero.targetNumberModifiers[attr]! > 0 ? '+' : '−'}
+                {Math.abs(hero.targetNumberModifiers[attr]!)}
+              </span>
+            ) : null}
           </div>
         ))}
       </div>
@@ -320,7 +332,7 @@ export function HeroSheet({
             {weapons.map((w, i) => (
               <GearLine
                 key={`${w.id}-${i}`}
-                text={`${w.name} — ${w.damage}/${w.injury}`}
+                text={`${w.name} — Damage ${w.damage} · Injury ${w.injury} · Load ${w.load}${w.notes ? ` · ${w.notes}` : ''}`}
                 name={w.name}
                 editing={editing}
                 onRemove={() => setField('weapons', weapons.filter((_, j) => j !== i))}
@@ -329,7 +341,7 @@ export function HeroSheet({
             {armour.map((a, i) => (
               <GearLine
                 key={`${a.id}-${i}`}
-                text={`${a.name} — ${a.protection}d`}
+                text={`${a.name} — ${describeArmour(a)}`}
                 name={a.name}
                 editing={editing}
                 onRemove={() => setField('armour', armour.filter((_, j) => j !== i))}
@@ -688,4 +700,14 @@ function LoreNote({ kicker, rule }: { kicker: string; rule: { name: string; text
         ))}
     </details>
   );
+}
+
+function describeArmour(a: Armour): string {
+  const parts = [
+    a.slot === 'shield' ? `Parry +${a.parry}` : `Protection ${a.slot === 'helm' ? '+' : ''}${a.protection}d`,
+    a.protectionBonus ? `+${a.protectionBonus} to Protection rolls` : '',
+    `Load ${a.load}`,
+    a.notes,
+  ];
+  return parts.filter(Boolean).join(' · ');
 }

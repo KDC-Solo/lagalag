@@ -7,6 +7,7 @@
 // creation simply skips the steps it would drive.
 
 import { CultureError, type RuleText } from './culture.ts';
+import type { Armour, Weapon } from './gear.ts';
 
 /** One row of the book's Standard of Living tables. */
 export interface StandardOfLivingRow {
@@ -36,6 +37,70 @@ export interface StartingGearRules {
   usefulItemExamples: string[];
 }
 
+/**
+ * What a Virtue does to the numbers, when it's that simple. Anything not
+ * expressible here stays in the Virtue's text for the player to apply.
+ */
+export interface StatEffects {
+  /** Raise maximum Endurance by this… */
+  endurance?: number;
+  /** …or by WISDOM, if that's higher (Hardiness-style). */
+  enduranceAtLeastWisdom?: boolean;
+  hope?: number;
+  parry?: number;
+  /** The player picks this many more skills to make Favoured. */
+  favouredSkills?: number;
+  /** The player picks one Attribute whose TN drops by this much. */
+  lowerAttributeTn?: number;
+}
+
+export interface VirtueRule extends RuleText {
+  effects: StatEffects;
+}
+
+export type GearKind = 'weapon' | 'armour' | 'helm' | 'shield';
+
+/** What a Reward does to the one item it's set on. */
+export interface RewardEffects {
+  damage?: number;
+  /** Added to every Injury rating the weapon has. */
+  injury?: number;
+  /** Subtracted from Load, to a minimum of 0. */
+  loadReduction?: number;
+  parry?: number;
+  /** Added to the result of Protection rolls made wearing it. */
+  protectionBonus?: number;
+  /** A rule the numbers can't carry (e.g. a wider Piercing Blow range),
+   * noted on the item. */
+  note?: string;
+}
+
+export interface RewardRule extends RuleText {
+  appliesTo: GearKind[];
+  effects: RewardEffects;
+}
+
+/** Mechanical rules a hero variant brings, which the app applies. */
+export interface VariantEffects {
+  /** Extra main actions each combat turn. */
+  extraMainActions: number;
+  /** Halve Endurance lost to attacks and injury (rounding up). */
+  halveEnduranceLoss: boolean;
+  /** Halve Fatigue gained (rounding up). */
+  halveFatigueGain: boolean;
+  /** A first Wound needs no severity roll; a further Wound rolls the Feat
+   * die: a Gandalf rune leaves the hero unharmed, a number costs that much
+   * Endurance (not halved), an Eye drops them to 0 Endurance and Dying. */
+  resilientWounds: boolean;
+}
+
+export const NO_VARIANT_EFFECTS: VariantEffects = {
+  extraMainActions: 0,
+  halveEnduranceLoss: false,
+  halveFatigueGain: false,
+  resilientWounds: false,
+};
+
 export interface CreationRules {
   sourceReference: string;
   /** Weapon families Previous Experience can raise (and gear is keyed on). */
@@ -45,6 +110,12 @@ export interface CreationRules {
   startingGear: StartingGearRules;
   /** Descriptions of the Distinctive Features cultures list by name. */
   distinctiveFeatures: RuleText[];
+  /** The Virtues any hero may start with. */
+  startingVirtues: VirtueRule[];
+  /** The Rewards any hero may start with. */
+  startingRewards: RewardRule[];
+  /** The WISDOM a hero needs before a Cultural Virtue may be chosen. */
+  culturalVirtuesFromWisdom: number;
 }
 
 /** A special kind of hero a supplement allows, e.g. the Elf-lord. */
@@ -65,7 +136,10 @@ export interface HeroVariant {
   wisdom: number;
   startingVirtues: number;
   startingRewards: number;
-  /** Everything else the variant changes, copied onto the hero's sheet. */
+  /** How many of the starting Virtues must be Common ones. */
+  minCommonVirtues: number;
+  effects: VariantEffects;
+  /** Everything the variant changes, in words, copied onto the sheet. */
   rules: RuleText[];
 }
 
@@ -92,6 +166,11 @@ export function pointsSpent(
     total += raiseCost(costs, base[name] ?? 0, rank) ?? 0;
   }
   return total;
+}
+
+/** Halving as the books do it: fractions round up. */
+export function halveRoundUp(n: number): number {
+  return Math.ceil(n / 2);
 }
 
 // ── Standard of Living ────────────────────────────────────────────────
@@ -156,6 +235,64 @@ function rules(owner: string, field: string, v: unknown): RuleText[] {
   });
 }
 
+function statEffects(owner: string, field: string, v: unknown): StatEffects {
+  if (v === undefined || v === null) return {};
+  if (!isObj(v)) fail(`${owner}: "${field}" must be an object.`);
+  const out: StatEffects = {};
+  for (const key of ['endurance', 'hope', 'parry', 'favouredSkills', 'lowerAttributeTn'] as const) {
+    if (v[key] !== undefined) out[key] = number(owner, `${field}.${key}`, v[key]);
+  }
+  if (v.enduranceAtLeastWisdom !== undefined) {
+    if (typeof v.enduranceAtLeastWisdom !== 'boolean') fail(`${owner}: "${field}.enduranceAtLeastWisdom" must be true or false.`);
+    out.enduranceAtLeastWisdom = v.enduranceAtLeastWisdom;
+  }
+  return out;
+}
+
+export function validateVirtueRules(owner: string, field: string, v: unknown): VirtueRule[] {
+  const named = rules(owner, field, v);
+  const raw = (Array.isArray(v) ? v : []) as Obj[];
+  return named.map((r, i) => ({ ...r, effects: statEffects(owner, `${field}[${i}].effects`, raw[i]?.effects) }));
+}
+
+const GEAR_KINDS: GearKind[] = ['weapon', 'armour', 'helm', 'shield'];
+
+function rewardRules(owner: string, field: string, v: unknown): RewardRule[] {
+  const named = rules(owner, field, v);
+  const raw = (Array.isArray(v) ? v : []) as Obj[];
+  return named.map((r, i) => {
+    const at = `${field}[${i}]`;
+    const kinds = texts(owner, `${at}.appliesTo`, raw[i].appliesTo);
+    if (kinds.length === 0 || kinds.some((k) => !GEAR_KINDS.includes(k as GearKind))) {
+      fail(`${owner}: "${at}.appliesTo" must list some of ${GEAR_KINDS.join(', ')}.`);
+    }
+    const e = raw[i].effects;
+    if (e !== undefined && !isObj(e)) fail(`${owner}: "${at}.effects" must be an object.`);
+    const effects: RewardEffects = {};
+    for (const key of ['damage', 'injury', 'loadReduction', 'parry', 'protectionBonus'] as const) {
+      if (isObj(e) && e[key] !== undefined) effects[key] = number(owner, `${at}.effects.${key}`, e[key]);
+    }
+    if (isObj(e) && e.note !== undefined) effects.note = text(owner, `${at}.effects.note`, e.note);
+    return { ...r, appliesTo: kinds as GearKind[], effects };
+  });
+}
+
+function variantEffects(owner: string, v: unknown): VariantEffects {
+  if (v === undefined || v === null) return { ...NO_VARIANT_EFFECTS };
+  if (!isObj(v)) fail(`${owner}: "effects" must be an object.`);
+  const flag = (key: keyof VariantEffects) => {
+    if (v[key] === undefined) return false;
+    if (typeof v[key] !== 'boolean') fail(`${owner}: "effects.${key}" must be true or false.`);
+    return v[key] as boolean;
+  };
+  return {
+    extraMainActions: number(owner, 'effects.extraMainActions', v.extraMainActions, 0),
+    halveEnduranceLoss: flag('halveEnduranceLoss'),
+    halveFatigueGain: flag('halveFatigueGain'),
+    resilientWounds: flag('resilientWounds'),
+  };
+}
+
 export function validateCreationRules(value: unknown): CreationRules {
   const who = 'Creation rules';
   if (!isObj(value)) fail(`${who} must be an object.`);
@@ -189,6 +326,9 @@ export function validateCreationRules(value: unknown): CreationRules {
       usefulItemExamples: texts(who, 'startingGear.usefulItemExamples', gear.usefulItemExamples),
     },
     distinctiveFeatures: rules(who, 'distinctiveFeatures', value.distinctiveFeatures),
+    startingVirtues: validateVirtueRules(who, 'startingVirtues', value.startingVirtues),
+    startingRewards: rewardRules(who, 'startingRewards', value.startingRewards),
+    culturalVirtuesFromWisdom: number(who, 'culturalVirtuesFromWisdom', value.culturalVirtuesFromWisdom, 2),
   };
 }
 
@@ -214,6 +354,8 @@ export function validateHeroVariant(value: unknown): HeroVariant {
     wisdom: number(who, 'wisdom', value.wisdom, 1),
     startingVirtues: number(who, 'startingVirtues', value.startingVirtues, 1),
     startingRewards: number(who, 'startingRewards', value.startingRewards, 1),
+    minCommonVirtues: number(who, 'minCommonVirtues', value.minCommonVirtues, 0),
+    effects: variantEffects(who, value.effects),
     rules: rules(who, 'rules', value.rules),
   };
 }
@@ -221,4 +363,41 @@ export function validateHeroVariant(value: unknown): HeroVariant {
 export function variantAllows(variant: HeroVariant, cultureName: string): boolean {
   const key = cultureName.trim().toLowerCase();
   return variant.cultures.some((c) => c.trim().toLowerCase() === key);
+}
+
+// ── Rewards on gear ───────────────────────────────────────────────────
+
+export function gearKind(item: Weapon | Armour): GearKind {
+  return 'slot' in item ? item.slot : 'weapon';
+}
+
+function addNote(notes: string, note: string | undefined): string {
+  if (!note) return notes;
+  return notes ? `${notes}. ${note}` : note;
+}
+
+/** The item as a Reward leaves it: numbers changed, name marked so the
+ * sheet shows what was upgraded. */
+export function applyRewardToWeapon(weapon: Weapon, reward: RewardRule): Weapon {
+  const e = reward.effects;
+  return {
+    ...weapon,
+    name: `${weapon.name} (${reward.name})`,
+    damage: weapon.damage + (e.damage ?? 0),
+    injury: e.injury ? weapon.injury.replace(/\b\d+\b/g, (n) => String(Number(n) + e.injury!)) : weapon.injury,
+    load: Math.max(0, weapon.load - (e.loadReduction ?? 0)),
+    notes: addNote(weapon.notes, e.note),
+  };
+}
+
+export function applyRewardToArmour(piece: Armour, reward: RewardRule): Armour {
+  const e = reward.effects;
+  return {
+    ...piece,
+    name: `${piece.name} (${reward.name})`,
+    load: Math.max(0, piece.load - (e.loadReduction ?? 0)),
+    parry: piece.parry + (e.parry ?? 0),
+    protectionBonus: piece.protectionBonus + (e.protectionBonus ?? 0),
+    notes: addNote(piece.notes, e.note),
+  };
 }

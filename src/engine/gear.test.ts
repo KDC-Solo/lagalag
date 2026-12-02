@@ -18,7 +18,7 @@ const sword: Weapon = {
   proficiency: 'Swords', notes: '', sourceReference: 'p.52',
 };
 const longSword: Weapon = { ...sword, id: 'w2', name: 'Long Sword', damage: 5, injury: '16 (1h)/18 (2h)', load: 3 };
-const mail: Armour = { id: 'a1', name: 'Mail-shirt', slot: 'armour', protection: 3, parry: 0, load: 9, type: 'Mail', minStandardOfLiving: 'Common', sourceReference: 'p.52' };
+const mail: Armour = { id: 'a1', name: 'Mail-shirt', slot: 'armour', protection: 3, parry: 0, load: 9, type: 'Mail', minStandardOfLiving: 'Common', protectionBonus: 0, notes: '', sourceReference: 'p.52' };
 const helm: Armour = { ...mail, id: 'a2', name: 'Helm', slot: 'helm', protection: 1, load: 4, type: 'Headgear', minStandardOfLiving: '' };
 const buckler: Armour = { ...mail, id: 'a4', name: 'Buckler', slot: 'shield', protection: 0, parry: 1, load: 2, type: 'Shield', minStandardOfLiving: '' };
 const shield: Armour = { ...buckler, id: 'a5', name: 'Shield', parry: 2, load: 4 };
