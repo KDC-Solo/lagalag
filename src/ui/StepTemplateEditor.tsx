@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { OracleTable } from '../engine/oracleTable.ts';
-import { RESOURCE_FIELD_LABEL } from './CompanyOverview.tsx';
-import type { ResourceField } from '../engine/resources.ts';
+import { RESOURCE_FIELD_LABEL, type ResourceField } from '../engine/resources.ts';
 import {
   addStep,
   createStepTemplate,

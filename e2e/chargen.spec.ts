@@ -70,12 +70,12 @@ test('a character built from imported data gets its stats without hand-copying',
   await cre.getByRole('button', { name: 'Proud' }).click();
   await cre.getByRole('button', { name: /^Create/ }).click();
 
-  const card = page.locator('.hero-card').filter({ hasText: 'Beran' });
-  await expect(card).toBeVisible();
-  await expect(card).toContainText('Testfolk');
-
-  await card.getByRole('button', { name: 'Sheet' }).click();
+  // A second hero joins the roster; the sheet on the page stays with
+  // whoever is active, so switch to the new one to read it.
+  await page.locator('.roster-names').getByRole('button', { name: 'Beran', exact: true }).click();
   const sheet = page.locator('.sheet');
+  await expect(sheet).toContainText('Beran');
+
   await expect(sheet).toContainText('Testfolk');
   await expect(sheet).toContainText('Testcalling');
   // The culture's skill ranks came across rather than needing retyping:

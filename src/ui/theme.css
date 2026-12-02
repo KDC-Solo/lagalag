@@ -2245,3 +2245,142 @@ button.chip {
   padding: 0 var(--space-2);
   font-size: 0.75rem;
 }
+
+/* ===================================================================
+   AT THE TABLE.  Your sheet is in front of you and the dice sit beside
+   it. On a phone the sheet still comes first — you have just named this
+   hero and meeting them beats rolling for them.
+   =================================================================== */
+
+.at-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (min-width: 1000px) {
+  .at-table {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+.at-table-sheet .sheet {
+  max-width: none;
+}
+
+.at-table-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: sticky;
+  top: var(--space-6);
+}
+
+@media (max-width: 999px) {
+  .at-table-aside {
+    position: static;
+  }
+}
+
+/* The live pools, on the sheet where a printed one keeps them. */
+.sheet-pools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+
+.pool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.pool-track {
+  height: 5px;
+  margin: 5px 0 3px;
+  background: var(--band);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.pool-fill {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.pool.tone-endurance .pool-fill {
+  background: var(--success);
+}
+
+.pool.tone-hope .pool-fill {
+  background: var(--accent);
+}
+
+.pool-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.rank-inline.subtle,
+.rank-inline {
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+  gap: var(--space-2);
+}
+
+/* The roster: names on a strip, not a grid of miniature sheets. */
+.roster {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.roster-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+.roster-name {
+  display: inline-flex;
+  align-items: center;
+}
+
+.roster-name > button:first-child {
+  border: 0;
+  background: transparent;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  color: var(--fg-muted);
+  padding: 0 var(--space-2) 0 0;
+}
+
+.roster-name.is-active > button:first-child {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.roster-name > button:first-child:hover {
+  color: var(--accent);
+  background: transparent;
+}
+
+.roster-flag {
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--danger);
+}
+
+/* In the narrow aside the three-across roll fields crush their own
+   labels ("He", "No") — stack them there instead. */
+.at-table-aside .roll-fields {
+  grid-template-columns: 1fr;
+  gap: 0;
+}

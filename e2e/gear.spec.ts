@@ -37,7 +37,6 @@ test('gear attaches to a hero and totals Load and Protection', async ({ page }) 
   await importGear(page);
 
   await openTab(page, 'Company');
-  await page.getByRole('button', { name: 'Sheet' }).click();
   const sheet = page.locator('.sheet');
   await sheet.getByRole('button', { name: 'Edit' }).click();
 

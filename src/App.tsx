@@ -144,7 +144,6 @@ export default function App() {
   const [activeCombatId, setActiveCombatId] = useState<string | null>(null);
   const [status, setStatus] = useState<ToastMessage | null>(null);
   const [showHeroForm, setShowHeroForm] = useState(false);
-  const [sheetHeroId, setSheetHeroId] = useState<string | null>(null);
   const [oriented, setOriented] = useState(() => !!localStorage.getItem(ORIENTED_KEY));
   const [lastResourceChange, setLastResourceChange] = useState<LogEntry | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -590,7 +589,6 @@ export default function App() {
     setActiveJourneyId(null);
     setActiveFellowshipPhaseId(null);
     setActiveCombatId(null);
-    setSheetHeroId(null);
     setLastResourceChange(null);
     setTab('company');
     await refresh();
@@ -660,7 +658,6 @@ export default function App() {
     : null;
 
   const activeDicePack = dicePacks.find((p) => p.id === activeDicePackId) ?? null;
-  const sheetHero = chronicle.company.find((h) => h.id === sheetHeroId) ?? null;
   const hasCompany = chronicle.company.length > 0;
 
   const importControl = (
@@ -758,34 +755,49 @@ export default function App() {
                   </div>
                 )}
 
-                {/* The roll comes first: it is the action a player takes
-                    dozens of times a session, and it used to sit below a
-                    settings toolbar and the roster. */}
+                {/* The sheet IS this page. You have just named a hero;
+                    the next thing you should meet is that hero, not a
+                    dice roller for someone you haven't seen yet. The roll
+                    sits alongside on wide screens and directly beneath on
+                    narrow ones, so it still costs no clicks. */}
                 {activeHero && (
-                  <RollPanel
-                    hero={activeHero}
-                    companySize={chronicle.company.length}
-                    diceInputMode={chronicle.diceInputMode}
-                    dicePack={activeDicePack}
-                    onResolved={handleRollResolved}
-                  />
+                  <div className="at-table">
+                    <div className="at-table-sheet">
+                      <HeroSheet
+                        hero={activeHero}
+                        onResourceDelta={(field, delta) => handleResourceDelta(activeHero.id, field, delta)}
+                        weaponLibrary={weapons}
+                        armourLibrary={armour}
+                        onChange={handleUpdateHero}
+                      />
+                    </div>
+                    <aside className="at-table-aside">
+                      <RollPanel
+                        hero={activeHero}
+                        companySize={chronicle.company.length}
+                        diceInputMode={chronicle.diceInputMode}
+                        dicePack={activeDicePack}
+                        onResolved={handleRollResolved}
+                      />
+                      <EyePanel
+                        state={chronicle.eyeAwareness ?? createEyeAwareness()}
+                        onChange={handleEyeChange}
+                        onRevelation={handleRevelation}
+                      />
+                    </aside>
+                  </div>
                 )}
+
                 <CompanyOverview
                   chronicle={chronicle}
-                  onEditSheet={setSheetHeroId}
                   onSetActive={handleSetActive}
                   onRemove={handleRemoveHero}
-                  onResourceDelta={handleResourceDelta}
                   onUndo={handleUndo}
                   canUndo={lastResourceChange !== null}
                   onDiceModeChange={handleDiceModeChange}
                   onAddHero={() => setShowHeroForm(true)}
                 />
-                <EyePanel
-                  state={chronicle.eyeAwareness ?? createEyeAwareness()}
-                  onChange={handleEyeChange}
-                  onRevelation={handleRevelation}
-                />
+
                 {showHeroForm &&
                   (cultures.length > 0 ? (
                     <CharacterCreation
@@ -800,15 +812,6 @@ export default function App() {
                   ) : (
                     <HeroForm onCreate={handleAddHero} onCancel={() => setShowHeroForm(false)} />
                   ))}
-                {sheetHero && (
-                  <HeroSheet
-                    hero={sheetHero}
-                    weaponLibrary={weapons}
-                    armourLibrary={armour}
-                    onChange={handleUpdateHero}
-                    onClose={() => setSheetHeroId(null)}
-                  />
-                )}
               </>
             )}
 

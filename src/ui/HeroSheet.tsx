@@ -1,15 +1,22 @@
 import { useMemo, useState } from 'react';
 import type { Hero } from '../engine/types.ts';
 import { totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
+import { deriveHeroStates } from '../engine/hero.ts';
+import type { ResourceField } from '../engine/resources.ts';
 
 interface Props {
   hero: Hero;
+  /** Live resource changes are logged, so they go through the app's
+   * action layer rather than being written straight onto the hero. */
+  onResourceDelta: (field: ResourceField, delta: number) => void;
   /** Imported reference libraries; empty until the player brings their
    * own, in which case the gear section simply doesn't appear. */
   weaponLibrary: Weapon[];
   armourLibrary: Armour[];
   onChange: (hero: Hero) => void;
-  onClose: () => void;
+  /** Omitted when the sheet *is* the page rather than something opened
+   * over it — there is then nothing to close back to. */
+  onClose?: () => void;
 }
 
 /**
@@ -27,13 +34,21 @@ interface Props {
 
 const MAX_RANK = 6;
 
-export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClose }: Props) {
+export function HeroSheet({
+  hero,
+  onResourceDelta,
+  weaponLibrary,
+  armourLibrary,
+  onChange,
+  onClose,
+}: Props) {
   const [editing, setEditing] = useState(false);
   const [filter, setFilter] = useState('');
   const [newSkill, setNewSkill] = useState('');
   const [newProficiency, setNewProficiency] = useState('');
 
   const favoured = useMemo(() => new Set(hero.favouredSkills ?? []), [hero.favouredSkills]);
+  const states = deriveHeroStates(hero);
 
   function setField<K extends keyof Hero>(key: K, value: Hero[K]) {
     onChange({ ...hero, [key]: value });
@@ -117,10 +132,15 @@ export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClos
           )}
         </div>
         <div className="sheet-actions">
+          {states.weary && <span className="badge">Weary</span>}
+          {states.miserable && <span className="badge">Miserable</span>}
+          {hero.wounded && <span className="badge">{hero.woundTreated ? 'Wounded · treated' : 'Wounded'}</span>}
           <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>
-          <button className="ghost" onClick={onClose}>
-            Close
-          </button>
+          {onClose && (
+            <button className="ghost" onClick={onClose}>
+              Close
+            </button>
+          )}
         </div>
       </header>
 
@@ -149,13 +169,28 @@ export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClos
 
       <Rule thin />
 
+      <div className="sheet-pools">
+        <Pool
+          label="Endurance"
+          value={hero.resources.endurance}
+          against={hero.resources.fatigue}
+          againstLabel="Fatigue"
+          tone="endurance"
+          onDelta={(d) => onResourceDelta('endurance', d)}
+          onAgainstDelta={(d) => onResourceDelta('fatigue', d)}
+        />
+        <Pool
+          label="Hope"
+          value={hero.resources.hope}
+          against={hero.resources.shadow}
+          againstLabel="Shadow"
+          tone="hope"
+          onDelta={(d) => onResourceDelta('hope', d)}
+          onAgainstDelta={(d) => onResourceDelta('shadow', d)}
+        />
+      </div>
+
       <div className="sheet-derived">
-        <span>
-          Endurance <b>{hero.resources.endurance}</b>
-        </span>
-        <span>
-          Hope <b>{hero.resources.hope}</b>
-        </span>
         {hero.parry !== undefined && (
           <span>
             Parry <b>{hero.parry}</b>
@@ -163,6 +198,22 @@ export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClos
         )}
         <RankLine label="Valour" rank={hero.valour} onSet={(r) => setField('valour', r)} />
         <RankLine label="Wisdom" rank={hero.wisdom} onSet={(r) => setField('wisdom', r)} />
+        <span className="rank-inline">
+          Shadow points
+          <Stepper
+            label="Shadow points"
+            value={hero.resources.shadowPoints}
+            onDelta={(d) => onResourceDelta('shadowPoints', d)}
+          />
+        </span>
+        <span className="rank-inline">
+          Shadow scars
+          <Stepper
+            label="Shadow scars"
+            value={hero.resources.shadowScars}
+            onDelta={(d) => onResourceDelta('shadowScars', d)}
+          />
+        </span>
       </div>
 
       <Rule />
@@ -298,6 +349,71 @@ export function HeroSheet({ hero, weaponLibrary, armourLibrary, onChange, onClos
         <ListField label="Gear" values={hero.gear} editing={editing} onChange={(v) => setField('gear', v)} />
       </div>
     </section>
+  );
+}
+
+/**
+ * A live pool, read against what erodes it: Fatigue eats into Endurance
+ * and Shadow into Hope, and crossing those lines is what makes a hero
+ * Weary or Miserable (F1.15) — so the pair belongs in one reading.
+ */
+function Pool({
+  label,
+  value,
+  against,
+  againstLabel,
+  tone,
+  onDelta,
+  onAgainstDelta,
+}: {
+  label: string;
+  value: number;
+  against: number;
+  againstLabel: string;
+  tone: 'endurance' | 'hope';
+  onDelta: (delta: number) => void;
+  onAgainstDelta: (delta: number) => void;
+}) {
+  const remaining = Math.max(0, value - against);
+  const pct = value > 0 ? Math.min(100, (remaining / value) * 100) : 0;
+  return (
+    <div className={`pool tone-${tone}`}>
+      <div className="pool-head">
+        <span className="label-caps">{label}</span>
+        <Stepper label={label} value={value} onDelta={onDelta} />
+      </div>
+      <div className="pool-track" role="presentation">
+        <div className="pool-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="pool-foot">
+        <span className="rank-inline subtle">
+          {againstLabel}
+          <Stepper label={againstLabel} value={against} onDelta={onAgainstDelta} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Stepper({
+  label,
+  value,
+  onDelta,
+}: {
+  label: string;
+  value: number;
+  onDelta: (delta: number) => void;
+}) {
+  return (
+    <span className="stepper">
+      <button onClick={() => onDelta(-1)} aria-label={`Decrease ${label}`}>
+        −
+      </button>
+      <b>{value}</b>
+      <button onClick={() => onDelta(1)} aria-label={`Increase ${label}`}>
+        +
+      </button>
+    </span>
   );
 }
 
