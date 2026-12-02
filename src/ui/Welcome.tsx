@@ -7,6 +7,10 @@ interface Props {
   /** Only offered once the player has imported cultures — the app ships
    * none, so guided creation cannot exist without them. */
   onGuidedCreation?: () => void;
+  /** Loading a culture pack is the first step of making a real hero, so
+   * it lives here rather than behind a tab. */
+  onImportPack: (file: File) => void;
+  culturesLoaded: number;
 }
 
 // The first thing a stranger sees, and its job is to answer three
@@ -19,7 +23,7 @@ interface Props {
 // doesn't own the books needs to know that *before* investing time, and a
 // visitor who does own them needs to know how much works immediately.
 
-export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation }: Props) {
+export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportPack, culturesLoaded }: Props) {
   const [name, setName] = useState('');
 
   function submit(e: React.FormEvent) {
@@ -42,35 +46,69 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation }: Props) 
         campaign down as you go.
       </p>
 
-      <form className="quickstart" onSubmit={submit}>
-        <label htmlFor="quickstart-name">Name your hero</label>
+      {/* Making a hero the way the book does comes first: a beginner
+          reading along in their rulebook should meet the same steps in
+          the same order, starting with their Heroic Culture. */}
+      <section className="welcome-steps" aria-label="Make your hero">
+        <ol>
+          <li className={culturesLoaded > 0 ? 'is-done' : ''}>
+            <strong>Load your Heroic Cultures</strong>
+            <p>
+              Every hero in <em>The One Ring</em> begins with a <b>Heroic Culture</b>: the folk they
+              grew up among. The cultures are the publisher's text, so Lagalag can't include them. It
+              reads them from a <b>culture pack</b>, a file made from your own books.
+            </p>
+            {culturesLoaded > 0 ? (
+              <p className="welcome-loaded">
+                ✓ {culturesLoaded} {culturesLoaded === 1 ? 'culture' : 'cultures'} loaded.{' '}
+                <label className="linklike">
+                  Load another pack
+                  <PackInput onImportPack={onImportPack} />
+                </label>
+              </p>
+            ) : (
+              <label className="pack-picker">
+                <span className="primary-like">Load a culture pack…</span>
+                <PackInput onImportPack={onImportPack} />
+              </label>
+            )}
+          </li>
+          <li className={culturesLoaded > 0 ? '' : 'is-waiting'}>
+            <strong>Make your hero, step by step</strong>
+            <p>
+              The same steps as your rulebook, in the same order, each one explained as you go. No
+              need to have read the rules first.
+            </p>
+            <button
+              type="button"
+              className="primary big"
+              onClick={onGuidedCreation}
+              disabled={!onGuidedCreation}
+            >
+              Make your hero →
+            </button>
+          </li>
+        </ol>
+      </section>
+
+      <form className="quickstart quickstart-secondary" onSubmit={submit}>
+        <label htmlFor="quickstart-name">Just want to try the dice first? Name your hero</label>
         <div className="quickstart-row">
           <input
             id="quickstart-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Beran of Bree"
-            autoFocus
             autoComplete="off"
           />
-          <button type="submit" className="primary big">
-            Start playing →
-          </button>
+          <button type="submit">Start playing →</button>
         </div>
         <p className="quickstart-note">
-          Starts with sample stats so you can roll straight away — edit them later,{' '}
-          {onGuidedCreation && (
-            <>
-              <button type="button" className="linklike" onClick={onGuidedCreation}>
-                build a character properly
-              </button>
-              , or{' '}
-            </>
-          )}
+          A placeholder hero with sample numbers, not one from your book. Or{' '}
           <button type="button" className="linklike" onClick={onFullSheet}>
             enter your character sheet now
-          </button>
-          .
+          </button>{' '}
+          if you've already made one on paper.
         </p>
       </form>
 
@@ -107,5 +145,20 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation }: Props) 
         or rights holders of <em>The One Ring</em>. No licensed content is included.
       </p>
     </div>
+  );
+}
+
+function PackInput({ onImportPack }: { onImportPack: (file: File) => void }) {
+  return (
+    <input
+      type="file"
+      accept="application/json,.json"
+      aria-label="Load a culture pack"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) onImportPack(file);
+        e.target.value = '';
+      }}
+    />
   );
 }

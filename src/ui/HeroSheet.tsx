@@ -128,7 +128,13 @@ export function HeroSheet({
               />
             </div>
           ) : (
-            descriptor && <p className="sheet-sub">{descriptor}</p>
+            descriptor && (
+              <p className="sheet-sub">
+                {descriptor}
+                {hero.age !== undefined && <> · age {hero.age}</>}
+                {hero.standardOfLiving && <> · {hero.standardOfLiving}</>}
+              </p>
+            )
           )}
         </div>
         <div className="sheet-actions">
@@ -143,6 +149,37 @@ export function HeroSheet({
           )}
         </div>
       </header>
+
+      {/* What creation copied from the book, so the sheet can say what the
+          blessing and Shadow Path *do* without the culture library. */}
+      {(hero.culturalBlessing || hero.shadowPath) && (
+        <div className="sheet-lore">
+          {hero.culturalBlessing && (
+            <details>
+              <summary>
+                <span className="label-caps">Blessing</span> {hero.culturalBlessing.name}
+              </summary>
+              {hero.culturalBlessing.text
+                .split(/\n\s*\n/)
+                .map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+            </details>
+          )}
+          {hero.shadowPath && (
+            <details>
+              <summary>
+                <span className="label-caps">Shadow Path</span> {hero.shadowPath.name}
+              </summary>
+              {hero.shadowPath.text
+                .split(/\n\s*\n/)
+                .map((p, i) => (
+                  <p key={i}>{p}</p>
+                ))}
+            </details>
+          )}
+        </div>
+      )}
 
       <Rule />
 

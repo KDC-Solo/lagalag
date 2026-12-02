@@ -1,11 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { createHeroFromChoices } from './hero.ts';
+import { createHeroFromChoices, finalAttributes } from './hero.ts';
 import { CultureError, deriveEndurance, deriveHope, deriveParry, validateCalling, validateCulture } from './culture.ts';
 import type { Calling, Culture } from './culture.ts';
+import examplePackRaw from '../../examples/culture-pack.example.json?raw';
 
+// Invented data throughout — real cultures come from the player's own
+// rulebook and never enter the repo.
 const culture: Culture = {
   id: 'c1',
   name: 'Testfolk',
+  sourceReference: 'my notes',
+  summary: 'A folk for tests.',
+  description: 'Para one.\n\nPara two.',
+  characteristics: '',
+  adventuringAge: { min: 18, max: 40 },
+  blessing: { name: 'Steady', text: 'A rule.' },
+  bonusAttributePoints: 0,
+  traits: [{ name: 'Short', text: 'No great bows.' }],
+  standardOfLiving: { tier: 'Common', text: '' },
   attributeSets: [
     { roll: 1, strength: 5, heart: 7, wits: 2 },
     { roll: 2, strength: 4, heart: 6, wits: 4 },
@@ -13,23 +25,30 @@ const culture: Culture = {
   derived: { endurance: 20, hope: 8, parry: 12 },
   skills: { Awe: 1, Battle: 2, Travel: 3 },
   favouredSkillChoices: ['Awe', 'Battle'],
-  blessingName: 'Stout-hearted',
-  standardOfLiving: 'Prosperous',
+  combatProficiencies: [
+    { rank: 2, choices: ['Axes', 'Swords'] },
+    { rank: 1, choices: ['Axes', 'Bows', 'Spears', 'Swords'] },
+  ],
   distinctiveFeatures: ['Bold', 'Fair', 'Proud'],
-  sourceReference: 'core rules, p.36',
+  distinctiveFeatureCount: 2,
+  languages: '',
+  names: [{ label: 'Given names', names: ['Ann'] }],
+  culturalVirtues: [],
 };
 
 const calling: Calling = {
   id: 'k1',
-  name: 'Warden',
+  name: 'Guardian',
+  sourceReference: 'my notes',
+  description: '',
   favouredSkillChoices: ['Awareness', 'Healing', 'Insight'],
-  additionalFeature: 'Shadow-lore',
-  shadowPath: 'Path of Despair',
-  sourceReference: 'core rules, p.50',
+  favouredSkillCount: 2,
+  additionalFeature: { name: 'Beast-lore', text: 'Knows beasts.', choices: ['Wolves', 'Bears'] },
+  shadowPath: { name: 'The Gloom', text: 'Despair.' },
 };
 
 describe('derived stats follow the culture, not a fixed formula', () => {
-  it('adds the culture\'s own base to the attribute', () => {
+  it("adds the culture's own base to the attribute", () => {
     expect(deriveEndurance(culture, 5)).toBe(25);
     expect(deriveHope(culture, 7)).toBe(15);
     expect(deriveParry(culture, 2)).toBe(14);
@@ -37,23 +56,65 @@ describe('derived stats follow the culture, not a fixed formula', () => {
 });
 
 describe('createHeroFromChoices (F1.1)', () => {
-  it('applies attributes, culture skills and derived stats', () => {
+  it('applies attributes, culture skills, proficiencies and derived stats', () => {
     const hero = createHeroFromChoices({
       name: 'Beran',
       culture,
       calling,
       attributeSet: culture.attributeSets[0],
-      favouredSkills: ['Awe'],
+      favouredSkills: ['Awe', 'Healing', 'Insight'],
       distinctiveFeatures: ['Bold', 'Proud'],
+      combatProficiencies: { Axes: 2, Bows: 1 },
+      additionalFeatureChoice: 'Wolves',
+      age: 25,
     });
     expect(hero.attributes).toEqual({ strength: 5, heart: 7, wits: 2 });
     expect(hero.resources.endurance).toBe(25);
     expect(hero.resources.hope).toBe(15);
     expect(hero.parry).toBe(14);
     expect(hero.culture).toBe('Testfolk');
-    expect(hero.calling).toBe('Warden');
+    expect(hero.calling).toBe('Guardian');
     expect(hero.skills.Battle).toBe(2);
-    expect(hero.favouredSkills).toEqual(['Awe']);
+    expect(hero.favouredSkills).toEqual(['Awe', 'Healing', 'Insight']);
+    expect(hero.combatProficiencies).toEqual({ Axes: 2, Bows: 1 });
+    expect(hero.distinctiveFeatures).toEqual(['Bold', 'Proud', 'Beast-lore (Wolves)']);
+    expect(hero.age).toBe(25);
+    expect(hero.culturalBlessing).toEqual({ name: 'Steady', text: 'A rule.' });
+    expect(hero.shadowPath).toEqual({ name: 'The Gloom', text: 'Despair.' });
+    expect(hero.standardOfLiving).toBe('Common');
+  });
+
+  it('starts Valour and Wisdom at 1, as every new hero does', () => {
+    const hero = createHeroFromChoices({
+      name: 'X',
+      culture,
+      calling: null,
+      attributeSet: culture.attributeSets[0],
+      favouredSkills: [],
+      distinctiveFeatures: [],
+    });
+    expect(hero.valour).toBe(1);
+    expect(hero.wisdom).toBe(1);
+  });
+
+  it('applies a blessing attribute bonus before working out derived stats', () => {
+    const kingly = { ...culture, bonusAttributePoints: 1 };
+    expect(finalAttributes(kingly, kingly.attributeSets[0], 'wits')).toEqual({ strength: 5, heart: 7, wits: 3 });
+    const hero = createHeroFromChoices({
+      name: 'X',
+      culture: kingly,
+      calling: null,
+      attributeSet: kingly.attributeSets[0],
+      bonusAttribute: 'strength',
+      favouredSkills: [],
+      distinctiveFeatures: [],
+    });
+    expect(hero.attributes.strength).toBe(6);
+    expect(hero.resources.endurance).toBe(26);
+  });
+
+  it('ignores a bonus pick when the culture grants none', () => {
+    expect(finalAttributes(culture, culture.attributeSets[0], 'heart').heart).toBe(7);
   });
 
   it('keeps skills the culture never mentions, so house rules survive', () => {
@@ -65,39 +126,74 @@ describe('createHeroFromChoices (F1.1)', () => {
       favouredSkills: [],
       distinctiveFeatures: [],
     });
-    // Seeded skills the culture omits stay present at 0 rather than vanishing.
     expect(hero.skills.Lore).toBe(0);
     expect(Object.keys(hero.skills).length).toBeGreaterThan(3);
   });
 
-  it("adds the calling's granted feature without duplicating it", () => {
+  it("adds the calling's feature without duplicating it, and de-duplicates favoured skills", () => {
+    const plain = { ...calling, additionalFeature: { ...calling.additionalFeature, choices: [] } };
     const hero = createHeroFromChoices({
       name: 'X',
       culture,
-      calling,
+      calling: plain,
       attributeSet: culture.attributeSets[0],
-      favouredSkills: [],
-      distinctiveFeatures: ['Bold', 'Shadow-lore'],
+      favouredSkills: ['Awe', 'Awe'],
+      distinctiveFeatures: ['Bold', 'Beast-lore'],
     });
-    expect(hero.distinctiveFeatures).toEqual(['Bold', 'Shadow-lore']);
+    expect(hero.distinctiveFeatures).toEqual(['Bold', 'Beast-lore']);
+    expect(hero.favouredSkills).toEqual(['Awe']);
   });
 });
 
 describe('validation is the import boundary', () => {
-  it('accepts a well-formed culture and calling', () => {
+  it('accepts a well-formed culture and calling unchanged', () => {
     expect(validateCulture(JSON.parse(JSON.stringify(culture)))).toEqual(culture);
     expect(validateCalling(JSON.parse(JSON.stringify(calling)))).toEqual(calling);
+  });
+
+  it('fills defaults for the optional fields', () => {
+    const minimal = {
+      id: 'm',
+      name: 'Minimal',
+      blessing: { name: 'B', text: '' },
+      standardOfLiving: { tier: 'Poor', text: '' },
+      attributeSets: [{ roll: 1, strength: 1, heart: 1, wits: 1 }],
+      derived: { endurance: 1, hope: 1, parry: 1 },
+      skills: {},
+      distinctiveFeatures: ['Odd'],
+    };
+    const c = validateCulture(minimal);
+    expect(c.distinctiveFeatureCount).toBe(2);
+    expect(c.bonusAttributePoints).toBe(0);
+    expect(c.traits).toEqual([]);
+    expect(c.names).toEqual([]);
+    expect(c.adventuringAge).toEqual({});
   });
 
   it('rejects a culture with no attribute sets or malformed ones', () => {
     expect(() => validateCulture({ ...culture, attributeSets: [] })).toThrow(CultureError);
     expect(() => validateCulture({ ...culture, attributeSets: [{ roll: 1, strength: 'x' }] })).toThrow(
-      /malformed/,
+      /strength/,
     );
   });
 
-  it('rejects missing names and ids', () => {
+  it('rejects missing names, ids and required sections', () => {
     expect(() => validateCulture({ ...culture, name: ' ' })).toThrow(/name/);
     expect(() => validateCalling({ ...calling, id: '' })).toThrow(/id/);
+    expect(() => validateCulture({ ...culture, blessing: undefined })).toThrow(/blessing/);
+    expect(() => validateCulture({ ...culture, standardOfLiving: 'Common' })).toThrow(/standardOfLiving/);
+    expect(() => validateCalling({ ...calling, shadowPath: 'Gloom' })).toThrow(/shadowPath/);
+  });
+
+  it('names the field when an optional one is malformed', () => {
+    expect(() => validateCulture({ ...culture, traits: [{ text: 'x' }] })).toThrow(/traits\[0\]\.name/);
+    expect(() => validateCulture({ ...culture, combatProficiencies: [{ choices: [] }] })).toThrow(/rank/);
+    expect(() => validateCulture({ ...culture, names: [{ label: 'x', names: 'Ann' }] })).toThrow(/names/);
+  });
+
+  it('accepts the documented example pack (examples/culture-pack.example.json)', () => {
+    const pack = JSON.parse(examplePackRaw);
+    for (const c of pack.cultures) expect(() => validateCulture(c)).not.toThrow();
+    for (const k of pack.callings) expect(() => validateCalling(k)).not.toThrow();
   });
 });

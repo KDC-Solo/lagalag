@@ -615,6 +615,9 @@ export default function App() {
     try {
       const r = await importContentPack(await file.text());
       await refresh();
+      // Loading cultures before any hero exists means "I want to make
+      // one now" — take them straight into creation.
+      if (r.culturesAdded > 0 && chronicle && chronicle.company.length === 0) setCreating(true);
       const bits = [
         r.tablesFilled && `filled ${r.tablesFilled} tables`,
         r.tablesAdded && `added ${r.tablesAdded}`,
@@ -708,6 +711,8 @@ export default function App() {
               <CharacterCreation
                 cultures={cultures}
                 callings={callings}
+                companySize={1}
+                onImportPack={handleImportPack}
                 onCreate={(hero) => {
                   setCreating(false);
                   void handleAddHero(hero);
@@ -721,6 +726,8 @@ export default function App() {
                 onQuickStart={handleQuickStart}
                 onFullSheet={() => setShowHeroForm(true)}
                 onGuidedCreation={cultures.length > 0 ? () => setCreating(true) : undefined}
+                onImportPack={handleImportPack}
+                culturesLoaded={cultures.length}
               />
             )}
           </>
@@ -765,6 +772,8 @@ export default function App() {
                     <CharacterCreation
                       cultures={cultures}
                       callings={callings}
+                      companySize={chronicle.company.length + 1}
+                      onImportPack={handleImportPack}
                       onCreate={(hero) => {
                         setShowHeroForm(false);
                         void handleAddHero(hero);

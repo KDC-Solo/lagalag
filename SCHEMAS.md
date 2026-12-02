@@ -1,6 +1,6 @@
 # Wayfarer content schemas
 
-**Contract version: 8** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
+**Contract version: 12** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
 
 This document is the stable public contract PRD requirement **C4** promises: everything a
 third party needs to author content packs — oracle tables, step templates, or full state
@@ -73,43 +73,48 @@ All 216 cells ship empty (C2); users transcribe their own copy in the editor.
 
 ## Culture and Calling
 
-Character creation is driven entirely by these; the app ships none, because every field is
-rulebook content. Import them and guided creation appears, otherwise the app offers the
-manual sheet instead.
+Character creation is driven entirely by these. The app ships none, because every field is
+rulebook content: a player builds a **culture pack** from their own books and loads it on
+the welcome screen.
+
+The full field-by-field guide, with what each field does in the app, is
+**[CULTURE_PACKS.md](CULTURE_PACKS.md)**. A JSON Schema is in
+[`schemas/culture-pack.schema.json`](schemas/culture-pack.schema.json), and a complete invented
+example is [`examples/culture-pack.example.json`](examples/culture-pack.example.json). The shape
+in brief:
 
 ```jsonc
+// cultures[]
 {
-  "id": "any-unique-string",
-  "name": "Bardings",
-  "attributeSets": [                 // the book's table; roll a d6 or choose
-    { "roll": 1, "strength": 5, "heart": 7, "wits": 2 }
-  ],
-  "derived": { "endurance": 20, "hope": 8, "parry": 12 },  // added to STR/HEART/WITS
-  "skills": { "Awe": 1, "Battle": 2 },                     // starting ranks
-  "favouredSkillChoices": ["Awe", "Battle"],               // may be empty
-  "blessingName": "Stout-hearted",
-  "standardOfLiving": "Prosperous",
-  "distinctiveFeatures": ["Bold", "Eager"],                // choose two
-  "sourceReference": "core rules, p.36"
+  "id": "…", "name": "…", "sourceReference": "…",
+  "summary": "…", "description": "…", "characteristics": "…",
+  "adventuringAge": { "min": 18, "max": 49, "note": "…" },
+  "blessing": { "name": "…", "text": "…" },
+  "bonusAttributePoints": 0,
+  "traits": [{ "name": "…", "text": "…" }],
+  "standardOfLiving": { "tier": "Common", "text": "…" },
+  "attributeSets": [{ "roll": 1, "strength": 5, "heart": 5, "wits": 4 }],
+  "derived": { "endurance": 20, "hope": 8, "parry": 12 },   // added to STR / HEART / WITS
+  "skills": { "Awe": 1 },
+  "favouredSkillChoices": ["…", "…"],                        // pick one
+  "combatProficiencies": [{ "rank": 2, "choices": ["…", "…"] }],
+  "distinctiveFeatures": ["…"], "distinctiveFeatureCount": 2,
+  "languages": "…",
+  "names": [{ "label": "Family names", "names": ["…"] }],
+  "culturalVirtues": [{ "name": "…", "text": "…" }]
+}
+
+// callings[]
+{
+  "id": "…", "name": "…", "sourceReference": "…", "description": "…",
+  "favouredSkillChoices": ["…", "…", "…"], "favouredSkillCount": 2,
+  "additionalFeature": { "name": "…", "text": "…", "choices": [] },
+  "shadowPath": { "name": "…", "text": "…" }
 }
 ```
 
-Derived stats are stored as the *addend*, not a finished number, because the constants
-differ per culture — Endurance is `STRENGTH + derived.endurance`.
-
-```jsonc
-{
-  "id": "any-unique-string",
-  "name": "Warden",
-  "favouredSkillChoices": ["Awareness", "Healing", "Insight"],  // the pool, choose two
-  "additionalFeature": "Shadow-lore",
-  "shadowPath": "Path of Despair",
-  "sourceReference": "core rules, p.50"
-}
-```
-
-Both are rejected on import if malformed: a culture needs at least one well-formed
-attribute set, and both need an id and a name.
+Both are rejected on import, with the offending field named, if a required field is missing
+or any field is malformed.
 
 ## Weapons, armour and bestiary
 
@@ -170,7 +175,7 @@ The Export button writes one JSON document:
 ```jsonc
 {
   "format": "wayfarer-export",     // required discriminator
-  "schemaVersion": 7,
+  "schemaVersion": 12,
   "exportedAt": "ISO-8601",
   "chronicle": { /* campaign container incl. company */ },
   "log": [ /* append-only LogEntry records */ ],

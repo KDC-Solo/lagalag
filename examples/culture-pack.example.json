@@ -1,0 +1,181 @@
+{
+  "format": "wayfarer-export",
+  "schemaVersion": 12,
+  "packName": "Example culture pack (invented — not from any book)",
+  "cultures": [
+    {
+      "id": "culture-lantern-folk",
+      "name": "Lantern-folk of the Example Vale",
+      "summary": "Patient lamp-keepers from a valley that never existed — careful, steady, good with their hands.",
+      "description": "An invented people, here only to show every field of the format.\n\nA blank line between paragraphs starts a new paragraph.",
+      "characteristics": "Lantern-folk are slow to anger and quick to notice a draught.",
+      "adventuringAge": {
+        "min": 20,
+        "max": 45,
+        "note": "Usually after their twentieth winter."
+      },
+      "blessing": {
+        "name": "Steady Flame",
+        "text": "A sentence of flavour.\n\nThe rule itself, in its own paragraph: once per session, reroll one die."
+      },
+      "bonusAttributePoints": 0,
+      "traits": [
+        {
+          "name": "Afraid of the Dark",
+          "text": "A culture-wide limitation, printed alongside the blessing."
+        }
+      ],
+      "standardOfLiving": {
+        "tier": "Common",
+        "text": "Why this folk lives as it does."
+      },
+      "attributeSets": [
+        {
+          "roll": 1,
+          "strength": 4,
+          "heart": 5,
+          "wits": 5
+        },
+        {
+          "roll": 2,
+          "strength": 5,
+          "heart": 4,
+          "wits": 5
+        },
+        {
+          "roll": 3,
+          "strength": 5,
+          "heart": 5,
+          "wits": 4
+        },
+        {
+          "roll": 4,
+          "strength": 3,
+          "heart": 6,
+          "wits": 5
+        },
+        {
+          "roll": 5,
+          "strength": 6,
+          "heart": 4,
+          "wits": 4
+        },
+        {
+          "roll": 6,
+          "strength": 4,
+          "heart": 4,
+          "wits": 6
+        }
+      ],
+      "derived": {
+        "endurance": 19,
+        "hope": 9,
+        "parry": 11
+      },
+      "skills": {
+        "Awe": 0,
+        "Enhearten": 1,
+        "Persuade": 1,
+        "Athletics": 1,
+        "Travel": 2,
+        "Stealth": 1,
+        "Awareness": 2,
+        "Insight": 1,
+        "Scan": 1,
+        "Hunting": 0,
+        "Healing": 1,
+        "Explore": 1,
+        "Song": 1,
+        "Courtesy": 1,
+        "Riddle": 1,
+        "Craft": 3,
+        "Battle": 0,
+        "Lore": 1
+      },
+      "favouredSkillChoices": [
+        "Craft",
+        "Awareness"
+      ],
+      "combatProficiencies": [
+        {
+          "rank": 2,
+          "choices": [
+            "Axes",
+            "Spears"
+          ]
+        },
+        {
+          "rank": 1,
+          "choices": [
+            "Axes",
+            "Bows",
+            "Spears",
+            "Swords"
+          ]
+        }
+      ],
+      "distinctiveFeatures": [
+        "Patient",
+        "Steady",
+        "Watchful",
+        "Kindly",
+        "Stubborn",
+        "Thrifty"
+      ],
+      "distinctiveFeatureCount": 2,
+      "languages": "They speak the common tongue and name children after the hour they were born.",
+      "names": [
+        {
+          "label": "Given names",
+          "names": [
+            "Dusk",
+            "Ember",
+            "Wick",
+            "Glimmer"
+          ]
+        },
+        {
+          "label": "Family names",
+          "names": [
+            "Oilpot",
+            "Shuttercap"
+          ]
+        }
+      ],
+      "culturalVirtues": [
+        {
+          "name": "Second Wick",
+          "text": "Taken later in play, not at creation.\n\n• A bulleted effect."
+        }
+      ],
+      "sourceReference": "Invented for the format documentation"
+    }
+  ],
+  "callings": [
+    {
+      "id": "calling-lamplighter",
+      "name": "Lamplighter",
+      "description": "An invented calling: you go out so others can find their way home.",
+      "favouredSkillChoices": [
+        "Travel",
+        "Awareness",
+        "Enhearten"
+      ],
+      "favouredSkillCount": 2,
+      "additionalFeature": {
+        "name": "Beast-lore",
+        "text": "A feature that needs a further pick, shown with additionalFeatureChoices.",
+        "choices": [
+          "Moths",
+          "Owls",
+          "Bats"
+        ]
+      },
+      "shadowPath": {
+        "name": "The Guttering",
+        "text": "How despair would twist this hero."
+      },
+      "sourceReference": "Invented for the format documentation"
+    }
+  ]
+}

@@ -98,14 +98,39 @@ const QUICK_START_FOCUS_SKILLS = ['Awe', 'Athletics', 'Travel', 'Insight'];
  * culture supplies — skill ranks, derived Endurance/Hope/Parry — is
  * applied here rather than left for the player to copy by hand.
  */
+export type AttributeKey = 'strength' | 'heart' | 'wits';
+
 export interface CharacterCreationChoices {
   name: string;
   culture: Culture;
   calling: Calling | null;
   attributeSet: AttributeSet;
+  /** Where the culture's bonusAttributePoints go (e.g. Kings of Men).
+   * Ignored when the culture grants none. */
+  bonusAttribute?: AttributeKey | null;
+  /** Every favoured skill: the culture's one plus the calling's picks. */
   favouredSkills: string[];
   distinctiveFeatures: string[];
+  /** proficiency name → rank, as picked from the culture's choices. */
+  combatProficiencies?: Record<string, number>;
+  /** The further pick some calling features need (e.g. which enemy
+   * Enemy-lore covers); folded into the feature's name. */
+  additionalFeatureChoice?: string;
+  age?: number;
   patron?: string;
+}
+
+/** The attribute set after any blessing bonus — what derived stats and
+ * TNs are worked out from. */
+export function finalAttributes(
+  culture: Culture,
+  set: AttributeSet,
+  bonusAttribute?: AttributeKey | null,
+): { strength: number; heart: number; wits: number } {
+  const attrs = { strength: set.strength, heart: set.heart, wits: set.wits };
+  const bonus = culture.bonusAttributePoints ?? 0;
+  if (bonus > 0 && bonusAttribute) attrs[bonusAttribute] += bonus;
+  return attrs;
 }
 
 export function createHeroFromChoices(choices: CharacterCreationChoices): Hero {
@@ -124,25 +149,34 @@ export function createHeroFromChoices(choices: CharacterCreationChoices): Hero {
   for (const [name, rank] of Object.entries(culture.skills)) skills[name] = rank;
 
   const features = [...choices.distinctiveFeatures];
-  if (calling?.additionalFeature && !features.includes(calling.additionalFeature)) {
-    features.push(calling.additionalFeature);
+  if (calling?.additionalFeature.name) {
+    const feature = choices.additionalFeatureChoice
+      ? `${calling.additionalFeature.name} (${choices.additionalFeatureChoice})`
+      : calling.additionalFeature.name;
+    if (!features.includes(feature)) features.push(feature);
   }
+
+  const attributes = finalAttributes(culture, attributeSet, choices.bonusAttribute);
 
   return {
     ...base,
-    attributes: {
-      strength: attributeSet.strength,
-      heart: attributeSet.heart,
-      wits: attributeSet.wits,
-    },
+    attributes,
     skills,
-    favouredSkills: choices.favouredSkills,
+    combatProficiencies: { ...(choices.combatProficiencies ?? {}) },
+    // Every new hero starts at 1 in both (core rules, character creation).
+    valour: 1,
+    wisdom: 1,
+    favouredSkills: Array.from(new Set(choices.favouredSkills)),
     distinctiveFeatures: features,
-    parry: deriveParry(culture, attributeSet.wits),
+    parry: deriveParry(culture, attributes.wits),
+    age: choices.age,
+    culturalBlessing: { ...culture.blessing },
+    shadowPath: calling ? { ...calling.shadowPath } : undefined,
+    standardOfLiving: culture.standardOfLiving.tier,
     resources: {
       ...base.resources,
-      endurance: deriveEndurance(culture, attributeSet.strength),
-      hope: deriveHope(culture, attributeSet.heart),
+      endurance: deriveEndurance(culture, attributes.strength),
+      hope: deriveHope(culture, attributes.heart),
     },
   };
 }

@@ -83,6 +83,15 @@ export interface Hero {
    * re-imported with new ids. */
   weapons?: Weapon[];
   armour?: Armour[];
+  /** Recorded at creation (core rules step 7). Absent for quick-start
+   * and hand-entered heroes, which skip guided creation. */
+  age?: number;
+  /** The culture's blessing and the calling's Shadow Path, copied whole
+   * at creation so the sheet can say what they *do* without the culture
+   * library — same reasoning as storing gear whole. */
+  culturalBlessing?: { name: string; text: string };
+  shadowPath?: { name: string; text: string };
+  standardOfLiving?: string;
 }
 
 export interface Chronicle {
@@ -141,4 +150,4 @@ export interface LogEntry {
 // Bumped for the Eye of Mordor tracker (F8.x). Backwards compatible with
 // versions 5-8: every field added since 5 is optional, and newer
 // collections simply may be absent from older exports.
-export const SCHEMA_VERSION = 11;
+export const SCHEMA_VERSION = 12;
