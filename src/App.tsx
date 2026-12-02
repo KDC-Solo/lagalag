@@ -79,6 +79,7 @@ import { Nav, type TabId } from './ui/Nav.tsx';
 import { BrandMark } from './ui/BrandMark.tsx';
 import { Welcome } from './ui/Welcome.tsx';
 import { Toast, type ToastMessage } from './ui/Toast.tsx';
+import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
 import { EyePanel } from './ui/EyePanel.tsx';
 import { NewCampaign } from './ui/NewCampaign.tsx';
@@ -944,6 +945,7 @@ export default function App() {
 
         <footer className="app-footer">
           {importControl}
+          <ThemePicker />
           <span>{log.length} log entries · saved in this browser</span>
           <span className="disclaimer">
             Unofficial fan-made tool · not affiliated with or endorsed by the publishers of{' '}
