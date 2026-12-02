@@ -14,7 +14,7 @@ interface Props {
 // and what do I need to use it.
 //
 // The last one matters most and used to be buried in a single line about
-// "bring your own books". Strider ships no licensed content by design
+// "bring your own books". Lagalag ships no licensed content by design
 // (PRD §5), which means the result tables start empty — so a visitor who
 // doesn't own the books needs to know that *before* investing time, and a
 // visitor who does own them needs to know how much works immediately.
@@ -31,8 +31,13 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation }: Props) 
     <div className="welcome">
       <BrandMark className="brand-mark" />
       <h1>The road goes ever on.</h1>
+      {/* The name is Tagalog and opaque to most visitors — one line of
+          gloss costs nothing and stops it reading as a typo. */}
+      <p className="name-gloss">
+        <strong>Lagalag</strong> <span>· Tagalog: one who wanders</span>
+      </p>
       <p className="lede">
-        Play <em>The One Ring 2e</em> on your own — no group, no Loremaster. Strider rolls the dice,
+        Play <em>The One Ring 2e</em> on your own — no group, no Loremaster. Lagalag rolls the dice,
         answers the questions a gamemaster normally would, runs your journeys, and writes the whole
         campaign down as you go.
       </p>

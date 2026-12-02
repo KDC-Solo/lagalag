@@ -1486,3 +1486,15 @@ button.destructive:hover {
   font-size: 0.72rem;
   color: var(--fg-subtle);
 }
+
+.name-gloss {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  font-size: 0.85rem;
+  color: var(--fg-subtle);
+  letter-spacing: 0.02em;
+}
+
+.name-gloss strong {
+  font-family: var(--font-serif);
+  color: var(--fg-muted);
+}

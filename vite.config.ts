@@ -43,8 +43,8 @@ export default defineConfig({
       // App must be fully usable before the service worker registers and if it
       // never does (N6, N8) — this only adds offline caching on top.
       manifest: {
-        name: 'Strider — solo companion for The One Ring 2e',
-        short_name: 'Strider',
+        name: 'Lagalag — solo companion for The One Ring 2e',
+        short_name: 'Lagalag',
         description:
           'Local-first solo companion for The One Ring 2e — dice, oracle, journeys, chronicle. Unofficial; no licensed content included.',
         theme_color: '#12140f',

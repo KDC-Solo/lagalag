@@ -103,7 +103,7 @@ describe('parseStateEnvelope', () => {
     expect(() => parseStateEnvelope('not json')).toThrow(ImportError);
   });
 
-  it('rejects a file that is not a Strider export', () => {
+  it('rejects a file that is not a Lagalag export', () => {
     expect(() => parseStateEnvelope(JSON.stringify({ hello: 'world' }))).toThrow(ImportError);
   });
 

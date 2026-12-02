@@ -159,7 +159,7 @@ export function parseStateEnvelope(json: string): StateEnvelope {
     parsed === null ||
     (parsed as Record<string, unknown>).format !== 'wayfarer-export'
   ) {
-    throw new ImportError('File is not a Strider export.');
+    throw new ImportError('File is not a Lagalag export.');
   }
   const envelope = parsed as StateEnvelope;
   if (typeof envelope.schemaVersion !== 'number' || envelope.schemaVersion > SCHEMA_VERSION) {
@@ -205,7 +205,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     throw new ImportError('File is not valid JSON.');
   }
   if (typeof parsed !== 'object' || parsed === null) {
-    throw new ImportError('File is not a Strider content pack.');
+    throw new ImportError('File is not a Lagalag content pack.');
   }
   const pack = parsed as Partial<StateEnvelope>;
   const incomingTables = pack.oracleTables ?? [];

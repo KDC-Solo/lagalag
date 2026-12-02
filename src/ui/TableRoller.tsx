@@ -131,7 +131,7 @@ export function TableRoller({ tables, onLog, onUpdateTable }: Props) {
                 {table!.sourceReference && <> in {table!.sourceReference}</>}
               </p>
               <p className="hint">
-                Strider ships no rulebook text, so this table starts empty. Read the result out once
+                Lagalag ships no rulebook text, so this table starts empty. Read the result out once
                 and it's yours from then on.
               </p>
               <label>

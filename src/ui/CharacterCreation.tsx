@@ -34,7 +34,7 @@ export function CharacterCreation({ cultures, callings, onCreate, onCancel }: Pr
       <section className="roll-panel">
         <h3>Create a character</h3>
         <p>
-          Guided creation needs your rulebook's cultures, which don't ship with Strider. Import a pack
+          Guided creation needs your rulebook's cultures, which don't ship with Lagalag. Import a pack
           under Setup to unlock it — or build a hero by hand instead, which works just as well.
         </p>
         <button onClick={onCancel}>Back</button>

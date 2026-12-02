@@ -53,7 +53,9 @@ Vite + React + TypeScript PWA, no backend.
 
 ## Naming
 
-The app is **Strider**. The *storage* identifiers are deliberately still `wayfarer`: the
+The app is **Lagalag** (Tagalog: "one who wanders" — chosen over "Strider" precisely because
+a Filipino root carries the same meaning with no Tolkien trademark attached; see the
+decision trail in the git history). The *storage* identifiers are deliberately still `wayfarer`: the
 IndexedDB database name, the `wayfarer.*` localStorage keys, and the `wayfarer-export`
 format discriminator. IndexedDB has no rename — a new name is just a new empty database —
 so changing them orphans every stored campaign and invalidates every export file a player
@@ -61,8 +63,13 @@ already holds. They are never user-visible. Leave them alone however often the p
 renamed, and see the note at the top of `persistence.ts`.
 
 A persistent "unofficial, not affiliated" disclaimer sits in the footer and on the welcome
-screen. Keep it: the app is named after a Tolkien character and shares its name with the
-supplement, so making the lack of endorsement explicit is the cheap mitigation.
+screen. Keep it — it costs nothing and the app sits close to licensed material either way.
+
+The welcome screen glosses the name ("Tagalog: one who wanders"). The name is opaque to
+most visitors, and one line stops it reading as a typo.
+
+References to "Strider Mode" throughout the code are citations of the *supplement* (the
+rules source), not of the app. Don't rename those.
 
 ## Repository conventions
 
@@ -113,7 +120,7 @@ supplement, so making the lack of endorsement explicit is the cheap mitigation.
 
 ## What this project is
 
-**Strider** (the app) is a local-first, offline-capable web app that acts as a bookkeeping/oracle assistant for solo play of *The One Ring 2nd Edition* (Strider Mode). It handles dice resolution, oracle questions, journey procedures, resource tracking, and combat, and produces a readable campaign chronicle as a by-product of play. It supports a company of one to four player-controlled heroes (no Loremaster, no multiplayer).
+**Lagalag** (the app) is a local-first, offline-capable web app that acts as a bookkeeping/oracle assistant for solo play of *The One Ring 2nd Edition* (Strider Mode). It handles dice resolution, oracle questions, journey procedures, resource tracking, and combat, and produces a readable campaign chronicle as a by-product of play. It supports a company of one to four player-controlled heroes (no Loremaster, no multiplayer).
 
 Full detail lives in `strider-mode-companion-prd.md` — read it before starting any feature work. The sections below are the load-bearing decisions that should shape any implementation.
 

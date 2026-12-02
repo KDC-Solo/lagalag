@@ -15,7 +15,7 @@ import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 // campaign); localStorage is reserved for small settings only. One
 // database = one campaign; the app does not manage multiple chronicles.
 
-// IDENTITY, NOT BRANDING. The app is called Strider; this database is
+// IDENTITY, NOT BRANDING. The app is called Lagalag; this database is
 // still 'wayfarer' because renaming it orphans every campaign already
 // stored in a player's browser — IndexedDB has no rename, so a new name
 // is simply a new, empty database. Same reasoning applies to the
