@@ -19,6 +19,8 @@ import {
   appendLogEntry,
   clearAll,
   getAllCallings,
+  getAllHeroVariants,
+  getCreationRules,
   getAllArmour,
   getAllBestiary,
   getAllCultures,
@@ -83,6 +85,7 @@ import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
 import { EyePanel } from './ui/EyePanel.tsx';
 import { NewCampaign } from './ui/NewCampaign.tsx';
+import type { CreationRules, HeroVariant } from './engine/creation.ts';
 import { CharacterCreation } from './ui/CharacterCreation.tsx';
 import type { Calling, Culture } from './engine/culture.ts';
 import type { AdversaryTemplate, Armour, Weapon } from './engine/gear.ts';
@@ -129,6 +132,8 @@ export default function App() {
   const [callings, setCallings] = useState<Calling[]>([]);
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [armour, setArmour] = useState<Armour[]>([]);
+  const [creationRules, setCreationRules] = useState<CreationRules | null>(null);
+  const [heroVariants, setHeroVariants] = useState<HeroVariant[]>([]);
   const [bestiary, setBestiary] = useState<AdversaryTemplate[]>([]);
   const [creating, setCreating] = useState(false);
   const [activeDicePackId, setActiveDicePackId] = useState<string | null>(
@@ -201,6 +206,8 @@ export default function App() {
     setDicePacks(await getAllDicePacks());
     setCultures(await getAllCultures());
     setCallings(await getAllCallings());
+    setCreationRules(await getCreationRules());
+    setHeroVariants(await getAllHeroVariants());
     setWeapons(await getAllWeapons());
     setArmour(await getAllArmour());
     setBestiary(await getAllBestiary());
@@ -627,6 +634,8 @@ export default function App() {
         r.weaponsAdded && `${r.weaponsAdded} weapons`,
         r.armourAdded && `${r.armourAdded} armour`,
         r.bestiaryAdded && `${r.bestiaryAdded} adversaries`,
+        r.creationRulesLoaded && 'creation rules',
+        r.heroVariantsAdded && `${r.heroVariantsAdded} special hero ${r.heroVariantsAdded === 1 ? 'kind' : 'kinds'}`,
       ].filter(Boolean);
       setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.` });
     } catch (err) {
@@ -712,6 +721,10 @@ export default function App() {
                 cultures={cultures}
                 callings={callings}
                 companySize={1}
+                creationRules={creationRules}
+                heroVariants={heroVariants}
+                weaponLibrary={weapons}
+                armourLibrary={armour}
                 onImportPack={handleImportPack}
                 onCreate={(hero) => {
                   setCreating(false);
@@ -773,6 +786,10 @@ export default function App() {
                       cultures={cultures}
                       callings={callings}
                       companySize={chronicle.company.length + 1}
+                      creationRules={creationRules}
+                      heroVariants={heroVariants}
+                      weaponLibrary={weapons}
+                      armourLibrary={armour}
                       onImportPack={handleImportPack}
                       onCreate={(hero) => {
                         setShowHeroForm(false);

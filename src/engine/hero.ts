@@ -8,6 +8,8 @@ import {
   type Culture,
 } from './culture.ts';
 import type { Hero } from './types.ts';
+import type { HeroVariant } from './creation.ts';
+import type { Armour, Weapon } from './gear.ts';
 
 export interface NewHeroInput {
   name: string;
@@ -103,20 +105,30 @@ export type AttributeKey = 'strength' | 'heart' | 'wits';
 export interface CharacterCreationChoices {
   name: string;
   culture: Culture;
-  calling: Calling | null;
+  /** Usually one; a variant may call for more (an Elf-lord takes two). */
+  callings: Calling[];
   attributeSet: AttributeSet;
   /** Where the culture's bonusAttributePoints go (e.g. Kings of Men).
    * Ignored when the culture grants none. */
   bonusAttribute?: AttributeKey | null;
-  /** Every favoured skill: the culture's one plus the calling's picks. */
+  /** Every favoured skill: the culture's, the callings', any extras. */
   favouredSkills: string[];
   distinctiveFeatures: string[];
   /** proficiency name → rank, as picked from the culture's choices. */
   combatProficiencies?: Record<string, number>;
-  /** The further pick some calling features need (e.g. which enemy
+  /** Final ranks after Previous Experience, overriding the culture's
+   * (skills) and the picks above (proficiencies). */
+  skillRanks?: Record<string, number>;
+  proficiencyRanks?: Record<string, number>;
+  /** Calling id → the further pick its feature needs (which enemy an
    * Enemy-lore covers); folded into the feature's name. */
-  additionalFeatureChoice?: string;
+  additionalFeatureChoices?: Record<string, string>;
   age?: number;
+  variant?: HeroVariant | null;
+  weapons?: Weapon[];
+  armour?: Armour[];
+  /** Useful items, mount and other carried things, as written. */
+  gear?: string[];
   patron?: string;
 }
 
@@ -134,11 +146,11 @@ export function finalAttributes(
 }
 
 export function createHeroFromChoices(choices: CharacterCreationChoices): Hero {
-  const { culture, calling, attributeSet } = choices;
+  const { culture, callings, attributeSet, variant } = choices;
   const base = createHero({
     name: choices.name,
     culture: culture.name,
-    calling: calling?.name ?? '',
+    calling: callings.map((c) => c.name).join(' & '),
     patron: choices.patron,
   });
 
@@ -147,32 +159,43 @@ export function createHeroFromChoices(choices: CharacterCreationChoices): Hero {
   // vanishing — house-ruled skill lists must survive creation.
   const skills = { ...base.skills };
   for (const [name, rank] of Object.entries(culture.skills)) skills[name] = rank;
+  for (const [name, rank] of Object.entries(choices.skillRanks ?? {})) skills[name] = rank;
+
+  const combatProficiencies = { ...(choices.combatProficiencies ?? {}) };
+  for (const [name, rank] of Object.entries(choices.proficiencyRanks ?? {})) {
+    if (rank > 0) combatProficiencies[name] = rank;
+  }
 
   const features = [...choices.distinctiveFeatures];
-  if (calling?.additionalFeature.name) {
-    const feature = choices.additionalFeatureChoice
-      ? `${calling.additionalFeature.name} (${choices.additionalFeatureChoice})`
-      : calling.additionalFeature.name;
-    if (!features.includes(feature)) features.push(feature);
+  for (const calling of callings) {
+    const pick = choices.additionalFeatureChoices?.[calling.id];
+    const feature = pick ? `${calling.additionalFeature.name} (${pick})` : calling.additionalFeature.name;
+    if (feature && !features.includes(feature)) features.push(feature);
   }
 
   const attributes = finalAttributes(culture, attributeSet, choices.bonusAttribute);
+  const armour = choices.armour ?? [];
 
   return {
     ...base,
     attributes,
     skills,
-    combatProficiencies: { ...(choices.combatProficiencies ?? {}) },
-    // Every new hero starts at 1 in both (core rules, character creation).
-    valour: 1,
-    wisdom: 1,
+    combatProficiencies,
+    // Every new hero starts at 1 in both (core rules); a variant may say
+    // otherwise.
+    valour: variant?.valour ?? 1,
+    wisdom: variant?.wisdom ?? 1,
     favouredSkills: Array.from(new Set(choices.favouredSkills)),
     distinctiveFeatures: features,
     parry: deriveParry(culture, attributes.wits),
     age: choices.age,
     culturalBlessing: { ...culture.blessing },
-    shadowPath: calling ? { ...calling.shadowPath } : undefined,
+    shadowPaths: callings.map((c) => ({ ...c.shadowPath })),
     standardOfLiving: culture.standardOfLiving.tier,
+    variant: variant ? { name: variant.name, rules: variant.rules.map((r) => ({ ...r })) } : undefined,
+    weapons: choices.weapons ?? [],
+    armour,
+    gear: choices.gear ?? [],
     resources: {
       ...base.resources,
       endurance: deriveEndurance(culture, attributes.strength),

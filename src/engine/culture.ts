@@ -86,6 +86,18 @@ export interface Culture {
    * limitations, gear restrictions, burdens. */
   traits: RuleText[];
   standardOfLiving: StandardOfLiving;
+  /** Gear this folk can't use, as structured data so the gear step can
+   * filter (the matching rule text belongs in `traits`). Names compare
+   * case-insensitively against the weapon/armour libraries. */
+  gearRestrictions: {
+    /** When non-empty, the only weapons allowed. */
+    allowedWeapons: string[];
+    /** Weapons, armour or shields never allowed. */
+    forbiddenGear: string[];
+  };
+  /** Useful items on top of the Standard of Living's count (a blessing
+   * may grant one). */
+  extraUsefulItems: number;
   /** The book's six rows; roll a Success die or choose. */
   attributeSets: AttributeSet[];
   derived: DerivedStatBases;
@@ -226,6 +238,9 @@ export function validateCulture(value: unknown): Culture {
   const sol = c.standardOfLiving;
   if (!isObj(sol)) throw new CultureError(`${who}: "standardOfLiving" needs a "tier" and a "text".`);
 
+  if (c.gearRestrictions !== undefined && c.gearRestrictions !== null && !isObj(c.gearRestrictions)) {
+    throw new CultureError(`${who}: "gearRestrictions" must be an object.`);
+  }
   const age = c.adventuringAge;
   if (age !== undefined && age !== null && !isObj(age)) {
     throw new CultureError(`${who}: "adventuringAge" must be an object.`);
@@ -252,6 +267,11 @@ export function validateCulture(value: unknown): Culture {
       tier: str(who, 'standardOfLiving.tier', sol.tier, true),
       text: str(who, 'standardOfLiving.text', sol.text),
     },
+    gearRestrictions: {
+      allowedWeapons: strList(who, 'gearRestrictions.allowedWeapons', isObj(c.gearRestrictions) ? c.gearRestrictions.allowedWeapons : undefined),
+      forbiddenGear: strList(who, 'gearRestrictions.forbiddenGear', isObj(c.gearRestrictions) ? c.gearRestrictions.forbiddenGear : undefined),
+    },
+    extraUsefulItems: num(who, 'extraUsefulItems', c.extraUsefulItems, 0),
     attributeSets,
     derived,
     skills,
@@ -292,4 +312,15 @@ export function validateCalling(value: unknown): Calling {
     },
     shadowPath: rule(who, 'shadowPath', c.shadowPath),
   };
+}
+
+/** Whether this culture may use a piece of gear, by name. */
+export function cultureAllowsGear(culture: Culture, gearName: string, isWeapon: boolean): boolean {
+  const key = gearName.trim().toLowerCase();
+  const { allowedWeapons, forbiddenGear } = culture.gearRestrictions;
+  if (forbiddenGear.some((g) => g.trim().toLowerCase() === key)) return false;
+  if (isWeapon && allowedWeapons.length > 0) {
+    return allowedWeapons.some((g) => g.trim().toLowerCase() === key);
+  }
+  return true;
 }

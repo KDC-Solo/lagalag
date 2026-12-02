@@ -1,17 +1,24 @@
 import { useState } from 'react';
 import type { AttributeSet, Calling, Culture, RuleText } from '../engine/culture.ts';
-import {
-  deriveEndurance,
-  deriveHope,
-  deriveParry,
-} from '../engine/culture.ts';
+import { deriveEndurance, deriveHope, deriveParry } from '../engine/culture.ts';
+import { pointsSpent, variantAllows, type CreationRules, type HeroVariant } from '../engine/creation.ts';
+import type { Armour, Weapon } from '../engine/gear.ts';
 import { createHeroFromChoices, finalAttributes, type AttributeKey } from '../engine/hero.ts';
 import { rollSuccessDie, targetNumber } from '../engine/dice.ts';
 import type { Hero } from '../engine/types.ts';
+import { PreviousExperienceStep } from './PreviousExperienceStep.tsx';
+import { NO_GEAR, resolveGear, StartingGearStep, type GearChoices } from './StartingGearStep.tsx';
 
 interface Props {
   cultures: Culture[];
   callings: Calling[];
+  /** Rules not tied to one culture (Previous Experience, gear by Standard
+   * of Living, feature descriptions). Null when no pack carried them —
+   * the steps they drive are then skipped. */
+  creationRules: CreationRules | null;
+  heroVariants: HeroVariant[];
+  weaponLibrary: Weapon[];
+  armourLibrary: Armour[];
   /** How many heroes the company will have once this one joins — the
    * Target Number shown depends on it (solo play lowers it). */
   companySize: number;
@@ -25,17 +32,26 @@ interface Props {
 /**
  * F1.1 — making a hero, in the order the core rules print the steps:
  * culture (with its blessing), attributes, derived stats, skills and
- * combat proficiencies, distinctive features, name and age — then the
- * calling. Each step is a folio that explains the idea it asks about in
- * plain words (N9: usable by someone who owns the books but hasn't read
- * them) and keeps its answer in the summary once done, so the hero
- * assembles in front of the player.
+ * combat proficiencies, distinctive features, name and age; then the
+ * calling, Previous Experience and starting gear. Each step is a folio
+ * that explains the idea it asks about in plain words (N9: usable by
+ * someone who owns the books but hasn't read them) and keeps its answer
+ * in the summary once done, so the hero assembles in front of the player.
  *
- * Everything comes from the culture and calling data the player imported
- * from their own rulebook (C1 — the app ships none).
+ * Everything comes from data the player imported from their own
+ * rulebooks (C1 — the app ships none).
  */
 
-type Stage = 'culture' | 'attributes' | 'skills' | 'combat' | 'features' | 'name' | 'calling';
+type Stage =
+  | 'culture'
+  | 'attributes'
+  | 'skills'
+  | 'combat'
+  | 'features'
+  | 'name'
+  | 'calling'
+  | 'experience'
+  | 'gear';
 
 const ATTRIBUTES: { key: AttributeKey; label: string; what: string }[] = [
   { key: 'strength', label: 'Strength', what: 'body: toughness, speed, force' },
@@ -43,24 +59,47 @@ const ATTRIBUTES: { key: AttributeKey; label: string; what: string }[] = [
   { key: 'wits', label: 'Wits', what: 'mind: cleverness, alertness, sense' },
 ];
 
-export function CharacterCreation({ cultures, callings, companySize, onCreate, onCancel, onImportPack }: Props) {
+export function CharacterCreation({
+  cultures,
+  callings,
+  creationRules,
+  heroVariants,
+  weaponLibrary,
+  armourLibrary,
+  companySize,
+  onCreate,
+  onCancel,
+  onImportPack,
+}: Props) {
   const [cultureId, setCultureId] = useState('');
+  const [variantId, setVariantId] = useState<string | null>(null);
   const [setIndex, setSetIndex] = useState<number | null>(null);
   const [bonusAttribute, setBonusAttribute] = useState<AttributeKey | null>(null);
   const [cultureFavoured, setCultureFavoured] = useState<string | null>(null);
+  const [extraFavoured, setExtraFavoured] = useState<string[]>([]);
   const [profPicks, setProfPicks] = useState<(string | null)[]>([]);
   const [features, setFeatures] = useState<string[]>([]);
   const [givenName, setGivenName] = useState('');
   const [familyName, setFamilyName] = useState('');
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
-  const [callingId, setCallingId] = useState('');
-  const [callingFavoured, setCallingFavoured] = useState<string[]>([]);
-  const [featureChoice, setFeatureChoice] = useState('');
+  const [callingIds, setCallingIds] = useState<string[]>([]);
+  const [callingFavoured, setCallingFavoured] = useState<Record<string, string[]>>({});
+  const [featureChoices, setFeatureChoices] = useState<Record<string, string>>({});
+  /** Final ranks after Previous Experience; null = untouched (the base). */
+  const [peSkills, setPeSkills] = useState<Record<string, number> | null>(null);
+  const [peProfs, setPeProfs] = useState<Record<string, number> | null>(null);
+  const [peFinished, setPeFinished] = useState(false);
+  const [gear, setGear] = useState<GearChoices>(NO_GEAR);
+  const [gearFinished, setGearFinished] = useState(false);
   const [openFolio, setOpenFolio] = useState<Stage | null>('culture');
 
   const culture = cultures.find((c) => c.id === cultureId) ?? null;
-  const calling = callings.find((c) => c.id === callingId) ?? null;
+  const variants = culture ? heroVariants.filter((v) => variantAllows(v, culture.name)) : [];
+  const variant = variants.find((v) => v.id === variantId) ?? null;
+  const chosenCallings = callingIds
+    .map((id) => callings.find((c) => c.id === id))
+    .filter((c): c is Calling => !!c);
   const attributeSet: AttributeSet | null =
     culture && setIndex !== null ? (culture.attributeSets[setIndex] ?? null) : null;
 
@@ -87,51 +126,107 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
   const bonusPoints = culture?.bonusAttributePoints ?? 0;
   const featureCount = culture?.distinctiveFeatureCount ?? 2;
   const profGroups = culture?.combatProficiencies ?? [];
-  const callingCount = calling?.favouredSkillCount ?? 2;
+  const callingsNeeded = callings.length === 0 ? 0 : Math.min(variant?.callingCount ?? 1, callings.length);
+  const extraFavouredCount = variant?.extraFavouredSkills ?? 0;
   const attrs = culture && attributeSet ? finalAttributes(culture, attributeSet, bonusAttribute) : null;
+  const featureText = new Map((creationRules?.distinctiveFeatures ?? []).map((f) => [f.name.toLowerCase(), f.text]));
+
+  // Ranks before and after Previous Experience.
+  const baseSkills = culture ? { ...culture.skills } : {};
+  const baseProfs: Record<string, number> = {};
+  for (const family of creationRules?.proficiencies ?? []) baseProfs[family] = 0;
+  profGroups.forEach((g, i) => {
+    const pick = profPicks[i]?.trim();
+    if (pick) baseProfs[pick] = Math.max(baseProfs[pick] ?? 0, g.rank);
+  });
+  const finalSkills = peSkills ?? baseSkills;
+  const finalProfs = peProfs ?? baseProfs;
+  const pe = creationRules?.previousExperience ?? null;
+  const pePoints = variant?.previousExperiencePoints ?? pe?.points ?? 0;
+  const peLeft = pe
+    ? pePoints - pointsSpent(pe.skillCosts, baseSkills, finalSkills) - pointsSpent(pe.proficiencyCosts, baseProfs, finalProfs)
+    : 0;
+  const hasGearStep = !!creationRules || weaponLibrary.length > 0 || armourLibrary.length > 0;
+
+  const callingDone = (c: Calling) =>
+    (callingFavoured[c.id] ?? []).length >= Math.min(c.favouredSkillCount, c.favouredSkillChoices.length) &&
+    (c.additionalFeature.choices.length === 0 || !!featureChoices[c.id]);
 
   const done: Record<Stage, boolean> = {
     culture: !!culture,
     attributes: !!attributeSet && (bonusPoints === 0 || bonusAttribute !== null),
-    skills: !!culture && (culture.favouredSkillChoices.length === 0 || cultureFavoured !== null),
+    skills:
+      !!culture &&
+      (culture.favouredSkillChoices.length === 0 || cultureFavoured !== null) &&
+      extraFavoured.length >= extraFavouredCount,
     combat: !!culture && profGroups.every((_, i) => !!profPicks[i]),
     features:
       !!culture &&
       (culture.distinctiveFeatures.length === 0 ||
         features.length >= Math.min(featureCount, culture.distinctiveFeatures.length)),
     name: !!name.trim(),
-    calling:
-      callings.length === 0 ||
-      (!!calling &&
-        callingFavoured.length >= Math.min(callingCount, calling.favouredSkillChoices.length) &&
-        (calling.additionalFeature.choices.length === 0 || !!featureChoice)),
+    calling: chosenCallings.length >= callingsNeeded && chosenCallings.every(callingDone),
+    experience: !pe || peLeft === 0 || peFinished,
+    // Gear is the player's to skip: a hero can set out with nothing.
+    gear: !hasGearStep || gearFinished,
   };
-  const order: Stage[] = ['culture', 'attributes', 'skills', 'combat', 'features', 'name', 'calling'];
+  const order: Stage[] = (
+    ['culture', 'attributes', 'skills', 'combat', 'features', 'name', 'calling', 'experience', 'gear'] as Stage[]
+  ).filter(
+    (s) =>
+      (s !== 'combat' || profGroups.length > 0 || !culture) &&
+      (s !== 'calling' || callings.length > 0) &&
+      (s !== 'experience' || !!pe) &&
+      (s !== 'gear' || hasGearStep),
+  );
   const firstUndone = order.find((s) => !done[s]) ?? null;
+  const num = (s: Stage) => String(order.indexOf(s) + 1);
 
   function next(stage: Stage) {
     const i = order.indexOf(stage);
     const after = order.slice(i + 1).find((s) => !done[s]) ?? order[i + 1] ?? null;
     setOpenFolio(after);
   }
+  const fold = (s: Stage) => () => setOpenFolio(openFolio === s ? null : s);
+
+  function resetExperience() {
+    setPeSkills(null);
+    setPeProfs(null);
+    setPeFinished(false);
+  }
 
   function chooseCulture(id: string) {
     if (id === cultureId) return;
     setCultureId(id);
     // Everything downstream came from the old culture's lists.
+    setVariantId(null);
     setSetIndex(null);
     setBonusAttribute(null);
     setCultureFavoured(null);
+    setExtraFavoured([]);
     setProfPicks([]);
     setFeatures([]);
     setGivenName('');
     setFamilyName('');
+    setCallingIds([]);
+    resetExperience();
+    setGear(NO_GEAR);
+    setGearFinished(false);
   }
 
-  function chooseCalling(id: string) {
-    setCallingId(id);
-    setCallingFavoured([]);
-    setFeatureChoice('');
+  function chooseVariant(id: string | null) {
+    setVariantId(id);
+    setExtraFavoured([]);
+    setCallingIds((ids) => ids.slice(0, 1));
+    resetExperience();
+  }
+
+  function toggleCalling(id: string) {
+    setCallingIds((ids) => {
+      if (ids.includes(id)) return ids.filter((x) => x !== id);
+      if (callingsNeeded <= 1) return [id];
+      return ids.length >= callingsNeeded ? [...ids.slice(1), id] : [...ids, id];
+    });
   }
 
   function rollAttributes() {
@@ -157,48 +252,57 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
 
   function submit() {
     if (!culture || !attributeSet || !name.trim() || firstUndone) return;
-    const combatProficiencies: Record<string, number> = {};
-    profGroups.forEach((g, i) => {
-      const pick = profPicks[i]?.trim();
-      if (pick) combatProficiencies[pick] = Math.max(combatProficiencies[pick] ?? 0, g.rank);
-    });
     const parsedAge = Number.parseInt(age, 10);
+    const carried = resolveGear(gear, culture, creationRules, weaponLibrary, armourLibrary);
     onCreate(
       createHeroFromChoices({
         name: name.trim(),
         culture,
-        calling,
+        callings: chosenCallings,
         attributeSet,
         bonusAttribute,
-        favouredSkills: [...(cultureFavoured ? [cultureFavoured] : []), ...callingFavoured],
+        favouredSkills: [
+          ...(cultureFavoured ? [cultureFavoured] : []),
+          ...extraFavoured,
+          ...chosenCallings.flatMap((c) => callingFavoured[c.id] ?? []),
+        ],
         distinctiveFeatures: features,
-        combatProficiencies,
-        additionalFeatureChoice: featureChoice || undefined,
+        combatProficiencies: baseProfs,
+        skillRanks: finalSkills,
+        proficiencyRanks: finalProfs,
+        additionalFeatureChoices: featureChoices,
         age: Number.isFinite(parsedAge) ? parsedAge : undefined,
+        variant,
+        ...carried,
       }),
     );
   }
 
   const soloTn = companySize === 1;
+  const allFavoured = new Set([
+    ...(cultureFavoured ? [cultureFavoured] : []),
+    ...extraFavoured,
+    ...chosenCallings.flatMap((c) => callingFavoured[c.id] ?? []),
+  ]);
 
   return (
     <section className="make">
       <header className="make-head">
         <h2 className="make-title">Make a hero</h2>
         <p className="make-sub">
-          Seven steps, in the order your rulebook gives them. Each one explains itself; your hero
-          fills in at the bottom as you go.
+          {order.length} steps, in the order your rulebook gives them. Each one explains itself; your
+          hero fills in at the bottom as you go.
         </p>
       </header>
 
-      {/* ── 1. Heroic Culture ─────────────────────────────────────── */}
+      {/* ── Heroic Culture ────────────────────────────────────────── */}
       <Folio
-        n="1"
+        n={num('culture')}
         label="Your people"
         open={openFolio === 'culture'}
-        onToggle={() => setOpenFolio(openFolio === 'culture' ? null : 'culture')}
+        onToggle={fold('culture')}
         done={done.culture}
-        summary={culture?.name}
+        summary={[culture?.name, variant?.name].filter(Boolean).join(' · ')}
       >
         <p className="make-teach">
           Your <b>Heroic Culture</b> is the folk you grew up among. It's the biggest choice you'll make:
@@ -240,6 +344,70 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
               {culture.standardOfLiving.text && <> {culture.standardOfLiving.text}</>}
             </p>
             {culture.sourceReference && <p className="make-hint">From {culture.sourceReference}.</p>}
+
+            {variants.length > 0 && (
+              <div className="make-variant">
+                <span className="label-caps">A different kind of hero</span>
+                <p className="make-hint-plain">
+                  Your books also let a {culture.name} hero be something rarer than a first-time
+                  adventurer. It's optional, and much more powerful, so it suits playing alone when
+                  you want an epic tale.
+                </p>
+                <div className="make-choices">
+                  <button
+                    className={!variant ? 'choice is-chosen' : 'choice'}
+                    aria-pressed={!variant}
+                    onClick={() => chooseVariant(null)}
+                  >
+                    <span className="choice-name">A usual hero</span>
+                    <span className="choice-blurb">A starting adventurer, as the core rules make them.</span>
+                  </button>
+                  {variants.map((v) => (
+                    <button
+                      key={v.id}
+                      className={variant?.id === v.id ? 'choice is-chosen' : 'choice'}
+                      aria-pressed={variant?.id === v.id}
+                      onClick={() => chooseVariant(v.id)}
+                    >
+                      <span className="choice-name">{v.name}</span>
+                      {v.summary && <span className="choice-blurb">{v.summary}</span>}
+                    </button>
+                  ))}
+                </div>
+                {variant && (
+                  <>
+                    <p className="make-hint-plain">
+                      <b>As {withArticle(variant.name)} you get:</b>{' '}
+                      {[
+                        variant.extraFavouredSkills > 0 &&
+                          `${variant.extraFavouredSkills} extra Favoured skill of your choice`,
+                        variant.callingCount > 1 && `${variant.callingCount} Callings instead of one`,
+                        `${variant.previousExperiencePoints} Previous Experience points`,
+                        `Valour and Wisdom ${variant.valour === variant.wisdom ? variant.valour : `${variant.valour} and ${variant.wisdom}`}`,
+                        `${variant.startingVirtues} Virtues and ${variant.startingRewards} Rewards to choose`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      . Lagalag walks you through the first three; the rest are below and will be on
+                      your sheet.
+                    </p>
+                    {variant.description && (
+                      <details className="make-more">
+                        <summary>About the {variant.name}</summary>
+                        {paragraphs(variant.description)}
+                      </details>
+                    )}
+                    <details className="make-more">
+                      <summary>The {variant.name}'s special rules</summary>
+                      {variant.rules.map((r) => (
+                        <Rule key={r.name} kicker={variant.name} rule={r} />
+                      ))}
+                    </details>
+                  </>
+                )}
+              </div>
+            )}
+
             <button className="make-next" onClick={() => next('culture')}>
               Then their measure →
             </button>
@@ -247,12 +415,12 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
         )}
       </Folio>
 
-      {/* ── 2. Attributes (and the derived stats they produce) ────── */}
+      {/* ── Attributes (and the derived stats they produce) ───────── */}
       <Folio
-        n="2"
+        n={num('attributes')}
         label="Strength, Heart, Wits"
         open={openFolio === 'attributes'}
-        onToggle={() => setOpenFolio(openFolio === 'attributes' ? null : 'attributes')}
+        onToggle={fold('attributes')}
         done={done.attributes}
         summary={attrs ? `Strength ${attrs.strength} · Heart ${attrs.heart} · Wits ${attrs.wits}` : ''}
         disabled={!culture}
@@ -301,8 +469,7 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
           <div>
             <p className="make-hint-plain">
               <b>
-                Your blessing ({culture.blessing.name}) adds{' '}
-                {bonusPoints} to one of these.
+                Your blessing ({culture.blessing.name}) adds {bonusPoints} to one of these.
               </b>{' '}
               Which?
             </p>
@@ -350,14 +517,14 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
         )}
       </Folio>
 
-      {/* ── 3. Skills ─────────────────────────────────────────────── */}
+      {/* ── Skills ────────────────────────────────────────────────── */}
       <Folio
-        n="3"
+        n={num('skills')}
         label="What you're good at"
         open={openFolio === 'skills'}
-        onToggle={() => setOpenFolio(openFolio === 'skills' ? null : 'skills')}
+        onToggle={fold('skills')}
         done={done.skills}
-        summary={cultureFavoured ? `Favoured: ${cultureFavoured}` : ''}
+        summary={[cultureFavoured, ...extraFavoured].filter(Boolean).length ? `Favoured: ${[cultureFavoured, ...extraFavoured].filter(Boolean).join(', ')}` : ''}
         disabled={!culture}
       >
         <p className="make-teach">
@@ -387,11 +554,36 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
                   key={s}
                   className={cultureFavoured === s ? 'chip is-active' : 'chip'}
                   aria-pressed={cultureFavoured === s}
-                  onClick={() => setCultureFavoured(s)}
+                  onClick={() => {
+                    setCultureFavoured(s);
+                    setExtraFavoured((x) => x.filter((v) => v !== s));
+                  }}
                 >
                   {s}
                 </button>
               ))}
+            </div>
+          </>
+        )}
+        {culture && variant && extraFavouredCount > 0 && (
+          <>
+            <p className="make-teach">
+              As {withArticle(variant.name)}, make {extraFavouredCount === 1 ? 'one more skill' : `${extraFavouredCount} more skills`}{' '}
+              Favoured, <b>any you like</b>.
+            </p>
+            <div className="make-tags">
+              {Object.keys(culture.skills)
+                .filter((s) => s !== cultureFavoured)
+                .map((s) => (
+                  <button
+                    key={s}
+                    className={extraFavoured.includes(s) ? 'chip is-active' : 'chip'}
+                    aria-pressed={extraFavoured.includes(s)}
+                    onClick={() => setExtraFavoured((x) => toggle(x, s, extraFavouredCount))}
+                  >
+                    {s}
+                  </button>
+                ))}
             </div>
           </>
         )}
@@ -402,13 +594,13 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
         )}
       </Folio>
 
-      {/* ── 4. Combat proficiencies ───────────────────────────────── */}
-      {profGroups.length > 0 && (
+      {/* ── Combat proficiencies ──────────────────────────────────── */}
+      {order.includes('combat') && (
         <Folio
-          n="4"
+          n={num('combat')}
           label="How you fight"
           open={openFolio === 'combat'}
-          onToggle={() => setOpenFolio(openFolio === 'combat' ? null : 'combat')}
+          onToggle={fold('combat')}
           done={done.combat}
           summary={profGroups
             .map((g, i) => (profPicks[i] ? `${profPicks[i]} ${g.rank}` : ''))
@@ -425,12 +617,17 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
             const takenElsewhere = profPicks.filter((p, j) => j !== i && p) as string[];
             const options = g.choices.filter((c) => !takenElsewhere.includes(c));
             const pick = profPicks[i] ?? null;
-            const setPick = (v: string | null) =>
+            const setPick = (v: string | null) => {
               setProfPicks((xs) => {
                 const copy = [...xs];
                 copy[i] = v;
                 return copy;
               });
+              // Experience spent on weapon skills was priced from the old picks.
+              setPeProfs(null);
+              setPeFinished(false);
+              setGear((g2) => ({ ...g2, weaponIds: {} }));
+            };
             return (
               <div key={i}>
                 <span className="label-caps">
@@ -470,12 +667,12 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
         </Folio>
       )}
 
-      {/* ── 5. Distinctive features ───────────────────────────────── */}
+      {/* ── Distinctive features ──────────────────────────────────── */}
       <Folio
-        n={profGroups.length > 0 ? '5' : '4'}
+        n={num('features')}
         label="What people notice"
         open={openFolio === 'features'}
-        onToggle={() => setOpenFolio(openFolio === 'features' ? null : 'features')}
+        onToggle={fold('features')}
         done={done.features}
         summary={features.join(' · ')}
         disabled={!culture}
@@ -487,15 +684,18 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
           Hope on that roll gives you two bonus dice instead of one.
         </p>
         {culture && (
-          <div className="make-tags">
+          <div className="make-choices">
             {culture.distinctiveFeatures.map((f) => (
               <button
                 key={f}
-                className={features.includes(f) ? 'chip is-active' : 'chip'}
+                className={features.includes(f) ? 'choice is-chosen' : 'choice'}
                 aria-pressed={features.includes(f)}
                 onClick={() => setFeatures((x) => toggle(x, f, featureCount))}
               >
-                {f}
+                <span className="choice-name">{f}</span>
+                {featureText.get(f.toLowerCase()) && (
+                  <span className="choice-blurb">{featureText.get(f.toLowerCase())}</span>
+                )}
               </button>
             ))}
           </div>
@@ -507,12 +707,12 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
         )}
       </Folio>
 
-      {/* ── 6. Name and age ───────────────────────────────────────── */}
+      {/* ── Name and age ──────────────────────────────────────────── */}
       <Folio
-        n={profGroups.length > 0 ? '6' : '5'}
+        n={num('name')}
         label="Name and age"
         open={openFolio === 'name'}
-        onToggle={() => setOpenFolio(openFolio === 'name' ? null : 'name')}
+        onToggle={fold('name')}
         done={done.name}
         summary={[name.trim(), age && `age ${age}`].filter(Boolean).join(', ')}
       >
@@ -561,36 +761,42 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
             placeholder={ageHint(culture) ?? ''}
           />
         </label>
-        {culture?.adventuringAge?.note && <p className="make-hint">{culture.adventuringAge.note}</p>}
-        {done.name && callings.length > 0 && (
+        {culture?.adventuringAge.note && <p className="make-hint">{culture.adventuringAge.note}</p>}
+        {done.name && order.includes('calling') && (
           <button className="make-next" onClick={() => next('name')}>
             Then why they left home →
           </button>
         )}
       </Folio>
 
-      {/* ── 7. Calling ────────────────────────────────────────────── */}
-      {callings.length > 0 && (
+      {/* ── Calling(s) ────────────────────────────────────────────── */}
+      {order.includes('calling') && (
         <Folio
-          n={profGroups.length > 0 ? '7' : '6'}
+          n={num('calling')}
           label="Why you left home"
           open={openFolio === 'calling'}
-          onToggle={() => setOpenFolio(openFolio === 'calling' ? null : 'calling')}
+          onToggle={fold('calling')}
           done={done.calling}
-          summary={calling ? [calling.name, ...callingFavoured].join(' · ') : ''}
+          summary={chosenCallings.map((c) => c.name).join(' & ')}
         >
           <p className="make-teach">
             Your <b>Calling</b> is the reason you took to the road. It isn't a job, it's what drives you.
             It gives you two more Favoured skills, one extra distinctive feature, and a{' '}
             <b>Shadow Path</b>: the way despair would twist you if the darkness won.
+            {callingsNeeded > 1 && (
+              <>
+                {' '}
+                As {withArticle(variant?.name ?? '')}, choose <b>{callingsNeeded} Callings</b>; you get all of each.
+              </>
+            )}
           </p>
           <div className="make-choices">
             {callings.map((c) => (
               <button
                 key={c.id}
-                className={c.id === callingId ? 'choice is-chosen' : 'choice'}
-                aria-pressed={c.id === callingId}
-                onClick={() => chooseCalling(c.id)}
+                className={callingIds.includes(c.id) ? 'choice is-chosen' : 'choice'}
+                aria-pressed={callingIds.includes(c.id)}
+                onClick={() => toggleCalling(c.id)}
               >
                 <span className="choice-name">{c.name}</span>
                 {c.favouredSkillChoices.length > 0 && (
@@ -599,62 +805,159 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
               </button>
             ))}
           </div>
-          {calling && (
-            <div className="make-detail">
-              {calling.description && paragraphs(calling.description)}
-              {calling.favouredSkillChoices.length > 0 && (
-                <div>
-                  <span className="label-caps">
-                    Make {callingCount === 2 ? 'two' : callingCount} of these Favoured
-                  </span>
-                  <div className="make-tags">
-                    {calling.favouredSkillChoices.map((s) => (
-                      <button
-                        key={s}
-                        className={callingFavoured.includes(s) ? 'chip is-active' : 'chip'}
-                        aria-pressed={callingFavoured.includes(s)}
-                        onClick={() => setCallingFavoured((x) => toggle(x, s, callingCount))}
-                      >
-                        {s}
-                      </button>
-                    ))}
+          {chosenCallings.map((calling) => {
+            const picks = callingFavoured[calling.id] ?? [];
+            const already = new Set([...allFavoured].filter((s) => !picks.includes(s)));
+            return (
+              <div key={calling.id} className="make-detail">
+                {chosenCallings.length > 1 && <p className="make-rule-name">{calling.name}</p>}
+                {calling.description && paragraphs(calling.description)}
+                {calling.favouredSkillChoices.length > 0 && (
+                  <div>
+                    <span className="label-caps">
+                      Make {calling.favouredSkillCount === 2 ? 'two' : calling.favouredSkillCount} of these Favoured
+                    </span>
+                    <div className="make-tags">
+                      {calling.favouredSkillChoices.map((s) => (
+                        <button
+                          key={s}
+                          className={picks.includes(s) ? 'chip is-active' : 'chip'}
+                          aria-pressed={picks.includes(s)}
+                          onClick={() =>
+                            setCallingFavoured((m) => ({
+                              ...m,
+                              [calling.id]: toggle(picks, s, calling.favouredSkillCount),
+                            }))
+                          }
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                    {calling.favouredSkillChoices.some((s) => already.has(s)) && (
+                      <p className="make-hint">
+                        {calling.favouredSkillChoices.filter((s) => already.has(s)).join(' and ')} is
+                        already Favoured. Picking it again adds nothing, so choose others.
+                      </p>
+                    )}
                   </div>
-                  {cultureFavoured && calling.favouredSkillChoices.includes(cultureFavoured) && (
-                    <p className="make-hint">
-                      {cultureFavoured} is already Favoured from your culture. Picking it again adds
-                      nothing, so choose the other two.
-                    </p>
-                  )}
-                </div>
-              )}
-              <Rule kicker="You also gain this distinctive feature" rule={calling.additionalFeature} />
-              {calling.additionalFeature.choices.length > 0 && (
-                <div>
-                  <span className="label-caps">Which kind?</span>
-                  <div className="make-tags">
-                    {calling.additionalFeature.choices.map((o) => (
-                      <button
-                        key={o}
-                        className={featureChoice === o ? 'chip is-active' : 'chip'}
-                        aria-pressed={featureChoice === o}
-                        onClick={() => setFeatureChoice(o)}
-                      >
-                        {o}
-                      </button>
-                    ))}
+                )}
+                <Rule kicker="You also gain this distinctive feature" rule={calling.additionalFeature} />
+                {calling.additionalFeature.choices.length > 0 && (
+                  <div>
+                    <span className="label-caps">Which kind?</span>
+                    <div className="make-tags">
+                      {calling.additionalFeature.choices.map((o) => (
+                        <button
+                          key={o}
+                          className={featureChoices[calling.id] === o ? 'chip is-active' : 'chip'}
+                          aria-pressed={featureChoices[calling.id] === o}
+                          onClick={() => setFeatureChoices((m) => ({ ...m, [calling.id]: o }))}
+                        >
+                          {o}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
-              <Rule kicker="Your Shadow Path: what to fear becoming" rule={calling.shadowPath} />
-            </div>
+                )}
+                <Rule kicker="Your Shadow Path: what to fear becoming" rule={calling.shadowPath} />
+              </div>
+            );
+          })}
+          {done.calling && order.includes('experience') && (
+            <button className="make-next" onClick={() => next('calling')}>
+              Then what they learned before →
+            </button>
           )}
+        </Folio>
+      )}
+
+      {/* ── Previous Experience ───────────────────────────────────── */}
+      {pe && culture && (
+        <Folio
+          n={num('experience')}
+          label="What you learned before"
+          open={openFolio === 'experience'}
+          onToggle={fold('experience')}
+          done={done.experience}
+          summary={`${pePoints - peLeft} of ${pePoints} points spent`}
+          disabled={!done.combat}
+        >
+          <PreviousExperienceStep
+            rules={pe}
+            points={pePoints}
+            baseSkills={baseSkills}
+            skills={finalSkills}
+            onSkills={(s) => {
+              setPeSkills(s);
+              setPeFinished(false);
+            }}
+            baseProficiencies={baseProfs}
+            proficiencies={finalProfs}
+            onProficiencies={(p) => {
+              setPeProfs(p);
+              setPeFinished(false);
+            }}
+          />
+          {peLeft > 0 ? (
+            <button className="make-next" onClick={() => { setPeFinished(true); next('experience'); }}>
+              Leave {peLeft} unspent and go on →
+            </button>
+          ) : (
+            <button className="make-next" onClick={() => next('experience')}>
+              Then what they carry →
+            </button>
+          )}
+        </Folio>
+      )}
+
+      {/* ── Starting gear ─────────────────────────────────────────── */}
+      {hasGearStep && culture && (
+        <Folio
+          n={num('gear')}
+          label="What you carry"
+          open={openFolio === 'gear'}
+          onToggle={fold('gear')}
+          done={done.gear}
+          summary={(() => {
+            const g = resolveGear(gear, culture, creationRules, weaponLibrary, armourLibrary);
+            return [...g.weapons, ...g.armour].map((x) => x.name).join(' · ');
+          })()}
+          disabled={!done.combat}
+        >
+          <StartingGearStep
+            culture={culture}
+            rules={creationRules}
+            weaponLibrary={weaponLibrary}
+            armourLibrary={armourLibrary}
+            proficiencies={finalProfs}
+            skillNames={Object.keys(culture.skills)}
+            endurance={attrs ? deriveEndurance(culture, attrs.strength) : 0}
+            parry={attrs ? deriveParry(culture, attrs.wits) : 0}
+            value={gear}
+            onChange={(g) => {
+              setGear(g);
+              setGearFinished(false);
+            }}
+          />
+          <button
+            className="make-next"
+            onClick={() => {
+              setGearFinished(true);
+              next('gear');
+            }}
+          >
+            Done packing →
+          </button>
         </Folio>
       )}
 
       {culture && attrs && (
         <div className="tablet make-tablet">
           <p className="make-tablet-name">{name.trim() || 'Your hero'}</p>
-          <p className="make-tablet-sub">{[culture.name, calling?.name].filter(Boolean).join(' · ')}</p>
+          <p className="make-tablet-sub">
+            {[culture.name, variant?.name, chosenCallings.map((c) => c.name).join(' & ')].filter(Boolean).join(' · ')}
+          </p>
           <div className="make-tablet-stats">
             <span>
               Endurance <b>{deriveEndurance(culture, attrs.strength)}</b>
@@ -665,6 +968,11 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
             <span>
               Parry <b>{deriveParry(culture, attrs.wits)}</b>
             </span>
+            {variant && (
+              <span>
+                Valour <b>{variant.valour}</b> · Wisdom <b>{variant.wisdom}</b>
+              </span>
+            )}
           </div>
         </div>
       )}
@@ -677,21 +985,33 @@ export function CharacterCreation({ cultures, callings, companySize, onCreate, o
         <details className="make-more make-after">
           <summary>What the book has you do after this</summary>
           <ul>
+            {!pe && (
+              <li>
+                <b>Previous Experience:</b> points to raise skills or proficiencies, covering what your
+                hero learned before adventuring. Do this on your sheet.
+              </li>
+            )}
+            {!hasGearStep && (
+              <li>
+                <b>Starting gear:</b> weapons, armour and useful items, as your Standard of Living allows.
+              </li>
+            )}
             <li>
-              <b>Previous Experience:</b> 10 points to raise skills or proficiencies, covering what your
-              hero learned before adventuring. Do this on your sheet.
+              <b>Valour and Wisdom</b> start at {variant ? variant.valour : 1}. Lagalag sets this for you.
             </li>
             <li>
-              <b>Starting gear:</b> weapons, armour and travelling gear, as your Standard of Living
-              allows.
+              <b>
+                {variant
+                  ? `${variant.startingVirtues} Virtues and ${variant.startingRewards} Rewards`
+                  : 'One starting Virtue and one starting Reward'}
+              </b>{' '}
+              from the lists in your book. Add them on your sheet.
             </li>
-            <li>
-              <b>Valour and Wisdom</b> start at 1. Lagalag sets this for you.
-            </li>
-            <li>
-              <b>One starting Virtue and one starting Reward</b> from the lists in your book. Add them
-              on your sheet.
-            </li>
+            {variant?.rules.some((r) => /heirloom/i.test(r.name)) && (
+              <li>
+                <b>Heirlooms:</b> your {variant.name}'s treasured possessions. The rule is on your sheet.
+              </li>
+            )}
           </ul>
         </details>
       )}
@@ -721,10 +1041,19 @@ function remainingMessage(stage: Stage | null): string {
     case 'name':
       return 'Next, give your hero a name.';
     case 'calling':
-      return 'Last, choose why you left home.';
+      return 'Next, choose why you left home.';
+    case 'experience':
+      return 'Next, spend your Previous Experience points.';
+    case 'gear':
+      return 'Last, pack what you carry (or skip it).';
     default:
       return 'Ready. They can take to the road.';
   }
+}
+
+/** "an Elf-lord", "a Lamp-warden". */
+function withArticle(name: string): string {
+  return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
 function ageHint(culture: Culture | null): string | null {

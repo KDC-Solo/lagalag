@@ -8,6 +8,7 @@ import type { Combat } from './combat.ts';
 import type { LoreTable } from './loreTable.ts';
 import type { DicePack } from './dicePack.ts';
 import type { Calling, Culture } from './culture.ts';
+import type { CreationRules, HeroVariant } from './creation.ts';
 import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 
 // IndexedDB for chronicle + log + oracle tables + step templates + journeys
@@ -23,7 +24,7 @@ import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 // discriminator. Leave all three alone however many times the product is
 // renamed; they are only ever seen by the code.
 const DB_NAME = 'wayfarer';
-const DB_VERSION = 9;
+const DB_VERSION = 10;
 const CHRONICLE_STORE = 'chronicle';
 const LOG_STORE = 'log';
 const ORACLE_TABLE_STORE = 'oracleTables';
@@ -39,6 +40,8 @@ const CALLING_STORE = 'callings';
 const WEAPON_STORE = 'weapons';
 const ARMOUR_STORE = 'armour';
 const BESTIARY_STORE = 'bestiary';
+const CREATION_RULES_STORE = 'creationRules';
+const HERO_VARIANT_STORE = 'heroVariants';
 const SINGLETON_KEY = 'current';
 
 interface WayfarerDB extends DBSchema {
@@ -103,6 +106,14 @@ interface WayfarerDB extends DBSchema {
     key: string;
     value: AdversaryTemplate;
   };
+  [CREATION_RULES_STORE]: {
+    key: string;
+    value: CreationRules;
+  };
+  [HERO_VARIANT_STORE]: {
+    key: string;
+    value: HeroVariant;
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<WayfarerDB>> | null = null;
@@ -145,6 +156,11 @@ function getDb(): Promise<IDBPDatabase<WayfarerDB>> {
           db.createObjectStore(WEAPON_STORE, { keyPath: 'id' });
           db.createObjectStore(ARMOUR_STORE, { keyPath: 'id' });
           db.createObjectStore(BESTIARY_STORE, { keyPath: 'id' });
+        }
+        if (oldVersion < 10) {
+          // One record (SINGLETON_KEY): the latest pack's rules win.
+          db.createObjectStore(CREATION_RULES_STORE);
+          db.createObjectStore(HERO_VARIANT_STORE, { keyPath: 'id' });
         }
       },
     });
@@ -300,6 +316,26 @@ export async function putCalling(calling: Calling): Promise<void> {
   await db.put(CALLING_STORE, calling);
 }
 
+export async function getCreationRules(): Promise<CreationRules | null> {
+  const db = await getDb();
+  return (await db.get(CREATION_RULES_STORE, SINGLETON_KEY)) ?? null;
+}
+
+export async function putCreationRules(rules: CreationRules): Promise<void> {
+  const db = await getDb();
+  await db.put(CREATION_RULES_STORE, rules, SINGLETON_KEY);
+}
+
+export async function getAllHeroVariants(): Promise<HeroVariant[]> {
+  const db = await getDb();
+  return db.getAll(HERO_VARIANT_STORE);
+}
+
+export async function putHeroVariant(variant: HeroVariant): Promise<void> {
+  const db = await getDb();
+  await db.put(HERO_VARIANT_STORE, variant);
+}
+
 export async function getAllWeapons(): Promise<Weapon[]> {
   const db = await getDb();
   return db.getAll(WEAPON_STORE);
@@ -370,4 +406,6 @@ export async function clearAll(): Promise<void> {
   await db.clear(WEAPON_STORE);
   await db.clear(ARMOUR_STORE);
   await db.clear(BESTIARY_STORE);
+  await db.clear(CREATION_RULES_STORE);
+  await db.clear(HERO_VARIANT_STORE);
 }

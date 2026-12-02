@@ -20,16 +20,22 @@ export interface Weapon {
   sourceReference: string;
 }
 
+/** Where a piece is worn: one suit of armour, helms added on top, and a
+ * shield that adds to Parry rather than Protection. */
+export type ArmourSlot = 'armour' | 'helm' | 'shield';
+
 export interface Armour {
   id: string;
   name: string;
-  /** Protection dice. */
+  slot: ArmourSlot;
+  /** Protection dice (armour and helms). */
   protection: number;
-  /** True for a helm and anything else that adds to a suit rather than
-   * replacing it, so the creator can sum instead of overwrite. */
-  additive: boolean;
+  /** Parry bonus (shields). */
+  parry: number;
   load: number;
   type: string;
+  /** Lowest Standard of Living that can start with it; blank = anyone. */
+  minStandardOfLiving: string;
   sourceReference: string;
 }
 
@@ -95,10 +101,12 @@ export function validateArmour(value: unknown): Armour {
   return {
     id,
     name,
+    slot: v.slot === 'helm' || v.slot === 'shield' ? v.slot : 'armour',
     protection: num(v.protection),
-    additive: v.additive === true,
+    parry: num(v.parry),
     load: num(v.load),
     type: v.type ?? '',
+    minStandardOfLiving: v.minStandardOfLiving ?? '',
     sourceReference: v.sourceReference ?? '',
   };
 }
@@ -128,11 +136,17 @@ export function validateAdversaryTemplate(value: unknown): AdversaryTemplate {
   };
 }
 
-/** Total Protection dice: one suit plus anything additive (a helm). */
+/** Total Protection dice: the best suit plus any helm. Shields add Parry,
+ * not Protection. */
 export function totalProtection(pieces: Armour[]): number {
-  const suit = pieces.filter((p) => !p.additive).reduce((best, p) => Math.max(best, p.protection), 0);
-  const extra = pieces.filter((p) => p.additive).reduce((sum, p) => sum + p.protection, 0);
+  const suit = pieces.filter((p) => p.slot === 'armour').reduce((best, p) => Math.max(best, p.protection), 0);
+  const extra = pieces.filter((p) => p.slot === 'helm').reduce((sum, p) => sum + p.protection, 0);
   return suit + extra;
+}
+
+/** Parry bonus from the best shield carried. */
+export function shieldParry(pieces: Armour[]): number {
+  return pieces.filter((p) => p.slot === 'shield').reduce((best, p) => Math.max(best, p.parry), 0);
 }
 
 export function totalLoad(weapons: Weapon[], armour: Armour[]): number {

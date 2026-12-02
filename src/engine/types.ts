@@ -90,8 +90,12 @@ export interface Hero {
    * at creation so the sheet can say what they *do* without the culture
    * library — same reasoning as storing gear whole. */
   culturalBlessing?: { name: string; text: string };
-  shadowPath?: { name: string; text: string };
+  /** One per Calling — an Elf-lord has two. */
+  shadowPaths?: { name: string; text: string }[];
   standardOfLiving?: string;
+  /** A supplement's special kind of hero (e.g. "Elf-lord") and the rules
+   * it brings, copied whole for the sheet. */
+  variant?: { name: string; rules: { name: string; text: string }[] };
 }
 
 export interface Chronicle {
@@ -150,4 +154,4 @@ export interface LogEntry {
 // Bumped for the Eye of Mordor tracker (F8.x). Backwards compatible with
 // versions 5-8: every field added since 5 is optional, and newer
 // collections simply may be absent from older exports.
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;

@@ -1,6 +1,6 @@
 {
   "format": "wayfarer-export",
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "packName": "Example culture pack (invented — not from any book)",
   "cultures": [
     {
@@ -29,6 +29,13 @@
         "tier": "Common",
         "text": "Why this folk lives as it does."
       },
+      "gearRestrictions": {
+        "allowedWeapons": [],
+        "forbiddenGear": [
+          "Great Lantern-pole"
+        ]
+      },
+      "extraUsefulItems": 0,
       "attributeSets": [
         {
           "roll": 1,
@@ -176,6 +183,196 @@
         "text": "How despair would twist this hero."
       },
       "sourceReference": "Invented for the format documentation"
+    }
+  ],
+  "creationRules": {
+    "sourceReference": "Invented for the format documentation",
+    "proficiencies": [
+      "Axes",
+      "Bows",
+      "Spears",
+      "Swords"
+    ],
+    "standardsOfLiving": [
+      {
+        "tier": "Poor",
+        "usefulItems": 0,
+        "mount": "No mount",
+        "mountVigour": 0
+      },
+      {
+        "tier": "Common",
+        "usefulItems": 2,
+        "mount": "An old mule",
+        "mountVigour": 1
+      },
+      {
+        "tier": "Prosperous",
+        "usefulItems": 3,
+        "mount": "A good pony",
+        "mountVigour": 2
+      }
+    ],
+    "previousExperience": {
+      "points": 6,
+      "skillCosts": [
+        1,
+        2,
+        3
+      ],
+      "proficiencyCosts": [
+        2,
+        3
+      ],
+      "text": "Invented: a few points to show what came before."
+    },
+    "startingGear": {
+      "text": "Invented: pick one weapon per weapon skill you have.",
+      "weaponsPerProficiency": 1,
+      "usefulItemsText": "Invented: an item that helps with one skill.",
+      "usefulItemExamples": [
+        "A spare wick (Craft)",
+        "A folding map (Travel)"
+      ]
+    },
+    "distinctiveFeatures": [
+      {
+        "name": "Patient",
+        "text": "An invented description of patient."
+      },
+      {
+        "name": "Steady",
+        "text": "An invented description of steady."
+      },
+      {
+        "name": "Watchful",
+        "text": "An invented description of watchful."
+      },
+      {
+        "name": "Kindly",
+        "text": "An invented description of kindly."
+      },
+      {
+        "name": "Stubborn",
+        "text": "An invented description of stubborn."
+      },
+      {
+        "name": "Thrifty",
+        "text": "An invented description of thrifty."
+      }
+    ]
+  },
+  "heroVariants": [
+    {
+      "id": "variant-lamp-warden",
+      "name": "Lamp-warden",
+      "sourceReference": "Invented for the format documentation",
+      "summary": "An invented, more powerful kind of hero.",
+      "description": "Shows every field of a hero variant.",
+      "cultures": [
+        "Lantern-folk of the Example Vale"
+      ],
+      "extraFavouredSkills": 1,
+      "callingCount": 2,
+      "previousExperiencePoints": 12,
+      "valour": 2,
+      "wisdom": 2,
+      "startingVirtues": 2,
+      "startingRewards": 2,
+      "rules": [
+        {
+          "name": "Never Dark",
+          "text": "An invented special rule, copied onto the hero's sheet."
+        }
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "id": "w-hatchet",
+      "name": "Hatchet",
+      "damage": 4,
+      "injury": "16",
+      "load": 2,
+      "proficiency": "Axes",
+      "notes": "",
+      "sourceReference": "Invented"
+    },
+    {
+      "id": "w-lantern-pole",
+      "name": "Great Lantern-pole",
+      "damage": 5,
+      "injury": "14",
+      "load": 4,
+      "proficiency": "Spears",
+      "notes": "Forbidden to the example culture",
+      "sourceReference": "Invented"
+    },
+    {
+      "id": "w-pole",
+      "name": "Pole",
+      "damage": 3,
+      "injury": "14",
+      "load": 2,
+      "proficiency": "Spears",
+      "notes": "",
+      "sourceReference": "Invented"
+    },
+    {
+      "id": "w-sling",
+      "name": "Sling",
+      "damage": 2,
+      "injury": "12",
+      "load": 1,
+      "proficiency": "Bows",
+      "notes": "Ranged",
+      "sourceReference": "Invented"
+    }
+  ],
+  "armour": [
+    {
+      "id": "a-quilt",
+      "name": "Quilted Coat",
+      "slot": "armour",
+      "protection": 1,
+      "parry": 0,
+      "load": 3,
+      "type": "Cloth",
+      "minStandardOfLiving": "",
+      "sourceReference": "Invented"
+    },
+    {
+      "id": "a-plate",
+      "name": "Brass Plate",
+      "slot": "armour",
+      "protection": 3,
+      "parry": 0,
+      "load": 10,
+      "type": "Metal",
+      "minStandardOfLiving": "Prosperous",
+      "sourceReference": "Invented"
+    },
+    {
+      "id": "a-hat",
+      "name": "Iron Hat",
+      "slot": "helm",
+      "protection": 1,
+      "parry": 0,
+      "load": 3,
+      "type": "Headgear",
+      "minStandardOfLiving": "",
+      "sourceReference": "Invented"
+    },
+    {
+      "id": "a-lid",
+      "name": "Pot-lid",
+      "slot": "shield",
+      "protection": 0,
+      "parry": 1,
+      "load": 2,
+      "type": "Shield",
+      "minStandardOfLiving": "",
+      "sourceReference": "Invented"
     }
   ]
 }

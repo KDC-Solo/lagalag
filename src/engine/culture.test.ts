@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createHeroFromChoices, finalAttributes } from './hero.ts';
 import { CultureError, deriveEndurance, deriveHope, deriveParry, validateCalling, validateCulture } from './culture.ts';
 import type { Calling, Culture } from './culture.ts';
+import { validateCreationRules, validateHeroVariant } from './creation.ts';
+import { validateArmour, validateWeapon } from './gear.ts';
 import examplePackRaw from '../../examples/culture-pack.example.json?raw';
 
 // Invented data throughout — real cultures come from the player's own
@@ -18,6 +20,8 @@ const culture: Culture = {
   bonusAttributePoints: 0,
   traits: [{ name: 'Short', text: 'No great bows.' }],
   standardOfLiving: { tier: 'Common', text: '' },
+  gearRestrictions: { allowedWeapons: [], forbiddenGear: ['Great Bow'] },
+  extraUsefulItems: 0,
   attributeSets: [
     { roll: 1, strength: 5, heart: 7, wits: 2 },
     { roll: 2, strength: 4, heart: 6, wits: 4 },
@@ -60,12 +64,12 @@ describe('createHeroFromChoices (F1.1)', () => {
     const hero = createHeroFromChoices({
       name: 'Beran',
       culture,
-      calling,
+      callings: [calling],
       attributeSet: culture.attributeSets[0],
       favouredSkills: ['Awe', 'Healing', 'Insight'],
       distinctiveFeatures: ['Bold', 'Proud'],
       combatProficiencies: { Axes: 2, Bows: 1 },
-      additionalFeatureChoice: 'Wolves',
+      additionalFeatureChoices: { k1: 'Wolves' },
       age: 25,
     });
     expect(hero.attributes).toEqual({ strength: 5, heart: 7, wits: 2 });
@@ -80,7 +84,8 @@ describe('createHeroFromChoices (F1.1)', () => {
     expect(hero.distinctiveFeatures).toEqual(['Bold', 'Proud', 'Beast-lore (Wolves)']);
     expect(hero.age).toBe(25);
     expect(hero.culturalBlessing).toEqual({ name: 'Steady', text: 'A rule.' });
-    expect(hero.shadowPath).toEqual({ name: 'The Gloom', text: 'Despair.' });
+    expect(hero.shadowPaths).toEqual([{ name: 'The Gloom', text: 'Despair.' }]);
+    expect(hero.valour).toBe(1);
     expect(hero.standardOfLiving).toBe('Common');
   });
 
@@ -88,7 +93,7 @@ describe('createHeroFromChoices (F1.1)', () => {
     const hero = createHeroFromChoices({
       name: 'X',
       culture,
-      calling: null,
+      callings: [],
       attributeSet: culture.attributeSets[0],
       favouredSkills: [],
       distinctiveFeatures: [],
@@ -103,7 +108,7 @@ describe('createHeroFromChoices (F1.1)', () => {
     const hero = createHeroFromChoices({
       name: 'X',
       culture: kingly,
-      calling: null,
+      callings: [],
       attributeSet: kingly.attributeSets[0],
       bonusAttribute: 'strength',
       favouredSkills: [],
@@ -121,7 +126,7 @@ describe('createHeroFromChoices (F1.1)', () => {
     const hero = createHeroFromChoices({
       name: 'X',
       culture,
-      calling: null,
+      callings: [],
       attributeSet: culture.attributeSets[1],
       favouredSkills: [],
       distinctiveFeatures: [],
@@ -135,7 +140,7 @@ describe('createHeroFromChoices (F1.1)', () => {
     const hero = createHeroFromChoices({
       name: 'X',
       culture,
-      calling: plain,
+      callings: [plain],
       attributeSet: culture.attributeSets[0],
       favouredSkills: ['Awe', 'Awe'],
       distinctiveFeatures: ['Bold', 'Beast-lore'],
@@ -195,5 +200,60 @@ describe('validation is the import boundary', () => {
     const pack = JSON.parse(examplePackRaw);
     for (const c of pack.cultures) expect(() => validateCulture(c)).not.toThrow();
     for (const k of pack.callings) expect(() => validateCalling(k)).not.toThrow();
+    expect(() => validateCreationRules(pack.creationRules)).not.toThrow();
+    for (const v of pack.heroVariants) expect(() => validateHeroVariant(v)).not.toThrow();
+    for (const w of pack.weapons) expect(() => validateWeapon(w)).not.toThrow();
+    for (const a of pack.armour) expect(validateArmour(a).slot).toBe(a.slot);
+  });
+});
+
+describe('createHeroFromChoices with Previous Experience, gear and a variant', () => {
+  it('takes the final ranks, both callings, gear and the variant', () => {
+    const second: Calling = {
+      ...calling,
+      id: 'k2',
+      name: 'Seeker',
+      additionalFeature: { name: 'Map-lore', text: '', choices: [] },
+      shadowPath: { name: 'The Wander', text: '' },
+    };
+    const hero = createHeroFromChoices({
+      name: 'Old One',
+      culture,
+      callings: [calling, second],
+      attributeSet: culture.attributeSets[0],
+      favouredSkills: ['Awe'],
+      distinctiveFeatures: ['Bold'],
+      combatProficiencies: { Axes: 2 },
+      skillRanks: { Awe: 3, Lore: 1 },
+      proficiencyRanks: { Axes: 3, Bows: 1 },
+      additionalFeatureChoices: { k1: 'Bears' },
+      variant: {
+        id: 'v',
+        name: 'Old One',
+        sourceReference: '',
+        summary: '',
+        description: '',
+        cultures: ['Testfolk'],
+        extraFavouredSkills: 1,
+        callingCount: 2,
+        previousExperiencePoints: 20,
+        valour: 3,
+        wisdom: 3,
+        startingVirtues: 3,
+        startingRewards: 3,
+        rules: [{ name: 'Tireless', text: 'Halve Fatigue.' }],
+      },
+      gear: ['A lamp (Scan)'],
+    });
+    expect(hero.calling).toBe('Guardian & Seeker');
+    expect(hero.skills.Awe).toBe(3);
+    expect(hero.skills.Lore).toBe(1);
+    expect(hero.combatProficiencies).toEqual({ Axes: 3, Bows: 1 });
+    expect(hero.distinctiveFeatures).toEqual(['Bold', 'Beast-lore (Bears)', 'Map-lore']);
+    expect(hero.shadowPaths?.map((p) => p.name)).toEqual(['The Gloom', 'The Wander']);
+    expect(hero.valour).toBe(3);
+    expect(hero.wisdom).toBe(3);
+    expect(hero.variant).toEqual({ name: 'Old One', rules: [{ name: 'Tireless', text: 'Halve Fatigue.' }] });
+    expect(hero.gear).toEqual(['A lamp (Scan)']);
   });
 });

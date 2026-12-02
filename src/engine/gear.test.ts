@@ -3,6 +3,7 @@ import {
   GearError,
   injuryOptions,
   totalLoad,
+  shieldParry,
   totalProtection,
   validateAdversaryTemplate,
   validateArmour,
@@ -17,16 +18,24 @@ const sword: Weapon = {
   proficiency: 'Swords', notes: '', sourceReference: 'p.52',
 };
 const longSword: Weapon = { ...sword, id: 'w2', name: 'Long Sword', damage: 5, injury: '16 (1h)/18 (2h)', load: 3 };
-const mail: Armour = { id: 'a1', name: 'Mail-shirt', protection: 3, additive: false, load: 9, type: 'Mail', sourceReference: 'p.52' };
-const helm: Armour = { id: 'a2', name: 'Helm', protection: 1, additive: true, load: 4, type: 'Headgear', sourceReference: 'p.52' };
+const mail: Armour = { id: 'a1', name: 'Mail-shirt', slot: 'armour', protection: 3, parry: 0, load: 9, type: 'Mail', minStandardOfLiving: 'Common', sourceReference: 'p.52' };
+const helm: Armour = { ...mail, id: 'a2', name: 'Helm', slot: 'helm', protection: 1, load: 4, type: 'Headgear', minStandardOfLiving: '' };
+const buckler: Armour = { ...mail, id: 'a4', name: 'Buckler', slot: 'shield', protection: 0, parry: 1, load: 2, type: 'Shield', minStandardOfLiving: '' };
+const shield: Armour = { ...buckler, id: 'a5', name: 'Shield', parry: 2, load: 4 };
 
 describe('protection totals', () => {
-  it('takes the best suit and adds anything additive, like a helm', () => {
+  it('takes the best suit and adds a helm; shields add no protection', () => {
+    expect(totalProtection([mail, helm, shield])).toBe(4);
     expect(totalProtection([mail])).toBe(3);
     expect(totalProtection([mail, helm])).toBe(4);
     // Two suits don't stack — you wear the better one.
     expect(totalProtection([mail, { ...mail, id: 'a3', protection: 2 }])).toBe(3);
     expect(totalProtection([])).toBe(0);
+  });
+
+  it('takes the parry bonus of the best shield only', () => {
+    expect(shieldParry([mail, buckler, shield])).toBe(2);
+    expect(shieldParry([mail])).toBe(0);
   });
 
   it('sums load across weapons and armour', () => {

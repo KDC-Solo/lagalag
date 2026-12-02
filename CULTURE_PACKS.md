@@ -27,15 +27,25 @@ pack touches nothing else: no heroes, tables or chronicle.
 ```jsonc
 {
   "format": "wayfarer-export",   // required discriminator (a historical name; leave it)
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "packName": "My cultures",     // optional, for your own reference
   "cultures": [ /* Culture objects */ ],
-  "callings": [ /* Calling objects */ ]
+  "callings": [ /* Calling objects */ ],
+  "creationRules": { /* one object: rules not tied to a culture */ },
+  "heroVariants": [ /* special kinds of hero, e.g. a supplement's Elf-lord */ ],
+  "weapons": [ /* weapon library, used for starting gear and combat */ ],
+  "armour": [ /* armour, helms and shields */ ]
 }
 ```
 
-A pack may also carry `oracleTables`, `weapons`, `armour` and so on (see `SCHEMAS.md`). Any of
-the collections may be empty, but at least one item must be present somewhere.
+A pack may also carry `oracleTables` and so on (see `SCHEMAS.md`). Any of the collections may
+be absent, but at least one item must be present somewhere. Each part switches on what it
+drives: without `creationRules` the Previous Experience step is skipped; without
+`creationRules`, `weapons` and `armour` the gear step is skipped.
+
+Loading a pack again updates cultures, callings, hero variants, weapons and armour **by
+name**, and replaces `creationRules` outright. A pack is validated in full before anything
+is saved, so a pack with one bad entry changes nothing.
 
 ### Text conventions
 
@@ -65,7 +75,9 @@ be left out and takes the default shown.
 | `blessing` | ✓ | `{name, text}` | The Cultural Blessing. `text` holds the flavour and the rule. |
 | `bonusAttributePoints` | | number | Points the player adds to **one Attribute of their choice**, when the blessing grants it. Lagalag asks which and applies it **before** working out Endurance, Hope and Parry. Default `0`. |
 | `traits` | | `[{name, text}]` | Other culture-wide rules printed with the blessing: restrictions (weapons a folk can't use), burdens (limits on recovering Hope or Shadow). Default `[]`. |
-| `standardOfLiving` | ✓ | `{tier, text}` | `tier` is one of Poor, Frugal, Common, Prosperous, Rich, Very Rich. `text` is the explanation. |
+| `standardOfLiving` | ✓ | `{tier, text}` | `tier` is one of Poor, Frugal, Common, Prosperous, Rich, Very Rich (matching a row of `creationRules.standardsOfLiving`). `text` is the explanation. |
+| `gearRestrictions` | | `{allowedWeapons, forbiddenGear}` | Gear this folk can't use, so the gear step can hide it. When `allowedWeapons` is non-empty only those weapons are offered; `forbiddenGear` names weapons, armour or shields never offered. Names match the weapon/armour libraries, ignoring case. Put the rule's wording in `traits` too. Default: no restrictions. |
+| `extraUsefulItems` | | number | Useful items on top of the Standard of Living's count, when a blessing grants some. Default `0`. |
 | `attributeSets` | ✓ | `[{roll, strength, heart, wits}]` | The book's attribute table, one entry per row. `roll` is the Success-die result that picks that row (defaults to its position, 1-based). |
 | `derived` | ✓ | `{endurance, hope, parry}` | The **number added** to the Attribute: for "Endurance = STRENGTH + 20" write `20`. Endurance uses Strength, Hope uses Heart, Parry uses Wits. |
 | `skills` | ✓ | `{name: rank}` | Starting rank of every skill, 0–6. |
@@ -105,6 +117,44 @@ An empty `choices` list means "any": the player types a weapon family in.
 | `additionalFeature` | ✓ | `{name, text, choices?}` | The extra Distinctive Feature. When it needs a further pick (a lore that covers one kind of enemy), list the options in `choices`; the hero records it as `"Name (Choice)"`. |
 | `shadowPath` | ✓ | `{name, text}` | The calling's Shadow Path. |
 
+## Creation rules
+
+One object, `creationRules`, for the rules every culture shares. The last pack loaded wins.
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `sourceReference` | | string | Book and pages. |
+| `proficiencies` | | string[] | The weapon families. Previous Experience can buy ranks in any of them, even ones the culture gave none of. |
+| `standardsOfLiving` | ✓ | `[{tier, usefulItems, mount, mountVigour}]` | One row per tier, **poorest first**; the order is what makes "needs Common or better" work. `usefulItems` is how many a starting hero gets; `mount` is the book's wording; `mountVigour` is 0 when there's no mount. |
+| `previousExperience` | ✓ | `{points, skillCosts, proficiencyCosts, text}` | `points` to spend. `skillCosts[0]` is the cost of reaching rank 1, `skillCosts[1]` of rank 2, and so on; each rank is paid separately, and the list's length is the highest rank Previous Experience can buy. Same for `proficiencyCosts`. |
+| `startingGear` | | `{text, weaponsPerProficiency, usefulItemsText, usefulItemExamples}` | `text` explains what a starting hero may pick. `usefulItemExamples` are offered as tap-to-fill ideas; write `"An item (Skill)"` and the skill is filled in too. |
+| `distinctiveFeatures` | | `[{name, text}]` | A description for every feature the cultures list by name. Shown on each feature's card. |
+
+## Hero variants
+
+`heroVariants[]` are special kinds of hero a supplement allows, such as an Elf-lord. When a
+variant names the chosen culture, creation offers it as an option next to "a usual hero."
+
+| Field | Req. | Type | Meaning |
+|---|---|---|---|
+| `id`, `name` | ✓ | string | |
+| `cultures` | ✓ | string[] | Names of the cultures that may take it. |
+| `summary`, `description`, `sourceReference` | | string | Shown when choosing. |
+| `extraFavouredSkills` | | number | Extra Favoured skills of the player's free choice. Default `0`. |
+| `callingCount` | | number | How many Callings the hero takes (each gives its full benefits). Default `1`. |
+| `previousExperiencePoints` | ✓ | number | Replaces `creationRules.previousExperience.points`. |
+| `valour`, `wisdom` | | number | Starting ratings. Default `1`. |
+| `startingVirtues`, `startingRewards` | | number | How many to choose. Shown as a reminder. Default `1`. |
+| `rules` | | `[{name, text}]` | Everything else the variant changes. Copied onto the hero's sheet. |
+
+## Weapons and armour
+
+The gear libraries (see `SCHEMAS.md` for every field) drive the gear step. One weapon is
+offered per weapon skill the hero has, matched on `proficiency`. Armour has a `slot`:
+`"armour"` (one suit, gives Protection), `"helm"` (adds Protection) or `"shield"` (adds
+`parry`). Set `minStandardOfLiving` to the lowest tier that may start with a piece; poorer
+heroes see it greyed out with the reason.
+
 ## What Lagalag does with it
 
 | From the pack | In creation | On the new hero |
@@ -117,8 +167,12 @@ An empty `choices` list means "any": the player types a weapon family in.
 | `distinctiveFeatures`, calling `additionalFeature` | Pick N, plus the calling's | Distinctive features |
 | `blessing`, `shadowPath`, `standardOfLiving` | Explained in full | Copied onto the sheet whole |
 | `names`, `adventuringAge` | Tap-to-use names, age hint | Name, age |
+| `creationRules.previousExperience` (or a variant's points) | Spend points, see the price of each rank | Final skill and proficiency ranks |
+| `weapons`, `armour`, `standardsOfLiving`, `gearRestrictions` | Pick weapons, armour, helm, shield, useful items; Load and Parry shown | Weapons, armour, gear lines (items, mount) |
+| `heroVariants` | Optional choice on the culture step | Valour, Wisdom, extra Favoured skill, extra Callings, rules on the sheet |
 
-Valour and Wisdom start at 1 for every new hero. Lagalag sets this itself; it isn't in the pack.
+Valour and Wisdom start at 1 for every new hero unless a variant says otherwise. Lagalag sets
+this itself; it isn't in the culture.
 
 ## Validation
 

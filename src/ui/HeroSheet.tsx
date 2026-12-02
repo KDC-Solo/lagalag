@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Hero } from '../engine/types.ts';
-import { totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
+import { shieldParry, totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
 import { deriveHeroStates } from '../engine/hero.ts';
 import type { ResourceField } from '../engine/resources.ts';
 
@@ -152,32 +152,15 @@ export function HeroSheet({
 
       {/* What creation copied from the book, so the sheet can say what the
           blessing and Shadow Path *do* without the culture library. */}
-      {(hero.culturalBlessing || hero.shadowPath) && (
+      {(hero.culturalBlessing || hero.shadowPaths?.length || hero.variant) && (
         <div className="sheet-lore">
-          {hero.culturalBlessing && (
-            <details>
-              <summary>
-                <span className="label-caps">Blessing</span> {hero.culturalBlessing.name}
-              </summary>
-              {hero.culturalBlessing.text
-                .split(/\n\s*\n/)
-                .map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-            </details>
-          )}
-          {hero.shadowPath && (
-            <details>
-              <summary>
-                <span className="label-caps">Shadow Path</span> {hero.shadowPath.name}
-              </summary>
-              {hero.shadowPath.text
-                .split(/\n\s*\n/)
-                .map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-            </details>
-          )}
+          {hero.culturalBlessing && <LoreNote kicker="Blessing" rule={hero.culturalBlessing} />}
+          {(hero.shadowPaths ?? []).map((p) => (
+            <LoreNote key={p.name} kicker="Shadow Path" rule={p} />
+          ))}
+          {hero.variant?.rules.map((r) => (
+            <LoreNote key={r.name} kicker={hero.variant!.name} rule={r} />
+          ))}
         </div>
       )}
 
@@ -230,7 +213,8 @@ export function HeroSheet({
       <div className="sheet-derived">
         {hero.parry !== undefined && (
           <span>
-            Parry <b>{hero.parry}</b>
+            Parry <b>{hero.parry + shieldParry(armour)}</b>
+            {shieldParry(armour) > 0 && <> (with shield +{shieldParry(armour)})</>}
           </span>
         )}
         <RankLine label="Valour" rank={hero.valour} onSet={(r) => setField('valour', r)} />
@@ -686,5 +670,22 @@ function ListField({
         />
       )}
     </div>
+  );
+}
+
+/** A rule copied onto the hero at creation, folded to its name. */
+function LoreNote({ kicker, rule }: { kicker: string; rule: { name: string; text: string } }) {
+  return (
+    <details>
+      <summary>
+        <span className="label-caps">{kicker}</span> {rule.name}
+      </summary>
+      {rule.text
+        .split(/\n\s*\n/)
+        .filter((p) => p.trim())
+        .map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+    </details>
   );
 }

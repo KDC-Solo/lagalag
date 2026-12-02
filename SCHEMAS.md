@@ -1,6 +1,6 @@
 # Wayfarer content schemas
 
-**Contract version: 12** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
+**Contract version: 13** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
 
 This document is the stable public contract PRD requirement **C4** promises: everything a
 third party needs to author content packs — oracle tables, step templates, or full state
@@ -113,8 +113,12 @@ in brief:
 }
 ```
 
-Both are rejected on import, with the offending field named, if a required field is missing
-or any field is malformed.
+Packs may also carry `creationRules` (Previous Experience, Standard of Living rows, starting
+gear, Distinctive Feature descriptions) and `heroVariants` (special kinds of hero such as an
+Elf-lord); see CULTURE_PACKS.md.
+
+All of these are rejected on import, with the offending field named, if a required field is
+missing or any field is malformed.
 
 ## Weapons, armour and bestiary
 
@@ -126,9 +130,9 @@ them (asking for damage and Injury by hand) and fills those in once they exist.
 { "id": "w1", "name": "Sword", "damage": 4, "injury": "16", "load": 2,
   "proficiency": "Swords", "notes": "", "sourceReference": "core rules, p.52" }
 
-// armour[] — `additive` marks a piece that adds to a suit (a helm) rather than replacing it
-{ "id": "a1", "name": "Mail-shirt", "protection": 3, "additive": false, "load": 9,
-  "type": "Mail armour", "sourceReference": "core rules, p.52" }
+// armour[] — slot: "armour" (one suit), "helm" (adds Protection), "shield" (adds parry)
+{ "id": "a1", "name": "Mail-shirt", "slot": "armour", "protection": 3, "parry": 0, "load": 9,
+  "type": "Mail armour", "minStandardOfLiving": "Common", "sourceReference": "core rules, p.100" }
 
 // bestiary[] (also accepted as "adversaries")
 { "id": "b1", "name": "Orc Soldier", "attributeLevel": 4, "endurance": 12, "might": 1,
@@ -138,8 +142,8 @@ them (asking for damage and Injury by hand) and fills those in once they exist.
 ```
 
 `injury` is free text because the book gives some weapons a grip-dependent rating
-("16 (1h)/18 (2h)"). Total Protection is the best non-additive piece plus every additive
-one. A bestiary entry is a *template*: spawning a foe copies it into the fight, so the
+("16 (1h)/18 (2h)"). Total Protection is the best `armour` piece plus every `helm`; a
+`shield` adds its `parry` to the hero's Parry instead. A bestiary entry is a *template*: spawning a foe copies it into the fight, so the
 library is never mutated by combat.
 
 ## Step template
@@ -175,7 +179,7 @@ The Export button writes one JSON document:
 ```jsonc
 {
   "format": "wayfarer-export",     // required discriminator
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "exportedAt": "ISO-8601",
   "chronicle": { /* campaign container incl. company */ },
   "log": [ /* append-only LogEntry records */ ],
@@ -190,7 +194,9 @@ The Export button writes one JSON document:
   "callings": [],                   // absent in pre-10 exports; readers default to []
   "weapons": [],                    // absent in pre-11 exports; readers default to []
   "armour": [],                     // absent in pre-11 exports; readers default to []
-  "bestiary": []                    // also accepted as "adversaries"
+  "bestiary": [],                   // also accepted as "adversaries"
+  "creationRules": null,            // or one object; see CULTURE_PACKS.md
+  "heroVariants": [],
   "dicePacks": []                   // absent in pre-8 exports; readers default to []
 }
 ```

@@ -7,6 +7,7 @@ import type { Combat } from './combat.ts';
 import type { LoreTable } from './loreTable.ts';
 import { validateDicePack, type DicePack } from './dicePack.ts';
 import { validateCalling, validateCulture, type Calling, type Culture } from './culture.ts';
+import { validateCreationRules, validateHeroVariant, type CreationRules, type HeroVariant } from './creation.ts';
 import {
   validateAdversaryTemplate,
   validateArmour,
@@ -23,6 +24,8 @@ import {
   getAllArmour,
   getAllBestiary,
   getAllCultures,
+  getAllHeroVariants,
+  getCreationRules,
   getAllWeapons,
   getAllDicePacks,
   getAllFellowshipPhases,
@@ -39,6 +42,8 @@ import {
   putArmour,
   putBestiaryEntry,
   putCulture,
+  putCreationRules,
+  putHeroVariant,
   putWeapon,
   putDicePack,
   putFellowshipPhase,
@@ -82,6 +87,10 @@ export interface StateEnvelope {
   weapons: Weapon[];
   armour: Armour[];
   bestiary: AdversaryTemplate[];
+  /** Creation rules not tied to one culture (Previous Experience, gear by
+   * Standard of Living, feature descriptions) and special hero kinds. */
+  creationRules: CreationRules | null;
+  heroVariants: HeroVariant[];
 }
 
 export class ImportError extends Error {}
@@ -104,6 +113,8 @@ export async function exportState(): Promise<StateEnvelope> {
     weapons,
     armour,
     bestiary,
+    creationRules,
+    heroVariants,
   ] =
     await Promise.all([
       getAllLogEntries(),
@@ -120,6 +131,8 @@ export async function exportState(): Promise<StateEnvelope> {
       getAllWeapons(),
       getAllArmour(),
       getAllBestiary(),
+      getCreationRules(),
+      getAllHeroVariants(),
     ]);
   return {
     format: 'wayfarer-export',
@@ -140,6 +153,8 @@ export async function exportState(): Promise<StateEnvelope> {
     weapons,
     armour,
     bestiary,
+    creationRules,
+    heroVariants,
   };
 }
 
@@ -195,6 +210,8 @@ export interface ContentPackResult {
   weaponsAdded: number;
   armourAdded: number;
   bestiaryAdded: number;
+  creationRulesLoaded: boolean;
+  heroVariantsAdded: number;
 }
 
 export async function importContentPack(json: string): Promise<ContentPackResult> {
@@ -218,7 +235,11 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   // a pack by hand, and a silent mismatch here imports nothing.
   const incomingBestiary =
     pack.bestiary ?? ((pack as { adversaries?: AdversaryTemplate[] }).adversaries ?? []);
+  const incomingRules = (pack as { creationRules?: unknown }).creationRules ?? null;
+  const incomingVariants = (pack as { heroVariants?: unknown[] }).heroVariants ?? [];
   const totalIncoming =
+    (incomingRules ? 1 : 0) +
+    incomingVariants.length +
     incomingTables.length +
     incomingLore.length +
     incomingCultures.length +
@@ -227,7 +248,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     incomingArmour.length +
     incomingBestiary.length;
   if (totalIncoming === 0) {
-    throw new ImportError('No tables, cultures, callings, gear or adversaries found in this file.');
+    throw new ImportError('No tables, cultures, callings, creation rules, gear or adversaries found in this file.');
   }
 
   const existing = await getAllOracleTables();
@@ -241,7 +262,18 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     weaponsAdded: 0,
     armourAdded: 0,
     bestiaryAdded: 0,
+    creationRulesLoaded: false,
+    heroVariantsAdded: 0,
   };
+
+  // Validate everything before writing anything, so a pack with one bad
+  // entry doesn't land half-imported.
+  const cultures = incomingCultures.map(validateCulture);
+  const callings = incomingCallings.map(validateCalling);
+  const creationRules = incomingRules ? validateCreationRules(incomingRules) : null;
+  const variants = incomingVariants.map(validateHeroVariant);
+  const weapons = incomingWeapons.map(validateWeapon);
+  const armourPieces = incomingArmour.map(validateArmour);
 
   for (const table of incomingTables) {
     const match = byName.get(table.name.trim().toLowerCase());
@@ -266,8 +298,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   // Cultures and callings replace by name so re-importing a corrected
   // pack updates in place rather than duplicating.
   const existingCultures = await getAllCultures();
-  for (const raw of incomingCultures) {
-    const culture = validateCulture(raw);
+  for (const culture of cultures) {
     const match = existingCultures.find(
       (c) => c.name.trim().toLowerCase() === culture.name.trim().toLowerCase(),
     );
@@ -275,8 +306,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     result.culturesAdded++;
   }
   const existingCallings = await getAllCallings();
-  for (const raw of incomingCallings) {
-    const calling = validateCalling(raw);
+  for (const calling of callings) {
     const match = existingCallings.find(
       (c) => c.name.trim().toLowerCase() === calling.name.trim().toLowerCase(),
     );
@@ -284,13 +314,28 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     result.callingsAdded++;
   }
 
-  for (const raw of incomingWeapons) {
-    await putWeapon(validateWeapon(raw));
+  // Gear, like cultures, replaces by name so a corrected pack updates in place.
+  const existingWeapons = await getAllWeapons();
+  for (const weapon of weapons) {
+    const match = existingWeapons.find((w) => w.name.trim().toLowerCase() === weapon.name.trim().toLowerCase());
+    await putWeapon(match ? { ...weapon, id: match.id } : weapon);
     result.weaponsAdded++;
   }
-  for (const raw of incomingArmour) {
-    await putArmour(validateArmour(raw));
+  const existingArmour = await getAllArmour();
+  for (const piece of armourPieces) {
+    const match = existingArmour.find((a) => a.name.trim().toLowerCase() === piece.name.trim().toLowerCase());
+    await putArmour(match ? { ...piece, id: match.id } : piece);
     result.armourAdded++;
+  }
+  if (creationRules) {
+    await putCreationRules(creationRules);
+    result.creationRulesLoaded = true;
+  }
+  const existingVariants = await getAllHeroVariants();
+  for (const variant of variants) {
+    const match = existingVariants.find((v) => v.name.trim().toLowerCase() === variant.name.trim().toLowerCase());
+    await putHeroVariant(match ? { ...variant, id: match.id } : variant);
+    result.heroVariantsAdded++;
   }
   for (const raw of incomingBestiary) {
     await putBestiaryEntry(validateAdversaryTemplate(raw));
@@ -343,6 +388,10 @@ export async function importState(json: string): Promise<void> {
   }
   for (const entry of envelope.bestiary ?? (envelope as { adversaries?: AdversaryTemplate[] }).adversaries ?? []) {
     await putBestiaryEntry(validateAdversaryTemplate(entry));
+  }
+  if (envelope.creationRules) await putCreationRules(validateCreationRules(envelope.creationRules));
+  for (const variant of envelope.heroVariants ?? []) {
+    await putHeroVariant(validateHeroVariant(variant));
   }
   for (const pack of envelope.dicePacks ?? []) {
     // Validated on the way in: packs are the one part of the envelope a

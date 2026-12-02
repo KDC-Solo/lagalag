@@ -4,50 +4,153 @@
   "title": "Lagalag culture pack",
   "description": "Heroic Cultures and Callings for guided character creation. See CULTURE_PACKS.md. Packs are made from the player's own books and must not be redistributed with rulebook text.",
   "type": "object",
-  "required": ["format", "schemaVersion"],
+  "required": [
+    "format",
+    "schemaVersion"
+  ],
   "properties": {
-    "format": { "const": "wayfarer-export" },
-    "schemaVersion": { "type": "integer", "minimum": 12 },
-    "packName": { "type": "string" },
-    "cultures": { "type": "array", "items": { "$ref": "#/$defs/culture" } },
-    "callings": { "type": "array", "items": { "$ref": "#/$defs/calling" } }
+    "format": {
+      "const": "wayfarer-export"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 13
+    },
+    "packName": {
+      "type": "string"
+    },
+    "cultures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/culture"
+      }
+    },
+    "callings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/calling"
+      }
+    },
+    "creationRules": {
+      "$ref": "#/$defs/creationRules"
+    },
+    "heroVariants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/heroVariant"
+      }
+    },
+    "weapons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/weapon"
+      }
+    },
+    "armour": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/armour"
+      }
+    }
   },
   "$defs": {
     "ruleText": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "text": { "type": "string", "description": "Paragraphs separated by a blank line." }
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "description": "Paragraphs separated by a blank line."
+        }
       }
     },
     "culture": {
       "type": "object",
-      "required": ["id", "name", "blessing", "standardOfLiving", "attributeSets", "derived", "skills", "distinctiveFeatures"],
+      "required": [
+        "id",
+        "name",
+        "blessing",
+        "standardOfLiving",
+        "attributeSets",
+        "derived",
+        "skills",
+        "distinctiveFeatures"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "name": { "type": "string", "minLength": 1 },
-        "sourceReference": { "type": "string" },
-        "summary": { "type": "string" },
-        "description": { "type": "string" },
-        "characteristics": { "type": "string" },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceReference": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "characteristics": {
+          "type": "string"
+        },
         "adventuringAge": {
           "type": "object",
           "properties": {
-            "min": { "type": "number" },
-            "max": { "type": "number" },
-            "note": { "type": "string" }
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "note": {
+              "type": "string"
+            }
           }
         },
-        "blessing": { "$ref": "#/$defs/ruleText" },
-        "bonusAttributePoints": { "type": "number", "default": 0 },
-        "traits": { "type": "array", "items": { "$ref": "#/$defs/ruleText" } },
+        "blessing": {
+          "$ref": "#/$defs/ruleText"
+        },
+        "bonusAttributePoints": {
+          "type": "number",
+          "default": 0
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleText"
+          }
+        },
         "standardOfLiving": {
           "type": "object",
-          "required": ["tier"],
+          "required": [
+            "tier"
+          ],
           "properties": {
-            "tier": { "type": "string", "minLength": 1, "examples": ["Poor", "Frugal", "Common", "Prosperous", "Rich", "Very Rich"] },
-            "text": { "type": "string" }
+            "tier": {
+              "type": "string",
+              "minLength": 1,
+              "examples": [
+                "Poor",
+                "Frugal",
+                "Common",
+                "Prosperous",
+                "Rich",
+                "Very Rich"
+              ]
+            },
+            "text": {
+              "type": "string"
+            }
           }
         },
         "attributeSets": {
@@ -55,72 +158,441 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["strength", "heart", "wits"],
+            "required": [
+              "strength",
+              "heart",
+              "wits"
+            ],
             "properties": {
-              "roll": { "type": "number" },
-              "strength": { "type": "number" },
-              "heart": { "type": "number" },
-              "wits": { "type": "number" }
+              "roll": {
+                "type": "number"
+              },
+              "strength": {
+                "type": "number"
+              },
+              "heart": {
+                "type": "number"
+              },
+              "wits": {
+                "type": "number"
+              }
             }
           }
         },
         "derived": {
           "type": "object",
-          "required": ["endurance", "hope", "parry"],
+          "required": [
+            "endurance",
+            "hope",
+            "parry"
+          ],
           "description": "The number added to STRENGTH, HEART and WITS respectively.",
           "properties": {
-            "endurance": { "type": "number" },
-            "hope": { "type": "number" },
-            "parry": { "type": "number" }
+            "endurance": {
+              "type": "number"
+            },
+            "hope": {
+              "type": "number"
+            },
+            "parry": {
+              "type": "number"
+            }
           }
         },
-        "skills": { "type": "object", "additionalProperties": { "type": "number" } },
-        "favouredSkillChoices": { "type": "array", "items": { "type": "string" } },
+        "skills": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "favouredSkillChoices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "combatProficiencies": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["rank"],
+            "required": [
+              "rank"
+            ],
             "properties": {
-              "rank": { "type": "number" },
-              "choices": { "type": "array", "items": { "type": "string" }, "description": "Empty means any." }
+              "rank": {
+                "type": "number"
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Empty means any."
+              }
             }
           }
         },
-        "distinctiveFeatures": { "type": "array", "items": { "type": "string" } },
-        "distinctiveFeatureCount": { "type": "number", "default": 2 },
-        "languages": { "type": "string" },
+        "distinctiveFeatures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "distinctiveFeatureCount": {
+          "type": "number",
+          "default": 2
+        },
+        "languages": {
+          "type": "string"
+        },
         "names": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["label", "names"],
+            "required": [
+              "label",
+              "names"
+            ],
             "properties": {
-              "label": { "type": "string", "minLength": 1 },
-              "names": { "type": "array", "items": { "type": "string" } }
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         },
-        "culturalVirtues": { "type": "array", "items": { "$ref": "#/$defs/ruleText" } }
+        "culturalVirtues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleText"
+          }
+        },
+        "gearRestrictions": {
+          "type": "object",
+          "properties": {
+            "allowedWeapons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "forbiddenGear": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "extraUsefulItems": {
+          "type": "number",
+          "default": 0
+        }
       }
     },
     "calling": {
       "type": "object",
-      "required": ["id", "name", "favouredSkillChoices", "additionalFeature", "shadowPath"],
+      "required": [
+        "id",
+        "name",
+        "favouredSkillChoices",
+        "additionalFeature",
+        "shadowPath"
+      ],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "name": { "type": "string", "minLength": 1 },
-        "sourceReference": { "type": "string" },
-        "description": { "type": "string" },
-        "favouredSkillChoices": { "type": "array", "items": { "type": "string" } },
-        "favouredSkillCount": { "type": "number", "default": 2 },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceReference": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "favouredSkillChoices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "favouredSkillCount": {
+          "type": "number",
+          "default": 2
+        },
         "additionalFeature": {
           "allOf": [
-            { "$ref": "#/$defs/ruleText" },
-            { "properties": { "choices": { "type": "array", "items": { "type": "string" } } } }
+            {
+              "$ref": "#/$defs/ruleText"
+            },
+            {
+              "properties": {
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
           ]
         },
-        "shadowPath": { "$ref": "#/$defs/ruleText" }
+        "shadowPath": {
+          "$ref": "#/$defs/ruleText"
+        }
+      }
+    },
+    "creationRules": {
+      "type": "object",
+      "required": [
+        "standardsOfLiving",
+        "previousExperience"
+      ],
+      "properties": {
+        "sourceReference": {
+          "type": "string"
+        },
+        "proficiencies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "standardsOfLiving": {
+          "type": "array",
+          "description": "Poorest first.",
+          "items": {
+            "type": "object",
+            "required": [
+              "tier"
+            ],
+            "properties": {
+              "tier": {
+                "type": "string",
+                "minLength": 1
+              },
+              "usefulItems": {
+                "type": "number"
+              },
+              "mount": {
+                "type": "string"
+              },
+              "mountVigour": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "previousExperience": {
+          "type": "object",
+          "required": [
+            "points",
+            "skillCosts",
+            "proficiencyCosts"
+          ],
+          "properties": {
+            "points": {
+              "type": "number"
+            },
+            "skillCosts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "number"
+              },
+              "description": "skillCosts[0] buys rank 1."
+            },
+            "proficiencyCosts": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "number"
+              }
+            },
+            "text": {
+              "type": "string"
+            }
+          }
+        },
+        "startingGear": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "weaponsPerProficiency": {
+              "type": "number",
+              "default": 1
+            },
+            "usefulItemsText": {
+              "type": "string"
+            },
+            "usefulItemExamples": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "distinctiveFeatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleText"
+          }
+        }
+      }
+    },
+    "heroVariant": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "cultures",
+        "previousExperiencePoints"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceReference": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "cultures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "extraFavouredSkills": {
+          "type": "number",
+          "default": 0
+        },
+        "callingCount": {
+          "type": "number",
+          "default": 1
+        },
+        "previousExperiencePoints": {
+          "type": "number"
+        },
+        "valour": {
+          "type": "number",
+          "default": 1
+        },
+        "wisdom": {
+          "type": "number",
+          "default": 1
+        },
+        "startingVirtues": {
+          "type": "number",
+          "default": 1
+        },
+        "startingRewards": {
+          "type": "number",
+          "default": 1
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ruleText"
+          }
+        }
+      }
+    },
+    "weapon": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "damage": {
+          "type": "number"
+        },
+        "injury": {
+          "type": "string"
+        },
+        "load": {
+          "type": "number"
+        },
+        "proficiency": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        },
+        "sourceReference": {
+          "type": "string"
+        }
+      }
+    },
+    "armour": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "slot": {
+          "enum": [
+            "armour",
+            "helm",
+            "shield"
+          ],
+          "default": "armour"
+        },
+        "protection": {
+          "type": "number"
+        },
+        "parry": {
+          "type": "number"
+        },
+        "load": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string"
+        },
+        "minStandardOfLiving": {
+          "type": "string"
+        },
+        "sourceReference": {
+          "type": "string"
+        }
       }
     }
   }

@@ -43,9 +43,10 @@ test('a new player loads cultures first, then is walked through creation', async
   await anyOther.getByRole('button', { name: 'Bows', exact: true }).click();
   await make.getByRole('button', { name: 'Then what marks them →' }).click();
 
-  // 5 — Distinctive features.
-  await make.getByRole('button', { name: 'Patient', exact: true }).click();
-  await make.getByRole('button', { name: 'Steady', exact: true }).click();
+  // 5 — Distinctive features, each with its description.
+  await expect(make.getByRole('button', { name: /^Patient/ })).toContainText('An invented description of patient.');
+  await make.getByRole('button', { name: /^Patient/ }).click();
+  await make.getByRole('button', { name: /^Steady/ }).click();
   await make.getByRole('button', { name: 'Then their name →' }).click();
 
   // 6 — Name from the culture's lists, given + family.
@@ -63,6 +64,32 @@ test('a new player loads cultures first, then is walked through creation', async
   await make.getByRole('button', { name: 'Travel', exact: true }).click();
   await make.getByRole('button', { name: 'Awareness', exact: true }).click();
   await make.getByRole('button', { name: 'Owls', exact: true }).click();
+  await make.getByRole('button', { name: 'Then what they learned before →' }).click();
+
+  // 8 — Previous Experience: each rank paid separately, never below the culture's.
+  const points = make.locator('.make-points');
+  await expect(points).toContainText('6 of 6 points left');
+  await expect(make.getByRole('button', { name: 'Lower Craft' })).toBeDisabled();
+  await make.getByRole('button', { name: 'Raise Lore' }).click(); // 1 → 2 costs 2
+  await expect(points).toContainText('4 of 6 points left');
+  // The example's weapon-skill table only buys up to rank 2, which Axes already has.
+  await expect(make.getByRole('button', { name: 'Raise Axes' })).toContainText('max');
+  await expect(make.getByRole('button', { name: 'Raise Axes' })).toBeDisabled();
+  await make.getByRole('button', { name: /Leave 4 unspent/ }).click();
+
+  // 9 — Gear: one weapon per weapon skill, Standard of Living limits, items.
+  await expect(make.getByRole('button', { name: /^Great Lantern-pole/ })).toHaveCount(0); // forbidden to this culture
+  await make.getByRole('button', { name: /^Hatchet/ }).click();
+  await make.getByRole('button', { name: /^Sling/ }).click();
+  await expect(make.getByRole('button', { name: /^Brass Plate/ })).toBeDisabled(); // needs Prosperous
+  await make.getByRole('button', { name: /^Quilted Coat/ }).click();
+  await make.getByRole('button', { name: /^Pot-lid/ }).click();
+  await expect(make.getByText(/You carry Load 8, Protection 1d, Parry 17 with your shield/)).toBeVisible();
+  await make.getByText('Ideas from the book').click();
+  await make.getByRole('button', { name: 'A spare wick (Craft)' }).click();
+  await expect(make.getByLabel('Useful item 1', { exact: true })).toHaveValue('A spare wick');
+  await make.getByRole('button', { name: 'Done packing →' }).click();
+
   await expect(make.getByText('Ready. They can take to the road.')).toBeVisible();
   await make.getByRole('button', { name: 'Take to the road' }).click();
 
@@ -73,6 +100,50 @@ test('a new player loads cultures first, then is walked through creation', async
   await expect(sheet.locator('.sheet-lore')).toContainText('Steady Flame');
   await expect(sheet.locator('.sheet-lore')).toContainText('The Guttering');
   await expect(sheet.getByRole('button', { name: 'Set Craft to rank 3' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet.getByRole('button', { name: 'Set Lore to rank 2' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(sheet).toContainText('Parry 17');
+  await expect(sheet).toContainText('A spare wick (Craft)');
+  await expect(sheet).toContainText('Mount: An old mule (Vigour 1)');
+});
+
+test('a hero variant changes the steps it touches and lands on the sheet', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Load a culture pack').setInputFiles(EXAMPLE_PACK);
+  const make = page.locator('.make');
+  await make.getByRole('button', { name: /Lantern-folk of the Example Vale/ }).click();
+  await make.getByRole('button', { name: /^Lamp-warden/ }).click();
+  await expect(make.locator('.make-variant p', { hasText: 'As a Lamp-warden you get:' })).toContainText('12 Previous Experience points');
+
+  await make.getByRole('button', { name: 'Then their measure →' }).click();
+  await make.getByRole('button', { name: /^Row 2/ }).click();
+  await make.getByRole('button', { name: 'Then their skills →' }).click();
+  await make.getByRole('button', { name: 'Craft', exact: true }).first().click();
+  // The extra Favoured skill can be any skill, except the one already taken.
+  await expect(make.getByRole('button', { name: 'Craft', exact: true })).toHaveCount(1);
+  await make.getByRole('button', { name: 'Riddle', exact: true }).click();
+  await make.getByRole('button', { name: 'Then how they fight →' }).click();
+  await make.getByRole('button', { name: 'Spears', exact: true }).first().click();
+  await make.locator('div').filter({ hasText: /^Any one other, at rank 1/ }).getByRole('button', { name: 'Swords', exact: true }).click();
+  await make.getByRole('button', { name: 'Then what marks them →' }).click();
+  await make.getByRole('button', { name: /^Kindly/ }).click();
+  await make.getByRole('button', { name: /^Watchful/ }).click();
+  await make.getByRole('button', { name: 'Then their name →' }).click();
+  await make.getByLabel('Name').fill('Wick');
+  await make.getByRole('button', { name: 'Then why they left home →' }).click();
+  await make.getByRole('button', { name: /^Lamplighter/ }).click();
+  await make.getByRole('button', { name: 'Travel', exact: true }).click();
+  await make.getByRole('button', { name: 'Enhearten', exact: true }).click();
+  await make.getByRole('button', { name: 'Bats', exact: true }).click();
+  await make.getByRole('button', { name: 'Then what they learned before →' }).click();
+  await expect(make.locator('.make-points')).toContainText('12 of 12 points left');
+  await make.getByRole('button', { name: /Leave 12 unspent/ }).click();
+  await make.getByRole('button', { name: 'Done packing →' }).click();
+  await make.getByRole('button', { name: 'Take to the road' }).click();
+
+  const sheet = page.locator('.sheet');
+  await expect(sheet.locator('.sheet-lore')).toContainText('Never Dark');
+  await expect(sheet.locator('.sheet-lore')).toContainText('Lamp-warden');
+  await expect(sheet.getByRole('button', { name: 'Set Valour to rank 2' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the quick start still gets a player rolling without a pack', async ({ page }) => {
