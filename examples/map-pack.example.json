@@ -1,0 +1,15 @@
+{
+  "format": "wayfarer-export",
+  "schemaVersion": 16,
+  "packName": "Example map (invented)",
+  "maps": [
+    {
+      "id": "example-vale",
+      "name": "The Example Vale",
+      "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAAAoCAIAAADBrGu+AAAAkklEQVR4nO3WywmAMBRE0dRpEVZiWdbh3i4UdCeByEu883DgFjBnkU/ZtzV1BV9gAL3AAHqBAfQCA+gFBtALfg+Y5uUM3xEFPMOXRQFZSPcZaGeokaqHOAvpxS2kSQpdowqkzu/A96ThD9loEvAS9yVJfCUiJAlAhCQKaCelAdRIiQFXBtAZQGcAnQF0BtAZQHcAmKCGKVluBuIAAAAASUVORK5CYII=",
+      "width": 64,
+      "height": 40,
+      "sourceReference": "Invented for the docs"
+    }
+  ]
+}

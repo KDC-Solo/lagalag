@@ -191,7 +191,7 @@ The Export button writes one JSON document:
 ```jsonc
 {
   "format": "wayfarer-export",     // required discriminator
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "exportedAt": "ISO-8601",
   "chronicle": { /* campaign container incl. company */ },
   "log": [ /* append-only LogEntry records */ ],

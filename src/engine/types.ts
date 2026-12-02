@@ -1,3 +1,4 @@
+import type { MapPoint } from './worldMap.ts';
 import type { LandmarkVisit } from './landmark.ts';
 import type { VariantEffects } from './creation.ts';
 // Core data model — PRD §7.
@@ -127,6 +128,8 @@ export interface Chronicle {
   currentLocation: string;
   /** Landmarks the company has gone to: what they saw and earned there. */
   landmarkVisits: LandmarkVisit[];
+  /** Where the company is on a world map, when the player has put them there. A landmark visit in progress shows there instead. */
+  mapMarker?: MapPoint;
   phaseCount: number;
   company: Hero[];
   /** F1.3 — all rolls default to this hero. Null only when the company is empty. */
@@ -177,4 +180,4 @@ export interface LogEntry {
 // Bumped for the Eye of Mordor tracker (F8.x). Backwards compatible with
 // versions 5-8: every field added since 5 is optional, and newer
 // collections simply may be absent from older exports.
-export const SCHEMA_VERSION = 15;
+export const SCHEMA_VERSION = 16;

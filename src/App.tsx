@@ -1,3 +1,4 @@
+import type { WorldMap } from './engine/worldMap.ts';
 import { useEffect, useRef, useState } from 'react';
 import { addHero, getActiveHero, removeHero, replaceHero, setActiveHero } from './engine/company.ts';
 import { createQuickStartHero } from './engine/hero.ts';
@@ -22,6 +23,7 @@ import {
   getAllCallings,
   getAllHeroVariants,
   getAllLandmarks,
+  getAllMaps,
   getCreationRules,
   getAllArmour,
   getAllBestiary,
@@ -139,6 +141,7 @@ export default function App() {
   const [creationRules, setCreationRules] = useState<CreationRules | null>(null);
   const [heroVariants, setHeroVariants] = useState<HeroVariant[]>([]);
   const [landmarks, setLandmarks] = useState<Landmark[]>([]);
+  const [maps, setMaps] = useState<WorldMap[]>([]);
   const [bestiary, setBestiary] = useState<AdversaryTemplate[]>([]);
   const [creating, setCreating] = useState(false);
   /** Tapping a skill on the sheet loads it into the roll panel. */
@@ -207,6 +210,7 @@ export default function App() {
     setCreationRules(await getCreationRules());
     setHeroVariants(await getAllHeroVariants());
     setLandmarks(await getAllLandmarks());
+    setMaps(await getAllMaps());
     setWeapons(await getAllWeapons());
     setArmour(await getAllArmour());
     setBestiary(await getAllBestiary());
@@ -650,6 +654,7 @@ export default function App() {
         r.creationRulesLoaded && 'creation rules',
         r.heroVariantsAdded && `${r.heroVariantsAdded} special hero ${r.heroVariantsAdded === 1 ? 'kind' : 'kinds'}`,
         r.landmarksAdded && `${r.landmarksAdded} ${r.landmarksAdded === 1 ? 'landmark' : 'landmarks'}`,
+        r.mapsAdded && `${r.mapsAdded} ${r.mapsAdded === 1 ? 'map' : 'maps'}`,
       ].filter(Boolean);
       setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.` });
     } catch (err) {
@@ -903,6 +908,7 @@ export default function App() {
               <Places
                 chronicle={chronicle}
                 landmarks={landmarks}
+                maps={maps}
                 dicePack={activeDicePack}
                 onApply={handleLandmarkApply}
                 onBeginCombat={(c) => void handleBeginCombat(c)}

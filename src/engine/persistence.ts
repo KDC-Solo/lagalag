@@ -1,3 +1,4 @@
+import type { WorldMap } from './worldMap.ts';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Chronicle, LogEntry } from './types.ts';
 import type { OracleTable } from './oracleTable.ts';
@@ -25,7 +26,7 @@ import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 // discriminator. Leave all three alone however many times the product is
 // renamed; they are only ever seen by the code.
 const DB_NAME = 'wayfarer';
-const DB_VERSION = 11;
+const DB_VERSION = 12;
 const CHRONICLE_STORE = 'chronicle';
 const LOG_STORE = 'log';
 const ORACLE_TABLE_STORE = 'oracleTables';
@@ -44,6 +45,7 @@ const BESTIARY_STORE = 'bestiary';
 const CREATION_RULES_STORE = 'creationRules';
 const HERO_VARIANT_STORE = 'heroVariants';
 const LANDMARK_STORE = 'landmarks';
+const MAP_STORE = 'maps';
 const SINGLETON_KEY = 'current';
 
 interface WayfarerDB extends DBSchema {
@@ -120,6 +122,10 @@ interface WayfarerDB extends DBSchema {
     key: string;
     value: Landmark;
   };
+  [MAP_STORE]: {
+    key: string;
+    value: WorldMap;
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<WayfarerDB>> | null = null;
@@ -170,6 +176,9 @@ function getDb(): Promise<IDBPDatabase<WayfarerDB>> {
         }
         if (oldVersion < 11) {
           db.createObjectStore(LANDMARK_STORE, { keyPath: 'id' });
+        }
+        if (oldVersion < 12) {
+          db.createObjectStore(MAP_STORE, { keyPath: 'id' });
         }
       },
     });
@@ -355,6 +364,16 @@ export async function putLandmark(landmark: Landmark): Promise<void> {
   await db.put(LANDMARK_STORE, landmark);
 }
 
+export async function getAllMaps(): Promise<WorldMap[]> {
+  const db = await getDb();
+  return db.getAll(MAP_STORE);
+}
+
+export async function putMap(map: WorldMap): Promise<void> {
+  const db = await getDb();
+  await db.put(MAP_STORE, map);
+}
+
 export async function getAllWeapons(): Promise<Weapon[]> {
   const db = await getDb();
   return db.getAll(WEAPON_STORE);
@@ -428,4 +447,5 @@ export async function clearAll(): Promise<void> {
   await db.clear(CREATION_RULES_STORE);
   await db.clear(HERO_VARIANT_STORE);
   await db.clear(LANDMARK_STORE);
+  await db.clear(MAP_STORE);
 }

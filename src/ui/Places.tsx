@@ -25,10 +25,15 @@ import { createLogEntry } from '../engine/log.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
 import { RollPanel } from './RollPanel.tsx';
+import type { WorldMap } from '../engine/worldMap.ts';
+import { WorldMapView } from './WorldMapView.tsx';
+import { LandmarkSketch } from './LandmarkSketch.tsx';
 
 interface Props {
   chronicle: Chronicle;
   landmarks: Landmark[];
+  /** World maps from the player's own map (content packs). */
+  maps: WorldMap[];
   dicePack: DicePack | null;
   /** Save the chronicle (visits live on it) and append these entries. */
   onApply: (chronicle: Chronicle, entries: LogEntry[]) => Promise<void> | void;
@@ -50,7 +55,7 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat, onImportPack }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
@@ -64,6 +69,49 @@ export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat,
     return createLogEntry({ type: 'prose', prose: text, journeyId: visit.id, heroId: chronicle.activeHeroId ?? undefined });
   }
 
+  /** Going to a landmark moves the company there, on the world map and in the world band. */
+  function arriveAt(l: Landmark): Chronicle {
+    return { ...chronicle, currentLocation: l.name, mapMarker: l.mapPosition ?? chronicle.mapMarker };
+  }
+
+  const worldMap = maps.find((m) => m.id === chronicle.mapMarker?.map) ?? maps[0] ?? null;
+  const mapLoader = (
+    <label className="pack-picker subtle">
+      <span>Load a map pack…</span>
+      <input
+        type="file"
+        accept="application/json,.json"
+        aria-label="Load a map pack"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onImportPack(file);
+          e.target.value = '';
+        }}
+      />
+    </label>
+  );
+  const worldPanel = worldMap ? (
+    <section className="where-you-are" aria-label="Where you are">
+      <h3>Where you are</h3>
+      <WorldMapView
+        map={worldMap}
+        landmarks={landmarks}
+        visits={visits}
+        here={chronicle.mapMarker?.map === worldMap.id ? chronicle.mapMarker : null}
+        onMove={(p) => void onApply({ ...chronicle, mapMarker: p }, [])}
+      />
+      <p className="make-hint">
+        Drag to look around; pinch or use + and − to zoom. Pins are the places you have loaded (filled once you've been).
+        Tap <b>Move us</b>, then the map, to show where the company is between places.
+      </p>
+    </section>
+  ) : (
+    <p className="make-hint">
+      Have a map of the region from your books? Load a <b>map pack</b> made from your own copy, and Places shows where you are
+      on it. {mapLoader}
+    </p>
+  );
+
   if (landmarks.length === 0) {
     return (
       <section className="places">
@@ -76,6 +124,7 @@ export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat,
             and springs what the book has waiting. You never need to read the landmark yourself.
           </p>
         </header>
+        {worldMap && worldPanel}
         <label className="pack-picker">
           <span className="primary-like">Load a landmark pack…</span>
           <input
@@ -105,6 +154,7 @@ export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat,
             Mode does.
           </p>
         </header>
+        {worldPanel}
         <div className="places-list">
           {landmarks.map((l) => {
             const past = visits.find((v) => v.landmarkId === l.id);
@@ -125,7 +175,7 @@ export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat,
                 {past ? (
                   <button
                     className="primary"
-                    onClick={() => void saveVisit({ ...past, status: 'active' }, [prose(past, `The company returns to ${l.name}.`)])}
+                    onClick={() => void saveVisit({ ...past, status: 'active' }, [prose(past, `The company returns to ${l.name}.`)], arriveAt(l))}
                   >
                     Return to {l.name}
                   </button>
@@ -135,7 +185,7 @@ export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat,
                     onClick={() => {
                       const v = startVisit(l);
                       const here = l.locations.find((x) => x.id === v.location);
-                      void saveVisit(v, [prose(v, `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim())]);
+                      void saveVisit(v, [prose(v, `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim())], arriveAt(l));
                     }}
                   >
                     Go to {l.name}
@@ -151,6 +201,8 @@ export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat,
 
   return (
     <VisitView
+      worldMap={landmark.mapPosition ? (maps.find((m) => m.id === landmark.mapPosition!.map) ?? null) : null}
+      landmarks={landmarks}
       chronicle={chronicle}
       landmark={landmark}
       visit={active}
@@ -164,6 +216,8 @@ export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat,
 }
 
 function VisitView({
+  worldMap,
+  landmarks,
   chronicle,
   landmark,
   visit,
@@ -172,6 +226,8 @@ function VisitView({
   prose,
   onBeginCombat,
 }: {
+  worldMap: WorldMap | null;
+  landmarks: Landmark[];
   chronicle: Chronicle;
   landmark: Landmark;
   visit: LandmarkVisit;
@@ -307,7 +363,12 @@ function VisitView({
               </button>
               <button
                 className="choice"
-                onClick={() => void save({ ...visit, status: 'left' }, [prose(visit, `The company leaves ${landmark.name}.`)])}
+                onClick={() =>
+                  void save({ ...visit, status: 'left' }, [prose(visit, `The company leaves ${landmark.name}.`)], {
+                    ...chronicle,
+                    mapMarker: landmark.mapPosition ?? chronicle.mapMarker,
+                  })
+                }
               >
                 <span className="choice-name">Leave {landmark.name}</span>
                 <span className="choice-note">You can come back</span>
@@ -320,6 +381,7 @@ function VisitView({
             Mode game.
           </p>
 
+
           {learned.length > 0 && (
             <section className="visit-learned" aria-label="What you have learned">
               <h3>What you have learned</h3>
@@ -330,6 +392,30 @@ function VisitView({
           )}
         </div>
       )}
+
+      <section className="visit-where" aria-label="Where you are">
+        <LandmarkSketch
+          landmark={landmark}
+          visit={visit}
+          canGoTo={(id) => !step && !trying && availableExits(landmark, visit).some((e) => e.to === id)}
+          onGo={(id) => {
+            const e = availableExits(landmark, visit).find((x) => x.to === id);
+            if (e) go(e.to, e.label);
+          }}
+        />
+        {worldMap && (
+          <details className="where-in-world">
+            <summary>Where {landmark.name} lies on {worldMap.name}</summary>
+            <WorldMapView
+              map={worldMap}
+              landmarks={landmarks}
+              visits={chronicle.landmarkVisits ?? []}
+              here={landmark.mapPosition ?? null}
+              hereLabel={landmark.name}
+            />
+          </details>
+        )}
+      </section>
     </section>
   );
 }

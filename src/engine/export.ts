@@ -8,6 +8,7 @@ import type { LoreTable } from './loreTable.ts';
 import { validateDicePack, type DicePack } from './dicePack.ts';
 import { validateCalling, validateCulture, type Calling, type Culture } from './culture.ts';
 import { validateLandmark, type Landmark } from './landmark.ts';
+import { validateWorldMap, type WorldMap } from './worldMap.ts';
 import { validateCreationRules, validateHeroVariant, type CreationRules, type HeroVariant } from './creation.ts';
 import {
   validateAdversaryTemplate,
@@ -27,6 +28,7 @@ import {
   getAllCultures,
   getAllHeroVariants,
   getAllLandmarks,
+  getAllMaps,
   getCreationRules,
   getAllWeapons,
   getAllDicePacks,
@@ -47,6 +49,7 @@ import {
   putCreationRules,
   putHeroVariant,
   putLandmark,
+  putMap,
   putWeapon,
   putDicePack,
   putFellowshipPhase,
@@ -96,6 +99,8 @@ export interface StateEnvelope {
   heroVariants: HeroVariant[];
   /** Places from the player's own sourcebooks (LANDMARK_PACKS.md). */
   landmarks: Landmark[];
+  /** World maps from the player's own map (content packs). */
+  maps: WorldMap[];
 }
 
 export class ImportError extends Error {}
@@ -121,6 +126,7 @@ export async function exportState(): Promise<StateEnvelope> {
     creationRules,
     heroVariants,
     landmarks,
+    maps,
   ] =
     await Promise.all([
       getAllLogEntries(),
@@ -140,6 +146,7 @@ export async function exportState(): Promise<StateEnvelope> {
       getCreationRules(),
       getAllHeroVariants(),
       getAllLandmarks(),
+      getAllMaps(),
     ]);
   return {
     format: 'wayfarer-export',
@@ -163,6 +170,7 @@ export async function exportState(): Promise<StateEnvelope> {
     creationRules,
     heroVariants,
     landmarks,
+    maps,
   };
 }
 
@@ -221,6 +229,7 @@ export interface ContentPackResult {
   creationRulesLoaded: boolean;
   heroVariantsAdded: number;
   landmarksAdded: number;
+  mapsAdded: number;
 }
 
 export async function importContentPack(json: string): Promise<ContentPackResult> {
@@ -247,7 +256,9 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   const incomingRules = (pack as { creationRules?: unknown }).creationRules ?? null;
   const incomingVariants = (pack as { heroVariants?: unknown[] }).heroVariants ?? [];
   const incomingLandmarks = (pack as { landmarks?: unknown[] }).landmarks ?? [];
+  const incomingMaps = (pack as { maps?: unknown[] }).maps ?? [];
   const totalIncoming =
+    incomingMaps.length +
     incomingLandmarks.length +
     (incomingRules ? 1 : 0) +
     incomingVariants.length +
@@ -259,7 +270,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     incomingArmour.length +
     incomingBestiary.length;
   if (totalIncoming === 0) {
-    throw new ImportError('No tables, cultures, callings, creation rules, landmarks, gear or adversaries found in this file.');
+    throw new ImportError('No tables, cultures, callings, creation rules, landmarks, maps, gear or adversaries found in this file.');
   }
 
   const existing = await getAllOracleTables();
@@ -276,6 +287,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     creationRulesLoaded: false,
     heroVariantsAdded: 0,
     landmarksAdded: 0,
+    mapsAdded: 0,
   };
 
   // Validate everything before writing anything, so a pack with one bad
@@ -285,6 +297,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   const creationRules = incomingRules ? validateCreationRules(incomingRules) : null;
   const variants = incomingVariants.map(validateHeroVariant);
   const landmarks = incomingLandmarks.map(validateLandmark);
+  const maps = incomingMaps.map(validateWorldMap);
   const weapons = incomingWeapons.map(validateWeapon);
   const armourPieces = incomingArmour.map(validateArmour);
 
@@ -345,6 +358,10 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     result.creationRulesLoaded = true;
   }
   // A landmark keeps its id on re-import, so visits in progress still find it.
+  for (const map of maps) {
+    await putMap(map);
+    result.mapsAdded++;
+  }
   for (const landmark of landmarks) {
     await putLandmark(landmark);
     result.landmarksAdded++;
@@ -413,6 +430,9 @@ export async function importState(json: string): Promise<void> {
   }
   for (const landmark of envelope.landmarks ?? []) {
     await putLandmark(validateLandmark(landmark));
+  }
+  for (const map of envelope.maps ?? []) {
+    await putMap(validateWorldMap(map));
   }
   for (const pack of envelope.dicePacks ?? []) {
     // Validated on the way in: packs are the one part of the envelope a

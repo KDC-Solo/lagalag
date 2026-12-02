@@ -21,7 +21,7 @@ that contains rulebook text: share this format and invented examples instead.
 ```jsonc
 {
   "format": "wayfarer-export",
-  "schemaVersion": 15,
+  "schemaVersion": 16,
   "landmarks": [ /* Landmark objects */ ]
 }
 ```
@@ -44,13 +44,20 @@ a visit in progress still finds its place.
 | `reveals` | | Secrets the heroes can earn with a roll. |
 | `situations` | | What happens: the book's scenes and Schemes and Trouble. |
 | `adversaries` | | Stat blocks the landmark's fights use: the bestiary format (`SCHEMAS.md`), each with an `id`. |
+| `mapPosition` | | `{ map, x, y }`: where it lies on a world map (see **Maps** below). `x`/`y` are fractions of the map, 0-1 from the left and top. Gives the landmark a pin, and puts the company there while they visit. |
 
 ### Location
 
-`{ id, name, arrival, exits: [{ to, label, requires }] }`. `arrival` is what the heroes see
+`{ id, name, arrival, exits: [{ to, label, requires }], position? }`. `arrival` is what the heroes see
 on entering, written for the player: the book's description *minus* anything the Loremaster
 would keep back. An exit shows only when its `requires` is met, so a path can stay hidden
 until the heroes learn of it.
+
+`position` (`{ x, y }`, fractions 0-1 across and down) places it on the landmark's sketch, the plan
+the player sees during a visit. Follow the book's directions (the west end on the left, north at the
+top). Without it, places are laid out by how many steps they are from the start. The sketch only
+ever draws places the heroes have been, plus a **?** where a path they have found leads, so positions
+give nothing away.
 
 ### Person
 
@@ -103,6 +110,33 @@ A situation is a list of steps, played in order. Branching steps nest their cons
 | `resource` | `field`, `amount`, `cultures`?, `text`? | Endurance, Hope, Fatigue or Shadow change for every hero, or only those of the named cultures. |
 | `combat` | `name`, `foes: [{adversary, count}]` | A fight begins on the Battle tab. `count` is a number, `"perHero"` or `"perTwoHeroes"`, as books scale foes. |
 | `council` | `prompt`, `resistance`, `skills`, `attempts`, `success`, `failure` | Rolls accumulate successes (1 + one per Success icon, core p.106) toward `resistance`; `attempts` 0 means no limit. |
+
+## Maps
+
+A **map pack** carries an image of a map from your own copy (for example the Player Map of
+Eriador): Places shows it with a pin for each landmark that names it in `mapPosition`, and a
+marker for the company the player can move between places. Map art is licensed, so a map pack
+stays on your devices like the rest.
+
+```jsonc
+{
+  "format": "wayfarer-export",
+  "schemaVersion": 16,
+  "maps": [
+    { "id": "eriador", "name": "Eriador", "image": "data:image/jpeg;base64,…", "width": 4096, "height": 2647 }
+  ]
+}
+```
+
+| Field | Req. | Meaning |
+|---|---|---|
+| `id`, `name` | ✓ | Landmarks point at the map by `id`. |
+| `image` | ✓ | The picture, embedded as a `data:` URL (JPEG, PNG or WebP). A link is refused: nothing is fetched from elsewhere. Around 4000 pixels wide is plenty to zoom into. |
+| `width`, `height` | ✓ | The image's size in pixels (for its shape). |
+| `sourceReference` | | Shown as a caption. |
+
+Invented example: [`examples/map-pack.example.json`](examples/map-pack.example.json); the example
+landmark is pinned on it.
 
 ## Writing so the player never needs the book
 

@@ -9,6 +9,7 @@
 // The design goal is that a solo player never has to read the landmark's
 // text themselves: nothing below is shown except through a visit.
 
+import { validateMapPoint, type MapPoint } from './worldMap.ts';
 import type { AdversaryTemplate } from './gear.ts';
 import { validateAdversaryTemplate } from './gear.ts';
 
@@ -92,6 +93,8 @@ export interface LandmarkLocation {
   /** What the heroes see on arriving — written for the player. */
   arrival: string;
   exits: { to: string; label: string; requires: Conditions }[];
+  /** Where it lies on the landmark's sketch, as fractions (0-1) across and down. */
+  position?: { x: number; y: number };
 }
 
 export interface Person {
@@ -117,6 +120,8 @@ export interface Landmark {
   reveals: Reveal[];
   situations: Situation[];
   adversaries: AdversaryTemplate[];
+  /** Where the landmark lies on a world map from a content pack. */
+  mapPosition?: MapPoint;
 }
 
 // ── A visit: what the heroes have seen and done there ─────────────────
@@ -483,6 +488,13 @@ function checkReferences(l: Landmark): void {
   }
 }
 
+function sketchPosition(where: string, v: unknown): { x: number; y: number } {
+  if (!isObj(v) || typeof v.x !== 'number' || typeof v.y !== 'number' || v.x < 0 || v.x > 1 || v.y < 0 || v.y > 1) {
+    fail(`${where} must be {x, y}, each between 0 and 1.`);
+  }
+  return { x: v.x as number, y: v.y as number };
+}
+
 export function validateLandmark(value: unknown): Landmark {
   if (!isObj(value)) fail('Landmark is not an object.');
   const name = str('Landmark name', value.name);
@@ -497,6 +509,7 @@ export function validateLandmark(value: unknown): Landmark {
     landDanger: danger,
     rumour: str(`${at}.rumour`, value.rumour, false),
     startLocation: str(`${at}.startLocation`, value.startLocation),
+    mapPosition: value.mapPosition === undefined ? undefined : validateMapPoint(value.mapPosition, `${at}.mapPosition`),
     locations: list(`${at}.locations`, value.locations).map((x, i) => {
       const p = `${at}.locations[${i}]`;
       if (!isObj(x)) fail(`${p} must be an object.`);
@@ -504,6 +517,7 @@ export function validateLandmark(value: unknown): Landmark {
         id: str(`${p}.id`, x.id),
         name: str(`${p}.name`, x.name),
         arrival: str(`${p}.arrival`, x.arrival),
+        position: x.position === undefined ? undefined : sketchPosition(`${p}.position`, x.position),
         exits: list(`${p}.exits`, x.exits).map((e, j) => {
           if (!isObj(e)) fail(`${p}.exits[${j}] must be an object.`);
           return { to: str(`${p}.exits[${j}].to`, e.to), label: str(`${p}.exits[${j}].label`, e.label), requires: conditions(`${p}.exits[${j}].requires`, e.requires) };
@@ -544,4 +558,81 @@ export function validateLandmark(value: unknown): Landmark {
   };
   checkReferences(landmark);
   return landmark;
+}
+
+// ── The sketch: a plan of what the company has found ──────────────────
+
+export interface SketchNode {
+  id: string;
+  /** Null for a place glimpsed but not yet reached: its name is earned by going there. */
+  name: string | null;
+  x: number;
+  y: number;
+  state: 'here' | 'visited' | 'glimpsed';
+}
+
+/**
+ * The part of a landmark the company knows: places they have been, and the
+ * places those lead to by paths they have found (unnamed until reached).
+ * Nothing else is drawn — not even a hint of how much is left — so the
+ * sketch never spoils. Positions come from the pack when given; otherwise
+ * from steps away from the start, laid out over the whole landmark so a
+ * place never moves as more is found.
+ */
+export function landmarkSketch(landmark: Landmark, visit: LandmarkVisit): { nodes: SketchNode[]; paths: [string, string][] } {
+  const layout = sketchLayout(landmark);
+  const visited = new Set([...visit.visited, visit.location]);
+  const nodes = new Map<string, SketchNode>();
+  const paths: [string, string][] = [];
+  const seen = new Set<string>();
+  const add = (id: string, state: SketchNode['state']) => {
+    const loc = landmark.locations.find((l) => l.id === id);
+    if (!loc) return;
+    const prev = nodes.get(id);
+    if (prev && prev.state !== 'glimpsed') return;
+    const at = loc.position ?? layout.get(id)!;
+    nodes.set(id, { id, name: state === 'glimpsed' ? null : loc.name, x: at.x, y: at.y, state });
+  };
+  for (const id of visited) add(id, id === visit.location ? 'here' : 'visited');
+  for (const id of visited) {
+    const loc = landmark.locations.find((l) => l.id === id);
+    for (const e of loc?.exits ?? []) {
+      if (!meets(visit, e.requires)) continue;
+      if (!nodes.has(e.to)) add(e.to, 'glimpsed');
+      const key = [id, e.to].sort().join('|');
+      if (!seen.has(key)) {
+        seen.add(key);
+        paths.push([id, e.to]);
+      }
+    }
+  }
+  return { nodes: [...nodes.values()], paths };
+}
+
+function sketchLayout(landmark: Landmark): Map<string, { x: number; y: number }> {
+  const depth = new Map<string, number>([[landmark.startLocation, 0]]);
+  const queue = [landmark.startLocation];
+  while (queue.length) {
+    const id = queue.shift()!;
+    for (const e of landmark.locations.find((l) => l.id === id)?.exits ?? []) {
+      if (!depth.has(e.to)) {
+        depth.set(e.to, depth.get(id)! + 1);
+        queue.push(e.to);
+      }
+    }
+  }
+  let far = Math.max(0, ...depth.values());
+  for (const l of landmark.locations) if (!depth.has(l.id)) depth.set(l.id, ++far);
+  const columns = new Map<number, string[]>();
+  for (const l of landmark.locations) {
+    const d = depth.get(l.id)!;
+    columns.set(d, [...(columns.get(d) ?? []), l.id]);
+  }
+  const out = new Map<string, { x: number; y: number }>();
+  for (const [d, ids] of columns) {
+    ids.forEach((id, i) => {
+      out.set(id, { x: far === 0 ? 0.5 : 0.1 + (0.8 * d) / far, y: (i + 1) / (ids.length + 1) });
+    });
+  }
+  return out;
 }
