@@ -7,12 +7,12 @@ interface TabDef {
 }
 
 const TABS: TabDef[] = [
-  { id: 'company', label: 'Company', icon: '🧑‍🤝‍🧑' },
-  { id: 'oracle', label: 'Oracle', icon: '🔮' },
-  { id: 'journey', label: 'Journey', icon: '🗺️' },
-  { id: 'combat', label: 'Combat', icon: '⚔️' },
+  { id: 'company', label: 'The Company', icon: '🧑‍🤝‍🧑' },
+  { id: 'oracle', label: 'The Oracle', icon: '🔮' },
+  { id: 'journey', label: 'The Road', icon: '🗺️' },
+  { id: 'combat', label: 'Battle', icon: '⚔️' },
   { id: 'fellowship', label: 'Fellowship', icon: '🏕️' },
-  { id: 'chronicle', label: 'Chronicle', icon: '📜' },
+  { id: 'chronicle', label: 'The Red Book', icon: '📜' },
   { id: 'templates', label: 'Setup', icon: '⚙️' },
 ];
 

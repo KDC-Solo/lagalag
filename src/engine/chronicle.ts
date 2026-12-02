@@ -7,6 +7,7 @@ export function createChronicle(): Chronicle {
     schemaVersion: SCHEMA_VERSION,
     createdAt: new Date().toISOString(),
     currentYear: 0,
+    season: 'spring',
     currentLocation: '',
     phaseCount: 0,
     company: [],

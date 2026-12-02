@@ -16,6 +16,8 @@ describe('createHero', () => {
     expect(hero.resources).toEqual({
       endurance: 0,
       hope: 0,
+      enduranceMax: 0,
+      hopeMax: 0,
       fatigue: 0,
       shadow: 0,
       shadowPoints: 0,
@@ -35,23 +37,25 @@ describe('deriveHeroStates', () => {
     const hero = createHero({ name: 'Idis' });
     hero.resources.endurance = 20;
     hero.resources.hope = 10;
-    expect(deriveHeroStates(hero)).toEqual({ weary: false, miserable: false });
+    expect(deriveHeroStates(hero)).toMatchObject({ weary: false, miserable: false });
   });
 
   it('a freshly created hero (Endurance/Hope still 0) reads as Weary/Miserable', () => {
     // Degenerate but correct per the literal rule (fatigue/shadow >= 0):
     // chargen must set real Endurance/Hope before this becomes meaningful.
     const hero = createHero({ name: 'Idis' });
-    expect(deriveHeroStates(hero)).toEqual({ weary: true, miserable: true });
+    expect(deriveHeroStates(hero)).toMatchObject({ weary: true, miserable: true });
   });
 
-  it('flags Weary when Fatigue reaches Endurance (F1.15)', () => {
+  it('flags Weary when Endurance falls to total Load: gear plus Fatigue (core p.70)', () => {
     const hero = createHero({ name: 'Idis' });
-    hero.resources.endurance = 20;
-    hero.resources.fatigue = 20;
-    expect(deriveHeroStates(hero).weary).toBe(true);
-    hero.resources.fatigue = 19;
+    hero.weapons = [{ id: 'w', name: 'Sword', damage: 4, injury: '16', load: 2, proficiency: 'Swords', notes: '', sourceReference: '' }];
+    hero.resources.endurance = 7;
+    hero.resources.fatigue = 4;
+    expect(deriveHeroStates(hero).load).toBe(6);
     expect(deriveHeroStates(hero).weary).toBe(false);
+    hero.resources.fatigue = 5;
+    expect(deriveHeroStates(hero).weary).toBe(true);
   });
 
   it('flags Miserable when Shadow reaches Hope (F1.15)', () => {
@@ -61,5 +65,16 @@ describe('deriveHeroStates', () => {
     expect(deriveHeroStates(hero).miserable).toBe(true);
     hero.resources.shadow = 9;
     expect(deriveHeroStates(hero).miserable).toBe(false);
+  });
+});
+
+describe('resource maxima', () => {
+  it('cap current Endurance and Hope when recovering', async () => {
+    const { applyResourceDelta } = await import('./resources.ts');
+    const hero = createHero({ name: 'Idis' });
+    hero.resources = { ...hero.resources, endurance: 20, enduranceMax: 22, hope: 3, hopeMax: 0 };
+    expect(applyResourceDelta(hero, 'endurance', 5).resources.endurance).toBe(22);
+    // No maximum recorded: no cap.
+    expect(applyResourceDelta(hero, 'hope', 5).resources.hope).toBe(8);
   });
 });

@@ -21,8 +21,12 @@ export interface Attributes {
  * character sheet; the app does not compute them.
  */
 export interface Resources {
+  /** Current values. */
   endurance: number;
   hope: number;
+  /** Maximum ratings, set at creation; what the bars are drawn against. */
+  enduranceMax: number;
+  hopeMax: number;
   fatigue: number;
   shadow: number;
   shadowPoints: number;
@@ -106,11 +110,15 @@ export interface Hero {
   targetNumberModifiers?: Partial<Record<'strength' | 'heart' | 'wits', number>>;
 }
 
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+
 export interface Chronicle {
   id: string;
   schemaVersion: number;
   createdAt: string; // ISO 8601
   currentYear: number;
+  /** The season of the chronicle's present — tints the world band. */
+  season: Season;
   currentLocation: string;
   phaseCount: number;
   company: Hero[];

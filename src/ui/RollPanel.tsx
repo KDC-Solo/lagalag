@@ -11,6 +11,7 @@ import {
   type SuccessDieFace,
 } from '../engine/dice.ts';
 import { deriveHeroStates } from '../engine/hero.ts';
+import { skillAttribute } from '../data/skills.ts';
 import type { DiceInputMode, Hero } from '../engine/types.ts';
 import { DiceQualityControl, DiceTray, useDice3d } from './DiceTray.tsx';
 import { faceArt, featFaceKey, successFaceKey, type DicePack } from '../engine/dicePack.ts';
@@ -71,7 +72,12 @@ export function RollPanel({
       ? initialSkillName
       : (Object.keys(rankPool)[0] ?? ''),
   );
-  const [attribute, setAttribute] = useState<AttributeName>('heart');
+  const [chosenAttribute, setAttribute] = useState<AttributeName | null>(null);
+  /** Each common skill is rolled against one Attribute (core p.60-61), and
+   * attacks against Strength (p.29); the player can still pick another,
+   * which then sticks for this panel. */
+  const attribute: AttributeName =
+    chosenAttribute ?? (skillOptions ? 'strength' : (skillAttribute(skillName) ?? 'heart'));
   const [favourMode, setFavourMode] = useState<FavourMode>(initialFavourMode ?? 'normal');
   /** A Favoured skill rolls two Feat dice and keeps the better. The
    * hero's sheet already records which are Favoured, so the roll starts

@@ -9,7 +9,7 @@ import {
 } from './culture.ts';
 import type { Hero } from './types.ts';
 import type { HeroVariant, RewardRule, VirtueRule } from './creation.ts';
-import type { Armour, Weapon } from './gear.ts';
+import { totalLoad, type Armour, type Weapon } from './gear.ts';
 
 export interface NewHeroInput {
   name: string;
@@ -36,7 +36,7 @@ export function createHero(input: NewHeroInput): Hero {
     rewards: [],
     gear: [],
     patron: input.patron ?? '',
-    resources: { endurance: 0, hope: 0, fatigue: 0, shadow: 0, shadowPoints: 0, shadowScars: 0 },
+    resources: { endurance: 0, hope: 0, enduranceMax: 0, hopeMax: 0, fatigue: 0, shadow: 0, shadowPoints: 0, shadowScars: 0 },
     adventurePoints: 0,
     skillPoints: 0,
     wounded: false,
@@ -85,7 +85,7 @@ export function createQuickStartHero(name: string): Hero {
     ...hero,
     attributes: { strength: 4, heart: 4, wits: 4 },
     skills,
-    resources: { ...hero.resources, endurance: 24, hope: 12 },
+    resources: { ...hero.resources, endurance: 24, hope: 12, enduranceMax: 24, hopeMax: 12 },
   };
 }
 
@@ -234,20 +234,29 @@ export function createHeroFromChoices(choices: CharacterCreationChoices): Hero {
     weapons: choices.weapons ?? [],
     armour,
     gear: choices.gear ?? [],
-    resources: { ...base.resources, endurance, hope },
+    resources: { ...base.resources, endurance, hope, enduranceMax: endurance, hopeMax: hope },
   };
 }
 
 export interface DerivedStates {
-  /** F1.15 — Fatigue at or above Endurance. */
+  /** Current Endurance at or below total Load — gear plus Fatigue (core
+   * rules p.70). */
   weary: boolean;
-  /** F1.15 — Shadow at or above Hope. */
+  /** Shadow at or above current Hope (core rules p.70). */
   miserable: boolean;
+  /** The Load that Weary is measured against. */
+  load: number;
+}
+
+export function heroLoad(hero: Hero): number {
+  return totalLoad(hero.weapons ?? [], hero.armour ?? []) + hero.resources.fatigue;
 }
 
 export function deriveHeroStates(hero: Hero): DerivedStates {
+  const load = heroLoad(hero);
   return {
-    weary: hero.resources.fatigue >= hero.resources.endurance,
+    weary: hero.resources.endurance <= load,
     miserable: hero.resources.shadow >= hero.resources.hope,
+    load,
   };
 }

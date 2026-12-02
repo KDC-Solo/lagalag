@@ -24,7 +24,7 @@ export function HeroForm({ onCreate, onCancel }: { onCreate: (hero: Hero) => voi
     const hero: Hero = {
       ...createHero({ name: name.trim(), culture, calling, patron }),
       attributes: { strength, heart, wits },
-      resources: { endurance, hope, fatigue: 0, shadow: 0, shadowPoints: 0, shadowScars: 0 },
+      resources: { endurance, hope, enduranceMax: endurance, hopeMax: hope, fatigue: 0, shadow: 0, shadowPoints: 0, shadowScars: 0 },
     };
     onCreate(hero);
   }

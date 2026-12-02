@@ -35,6 +35,8 @@ export default defineConfig({
       // Cache-first means the first 3D roll fetches them once and every
       // later roll — online or off — is served locally.
       workbox: {
+        // Fonts are part of the look, so they must work offline too.
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff2}'],
         globIgnores: [
           '**/world.*-*.js',
           '**/Dice-*.js',

@@ -31,3 +31,23 @@ export const DEFAULT_SKILL_NAMES: readonly string[] = [
   'Riddle',
   'Lore',
 ];
+
+export type SkillAttribute = 'strength' | 'heart' | 'wits';
+
+/**
+ * Which Attribute's TN each common skill is rolled against — core rules
+ * p.60-61 ("Skill categories"): the sheet prints them in three columns
+ * under the Attribute they depend on, Strength, Heart, Wits, in this
+ * order down each column. Skills added by house rules aren't here; the
+ * roll panel lets the player pick for those.
+ */
+export const SKILL_COLUMNS: readonly { attribute: SkillAttribute; skills: readonly string[] }[] = [
+  { attribute: 'strength', skills: ['Awe', 'Athletics', 'Awareness', 'Hunting', 'Song', 'Craft'] },
+  { attribute: 'heart', skills: ['Enhearten', 'Travel', 'Insight', 'Healing', 'Courtesy', 'Battle'] },
+  { attribute: 'wits', skills: ['Persuade', 'Stealth', 'Scan', 'Explore', 'Riddle', 'Lore'] },
+];
+
+export function skillAttribute(skill: string): SkillAttribute | null {
+  for (const col of SKILL_COLUMNS) if (col.skills.includes(skill)) return col.attribute;
+  return null;
+}

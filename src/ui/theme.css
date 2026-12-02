@@ -24,6 +24,18 @@
   --accent: #9e7b3e;
   --accent-strong: #866327;
   --accent-fg: #f4efe6;
+  /* Gold as TEXT: gold itself is 3.6:1 on paper, too faint for words. */
+  --gold-text: #7a5a20;
+  /* Dice and the season band (design system: felt, bone, season-*). */
+  --felt: #2f4a38;
+  --bone: #f4ead3;
+  --sky-spring: #dfe3cf;
+  --sky-summer: #e6dfc0;
+  --sky-autumn: #ead6b6;
+  --sky-winter: #e4e3e0;
+  --hill-far: rgba(110, 96, 60, 0.18);
+  --hill-near: rgba(90, 80, 50, 0.22);
+  --veil: 12, 9, 6;
   --danger: #8d3b34;
   --success: #3a4f41;
   --focus: #2f6fb3;
@@ -42,22 +54,24 @@
   --shadow-md: 0 10px 30px rgba(60, 42, 20, 0.12);
   --shadow-glow: 0 0 0 1px rgba(199, 52, 52, 0.18), 0 10px 30px rgba(60, 42, 20, 0.14);
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
 
   /* The books are serif throughout; sans survives only for the few
      places digits must line up in a tight column. */
-  --font-sans: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
-  --font-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
+  --font-sans: 'EB Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
+  --font-serif: 'EB Garamond', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, ui-serif, serif;
+  /* The fiction speaking: season line, roll outcomes, big figures. */
+  --font-voice: 'IM Fell English', 'EB Garamond', Georgia, serif;
   --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif;
   /* Stands in for Cinzel until a face is bundled — wide caps, high
      contrast. See the note in CLAUDE.md about the no-webfont rule. */
-  --font-display: 'Optima', 'Trajan Pro', 'Palatino Linotype', Palatino, 'Iowan Old Style', Georgia, serif;
+  --font-display: 'IM Fell English SC', 'IM Fell English', 'Palatino Linotype', Palatino, Georgia, serif;
 }
 
 /* Night reading: the same page by candle rather than a different app.
@@ -78,6 +92,16 @@
     --accent: #d9822b;
     --accent-strong: #e6933c;
     --accent-fg: #1a120a;
+    --gold-text: #e6a25a;
+    --felt: #1d3326;
+    --bone: #e8dcc2;
+    --sky-spring: #1d2422;
+    --sky-summer: #1f2420;
+    --sky-autumn: #221d18;
+    --sky-winter: #1a1d22;
+    --hill-far: rgba(226, 217, 200, 0.06);
+    --hill-near: rgba(226, 217, 200, 0.09);
+    --veil: 0, 0, 0;
     --danger: #c96a5a;
     --success: #8fa3ad;
     --focus: #6fa8e0;
@@ -144,7 +168,7 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--gold-text);
 }
 
 /* ---------- layout shell ---------- */
@@ -232,10 +256,12 @@ a {
   font-size: 0.65rem;
 }
 
+/* Use the width: a book open on a table, with room beside it. The cap
+   only stops lines growing unreadably long on very wide screens. */
 main {
-  max-width: 880px;
+  max-width: 100rem;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-5) var(--space-7);
+  padding: var(--space-5) clamp(var(--space-4), 3vw, var(--space-7)) var(--space-7);
 }
 
 .view {
@@ -757,7 +783,7 @@ legend {
 /* ---------- misc ---------- */
 
 [role='status'] {
-  color: var(--accent);
+  color: var(--gold-text);
   font-weight: 600;
   font-size: 0.9rem;
 }
@@ -838,7 +864,7 @@ legend {
   padding: 0;
   border: none;
   background: none;
-  color: var(--accent);
+  color: var(--gold-text);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -936,7 +962,7 @@ legend {
 
 .die-chip.six {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--gold-text);
 }
 
 .die-chip.negated {
@@ -1200,7 +1226,7 @@ button.ghost.icon {
 }
 
 .lookup-cue strong {
-  color: var(--accent);
+  color: var(--gold-text);
 }
 
 .table-result {
@@ -1746,7 +1772,7 @@ button.destructive:hover {
 }
 
 .rank-star {
-  color: var(--accent);
+  color: var(--gold-text);
   font-size: 0.78rem;
 }
 
@@ -1859,7 +1885,7 @@ button.ghost.icon {
 }
 
 button.ghost.icon:hover {
-  color: var(--accent);
+  color: var(--gold-text);
   background: transparent;
 }
 
@@ -1917,6 +1943,16 @@ button.ghost.icon:hover {
     --accent: #d9822b;
     --accent-strong: #e6933c;
     --accent-fg: #1a120a;
+    --gold-text: #e6a25a;
+    --felt: #1d3326;
+    --bone: #e8dcc2;
+    --sky-spring: #1d2422;
+    --sky-summer: #1f2420;
+    --sky-autumn: #221d18;
+    --sky-winter: #1a1d22;
+    --hill-far: rgba(226, 217, 200, 0.06);
+    --hill-near: rgba(226, 217, 200, 0.09);
+    --veil: 0, 0, 0;
     --danger: #c96a5a;
     --success: #8fa3ad;
     --focus: #6fa8e0;
@@ -1977,7 +2013,7 @@ h4 {
 /* Section headings in the books are vermilion small caps over a red
    hairline — that pairing is most of what makes a page read as theirs. */
 .label-caps {
-  color: var(--accent);
+  color: var(--gold-text);
   font-family: var(--font-ui);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -2101,7 +2137,7 @@ button {
 
 /* Headings sit on a ruled line, as every section in the books does. */
 .view-intro h2 {
-  color: var(--accent);
+  color: var(--gold-text);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   font-size: 1.15rem;
@@ -2135,13 +2171,13 @@ button {
 
 .nav button.active {
   background: transparent;
-  color: var(--accent);
+  color: var(--gold-text);
   border-bottom-color: var(--accent);
 }
 
 .nav button:hover {
   background: transparent;
-  color: var(--accent);
+  color: var(--gold-text);
 }
 
 .app-header {
@@ -2204,7 +2240,7 @@ button.chip {
 }
 
 .hero-card.active header h4 {
-  color: var(--accent);
+  color: var(--gold-text);
 }
 
 .orient {
@@ -2363,12 +2399,12 @@ button.chip {
 }
 
 .roster-name.is-active > button:first-child {
-  color: var(--accent);
+  color: var(--gold-text);
   font-weight: 600;
 }
 
 .roster-name > button:first-child:hover {
-  color: var(--accent);
+  color: var(--gold-text);
   background: transparent;
 }
 
@@ -2584,7 +2620,7 @@ input[type='checkbox']:focus-visible {
 .make-n {
   font-family: var(--font-display);
   font-size: 0.8rem;
-  color: var(--accent);
+  color: var(--gold-text);
   letter-spacing: 0.1em;
   min-width: 1.6rem;
 }
@@ -2729,7 +2765,7 @@ button.make-next {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: var(--accent);
+  color: var(--gold-text);
   font-family: var(--font-ui);
   font-size: 0.7rem;
   letter-spacing: 0.12em;
@@ -2785,7 +2821,7 @@ button.make-next {
 
 details.make-more > summary {
   cursor: pointer;
-  color: var(--accent);
+  color: var(--gold-text);
   font-size: 0.9rem;
   padding: var(--space-1) 0;
 }
@@ -2891,7 +2927,7 @@ details.make-more p { margin: var(--space-2) 0 0; line-height: 1.6; font-size: 0
   top: var(--space-3);
   font-family: var(--font-display);
   font-size: 1.3rem;
-  color: var(--accent);
+  color: var(--gold-text);
 }
 .welcome-steps li.is-done::before { content: '✓'; color: var(--success); }
 .welcome-steps li.is-waiting { opacity: 0.7; }
@@ -2940,7 +2976,7 @@ details.make-more p { margin: var(--space-2) 0 0; line-height: 1.6; font-size: 0
   border-radius: var(--radius-md);
   z-index: 1;
 }
-.make-points b { font-family: var(--font-display); font-size: 1.4rem; color: var(--accent); }
+.make-points b { font-family: var(--font-display); font-size: 1.4rem; color: var(--gold-text); }
 .make-points.is-spent b { color: var(--success); }
 .make-pe-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .make-pe-list li {
@@ -2975,3 +3011,253 @@ details.make-more p { margin: var(--space-2) 0 0; line-height: 1.6; font-size: 0
 .make-virtue { display: flex; flex-direction: column; gap: var(--space-2); }
 
 .build-info { font-size: 0.72rem; color: var(--fg-subtle); font-variant-numeric: tabular-nums; }
+
+/* ===================================================================
+   MIDDLE-EARTH PASS (design system: Lagalag). A book open on a table:
+   the world band says when and where, the sheet is a two-page spread,
+   dice land on felt, and Shadow darkens the edges of the world.
+   =================================================================== */
+
+/* Display and voice typefaces where the fiction speaks. */
+h1, h2, h3, .sheet-name, .make-title, .make-tablet-name {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- header controls ---------- */
+.app-header { gap: var(--space-4); }
+.text-size {
+  display: inline-flex;
+  align-items: stretch;
+  margin-left: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+.text-size button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.text-size button:disabled { opacity: 0.35; }
+.text-size span {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+  border-inline: 1px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the world band ---------- */
+.world-band {
+  position: relative;
+  overflow: hidden;
+  min-height: 5.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--rule);
+  background: linear-gradient(180deg, var(--sky) 0%, var(--bg) 100%);
+}
+.world-band.season-spring { --sky: var(--sky-spring); }
+.world-band.season-summer { --sky: var(--sky-summer); }
+.world-band.season-autumn { --sky: var(--sky-autumn); }
+.world-band.season-winter { --sky: var(--sky-winter); }
+.world-hills { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; pointer-events: none; }
+.world-hills .hill-far { fill: var(--hill-far); }
+.world-hills .hill-near { fill: var(--hill-near); }
+.world-hills .pines path { fill: none; stroke: var(--fg); stroke-width: 1.3; opacity: 0.35; }
+button.world-line {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-4);
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.world-when { font-family: var(--font-voice); font-style: italic; font-size: 1.35rem; color: var(--fg); }
+.world-where { font-family: var(--font-serif); font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-muted); }
+.world-edit {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+.world-edit label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--fg-muted); }
+.world-edit input, .world-edit select { min-width: 9rem; }
+
+/* ---------- Shadow at the edges ---------- */
+.shadow-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(var(--veil), var(--veil-strength, 0.2)) 100%);
+  transition: background 600ms ease;
+}
+
+/* ---------- the table: book beside, dice and chronicle aside ---------- */
+.at-table { gap: var(--space-5); }
+@media (min-width: 1000px) {
+  .at-table { grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem); }
+}
+
+/* ---------- the sheet as an open book ---------- */
+.sheet.sheet-book { max-width: none; box-shadow: 0 18px 40px rgba(60, 42, 20, 0.14); }
+.sheet-pages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.sheet-page { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+@media (min-width: 1500px) {
+  .sheet-pages { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr); }
+  .sheet-page-left { padding-right: var(--space-5); border-right: 1px solid var(--rule); }
+  .sheet-page-right { padding-left: var(--space-5); }
+}
+.sheet-section-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  letter-spacing: 0.05em;
+  color: var(--fg);
+}
+.sheet-attr-tn { display: block; font-size: 0.8rem; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.sheet-attr-value { font-family: var(--font-voice); }
+
+/* Skills: three columns of six, each under its Attribute and TN. */
+.skill-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--space-5);
+}
+/* Three columns need about 33rem of their own; below that (a phone, or
+   large text on a laptop) each Attribute's six stack under its heading. */
+.sheet-page-right { container-type: inline-size; container-name: skills; }
+@container skills (max-width: 33rem) {
+  .skill-columns { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+}
+.skill-column { display: flex; flex-direction: column; min-width: 0; }
+.skill-column-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: var(--space-1);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border-strong);
+}
+.skill-column-tn { font-size: 0.8rem; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.skill-column .rank-row { padding: 0.15rem 0; }
+button.rank-roll {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  min-height: 2.75rem;
+  padding: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+button.rank-roll:hover { color: var(--gold-text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Pools: bars drawn against the maximum, with Load and Shadow in them. */
+.pool-figure { display: inline-flex; align-items: center; gap: var(--space-2); }
+.pool-of { color: var(--fg-muted); font-size: 0.9rem; }
+.pool-max { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.85rem; color: var(--fg-muted); }
+.pool-max input { width: 4rem; }
+.pool-track { position: relative; }
+.pool-hatch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: repeating-linear-gradient(135deg, var(--fg) 0 3px, transparent 3px 6px);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.pool-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--danger);
+}
+.pool-caption { margin: 2px 0 0; font-size: 0.82rem; color: var(--fg-muted); }
+
+/* ---------- dice on felt ---------- */
+.roll-dice {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--felt);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35);
+  justify-content: center;
+}
+.roll-dice .die-chip {
+  background: var(--bone);
+  color: #2b2623;
+  border-color: rgba(0, 0, 0, 0.35);
+  font-family: var(--font-voice);
+}
+.roll-dice .die-chip.six { background: var(--accent); color: var(--accent-fg); }
+.roll-verdict { font-family: var(--font-voice); font-size: 1.6rem; text-align: center; }
+.roll-math { text-align: center; }
+
+/* Wider room for making a hero: cards breathe. */
+.make { max-width: 64rem; }
+
+/* Three skill columns must never overlap: names give way first, pips
+   tighten, nothing spills into the next column. */
+.skill-column .rank-row { min-width: 0; }
+.skill-column .rank-name,
+.skill-column button.rank-roll { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.skill-column .pips { gap: 3px; flex: none; }
+.skill-column .pip { width: 0.65rem; height: 0.65rem; }
+
+/* The global engraved-button rule (uppercase, tiny, tracked) out-specifies
+   plain class rules; these buttons are text in the page, not controls. */
+button.rank-roll,
+button.world-line {
+  font-size: 1rem !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+button.world-line .world-where { letter-spacing: 0.16em; text-transform: uppercase; }
+
+/* Bars tall enough to read what's drawn in them. */
+.pool-track { height: 0.7rem; overflow: visible; border-radius: 2px; }
+.pool-fill { border-radius: 2px; }
+.world-hills .pines path { fill: var(--fg); stroke: none; opacity: 0.22; }
+
+.sheet-page-right > .sheet-section-head:first-child { margin-top: var(--space-4); }
+@media (min-width: 1500px) {
+  .sheet-page-right > .sheet-section-head:first-child { margin-top: 0; }
+}

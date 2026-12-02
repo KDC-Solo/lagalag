@@ -113,7 +113,9 @@ test('a new player loads cultures first, then is walked through creation', async
   await expect(sheet).toContainText('Mount: An old mule (Vigour 1)');
   await expect(sheet).toContainText('Hatchet (Heavy Head) — Damage 5');
   await expect(sheet.locator('.sheet-lore')).toContainText('Keen Sense');
-  await expect(sheet.locator('.sheet-attr-note')).toHaveText('TN −1');
+  await expect(sheet.locator('.sheet-attr-note')).toHaveText('−1 from a Virtue');
+  // Wits 5 alone: 18 − 5 = 13, lowered by the Virtue to 12, printed under Wits and over its skills.
+  await expect(sheet.locator('.skill-column-head').nth(2)).toContainText('TN 12');
 });
 
 test('a hero variant changes the steps it touches and lands on the sheet', async ({ page }) => {

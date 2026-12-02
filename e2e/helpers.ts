@@ -33,9 +33,17 @@ export async function openTab(page: Page, label: string) {
   if (FOCUS_ON_CREATION && label !== 'Company') {
     throw new Error(`Tab "${label}" is gated while character creation is the focus.`);
   }
+  // The tabs speak in the book's voice; specs keep the plain names.
+  const shown: Record<string, string> = {
+    Company: 'The Company',
+    Oracle: 'The Oracle',
+    Journey: 'The Road',
+    Combat: 'Battle',
+    Chronicle: 'The Red Book',
+  };
   const nav = page.getByRole('navigation', { name: 'Sections' });
   if (await nav.isVisible().catch(() => false)) {
-    await nav.getByRole('button', { name: label }).click();
+    await nav.getByRole('button', { name: shown[label] ?? label, exact: true }).click();
   }
 }
 

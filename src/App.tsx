@@ -81,6 +81,8 @@ import { Nav, FOCUS_ON_CREATION, type TabId } from './ui/Nav.tsx';
 import { BrandMark } from './ui/BrandMark.tsx';
 import { Welcome } from './ui/Welcome.tsx';
 import { BuildInfo } from './ui/BuildInfo.tsx';
+import { TextSizeControl } from './ui/TextSizeControl.tsx';
+import { WorldBand } from './ui/WorldBand.tsx';
 import { Toast, type ToastMessage } from './ui/Toast.tsx';
 import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
@@ -137,6 +139,8 @@ export default function App() {
   const [heroVariants, setHeroVariants] = useState<HeroVariant[]>([]);
   const [bestiary, setBestiary] = useState<AdversaryTemplate[]>([]);
   const [creating, setCreating] = useState(false);
+  /** Tapping a skill on the sheet loads it into the roll panel. */
+  const [rollRequest, setRollRequest] = useState({ skill: '', nonce: 0 });
   const [activeDicePackId, setActiveDicePackId] = useState<string | null>(
     () => localStorage.getItem(ACTIVE_DICE_PACK_KEY),
   );
@@ -712,7 +716,20 @@ export default function App() {
             liveFellowship={activeFellowshipPhase?.status === 'in-progress'}
           />
         )}
+        <TextSizeControl />
       </header>
+      {hasCompany && (
+        <WorldBand chronicle={chronicle} onChange={(patch) => void persist({ ...chronicle, ...patch })} />
+      )}
+      {/* Shadow gathers at the edges of the world as it nears Hope:
+          atmosphere only, the sheet still says "Miserable" in words. */}
+      {activeHero && activeHero.resources.shadow > 0 && (
+        <div
+          className="shadow-veil"
+          aria-hidden="true"
+          style={{ ['--veil-strength' as string]: String(Math.min(0.7, 0.12 + 0.58 * (activeHero.resources.shadow / Math.max(1, activeHero.resources.hope)))) }}
+        />
+      )}
 
       <main>
         {!hasCompany ? (
@@ -808,6 +825,16 @@ export default function App() {
                     <div className="at-table-sheet">
                       <HeroSheet
                         hero={activeHero}
+                        companySize={chronicle.company.length}
+                        onRollSkill={(skill) => {
+                          setRollRequest((r) => ({ skill, nonce: r.nonce + 1 }));
+                          // Narrow screens put the dice below the sheet: go to them.
+                          if (window.matchMedia('(max-width: 999px)').matches) {
+                            requestAnimationFrame(() =>
+                              document.querySelector('.at-table-aside')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+                            );
+                          }
+                        }}
                         onResourceDelta={(field, delta) => handleResourceDelta(activeHero.id, field, delta)}
                         weaponLibrary={weapons}
                         armourLibrary={armour}
@@ -816,6 +843,8 @@ export default function App() {
                     </div>
                     <aside className="at-table-aside">
                       <RollPanel
+                        key={`${activeHero.id}-${rollRequest.nonce}`}
+                        initialSkillName={rollRequest.skill || undefined}
                         hero={activeHero}
                         companySize={chronicle.company.length}
                         diceInputMode={chronicle.diceInputMode}
