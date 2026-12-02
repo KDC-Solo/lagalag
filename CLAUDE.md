@@ -73,7 +73,7 @@ rules source), not of the app. Don't rename those.
 
 ## Repository conventions
 
-- Repo lives at `github.com/KDC-Solo/wayfarer` (public — repo name unchanged; the *app* is called Strider). Always commit and push without asking — except ask first if a commit would include copyrighted material.
+- Repo lives at `github.com/KDC-Solo/lagalag` (public). Always commit and push without asking — except ask first if a commit would include copyrighted material.
 - `docs/` holds the user's personal copy of licensed rulebooks (currently the Strider Mode PDF) and is gitignored wholesale — never commit anything from it. When citing a rule in a commit or code comment, cite the page number, don't quote the book's text.
 - No IDs in the PRD are renumbered once frozen; clarifications append to existing requirement text and get a decision-log entry (see D8–D10) instead of new requirement numbers.
 

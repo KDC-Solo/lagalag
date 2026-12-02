@@ -57,17 +57,23 @@ jobs:
 
       # Idempotent: errors (harmlessly) if the project already exists, which
       # is the steady-state case on every run after the first.
+      #
+      # Cloudflare Pages cannot rename a project — the *.pages.dev
+      # subdomain is the project name — so switching names means a new
+      # project. The custom domain must then be moved onto it by hand in
+      # the dashboard; the old project keeps serving until it is, so
+      # there is no window where the site is down.
       - name: Ensure Cloudflare Pages project exists
         uses: cloudflare/wrangler-action@v3
         continue-on-error: true
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages project create wayfarer --production-branch=main
+          command: pages project create lagalag --production-branch=main
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=wayfarer --branch=main
+          command: pages deploy dist --project-name=lagalag --branch=main
