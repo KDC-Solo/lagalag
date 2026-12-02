@@ -1,6 +1,6 @@
 # Wayfarer content schemas
 
-**Contract version: 14** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
+**Contract version: 15** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
 
 This document is the stable public contract PRD requirement **C4** promises: everything a
 third party needs to author content packs — oracle tables, step templates, or full state
@@ -121,6 +121,16 @@ in play); see CULTURE_PACKS.md.
 All of these are rejected on import, with the offending field named, if a required field is
 missing or any field is malformed.
 
+## Landmarks
+
+Places from the player's sourcebooks, run as the Loremaster on the **Places** tab: what the
+heroes see, secrets earned by rolls, and the book's situations triggered on arrival, at rest,
+by choice or after repeated failure. The full guide is **[LANDMARK_PACKS.md](LANDMARK_PACKS.md)**;
+a complete invented example is
+[`examples/landmark-pack.example.json`](examples/landmark-pack.example.json). The app ships
+none. A visit's progress is saved on the chronicle (`landmarkVisits`), so a full export
+carries it.
+
 ## Weapons, armour and bestiary
 
 Reference libraries. All rulebook content, so the app ships none; combat works without
@@ -181,7 +191,7 @@ The Export button writes one JSON document:
 ```jsonc
 {
   "format": "wayfarer-export",     // required discriminator
-  "schemaVersion": 14,
+  "schemaVersion": 15,
   "exportedAt": "ISO-8601",
   "chronicle": { /* campaign container incl. company */ },
   "log": [ /* append-only LogEntry records */ ],
@@ -199,6 +209,7 @@ The Export button writes one JSON document:
   "bestiary": [],                   // also accepted as "adversaries"
   "creationRules": null,            // or one object; see CULTURE_PACKS.md
   "heroVariants": [],
+  "landmarks": [],                  // places run as the Loremaster; see LANDMARK_PACKS.md
   "dicePacks": []                   // absent in pre-8 exports; readers default to []
 }
 ```

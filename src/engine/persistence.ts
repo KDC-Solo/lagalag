@@ -9,6 +9,7 @@ import type { LoreTable } from './loreTable.ts';
 import type { DicePack } from './dicePack.ts';
 import type { Calling, Culture } from './culture.ts';
 import type { CreationRules, HeroVariant } from './creation.ts';
+import type { Landmark } from './landmark.ts';
 import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 
 // IndexedDB for chronicle + log + oracle tables + step templates + journeys
@@ -24,7 +25,7 @@ import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 // discriminator. Leave all three alone however many times the product is
 // renamed; they are only ever seen by the code.
 const DB_NAME = 'wayfarer';
-const DB_VERSION = 10;
+const DB_VERSION = 11;
 const CHRONICLE_STORE = 'chronicle';
 const LOG_STORE = 'log';
 const ORACLE_TABLE_STORE = 'oracleTables';
@@ -42,6 +43,7 @@ const ARMOUR_STORE = 'armour';
 const BESTIARY_STORE = 'bestiary';
 const CREATION_RULES_STORE = 'creationRules';
 const HERO_VARIANT_STORE = 'heroVariants';
+const LANDMARK_STORE = 'landmarks';
 const SINGLETON_KEY = 'current';
 
 interface WayfarerDB extends DBSchema {
@@ -114,6 +116,10 @@ interface WayfarerDB extends DBSchema {
     key: string;
     value: HeroVariant;
   };
+  [LANDMARK_STORE]: {
+    key: string;
+    value: Landmark;
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<WayfarerDB>> | null = null;
@@ -161,6 +167,9 @@ function getDb(): Promise<IDBPDatabase<WayfarerDB>> {
           // One record (SINGLETON_KEY): the latest pack's rules win.
           db.createObjectStore(CREATION_RULES_STORE);
           db.createObjectStore(HERO_VARIANT_STORE, { keyPath: 'id' });
+        }
+        if (oldVersion < 11) {
+          db.createObjectStore(LANDMARK_STORE, { keyPath: 'id' });
         }
       },
     });
@@ -336,6 +345,16 @@ export async function putHeroVariant(variant: HeroVariant): Promise<void> {
   await db.put(HERO_VARIANT_STORE, variant);
 }
 
+export async function getAllLandmarks(): Promise<Landmark[]> {
+  const db = await getDb();
+  return db.getAll(LANDMARK_STORE);
+}
+
+export async function putLandmark(landmark: Landmark): Promise<void> {
+  const db = await getDb();
+  await db.put(LANDMARK_STORE, landmark);
+}
+
 export async function getAllWeapons(): Promise<Weapon[]> {
   const db = await getDb();
   return db.getAll(WEAPON_STORE);
@@ -408,4 +427,5 @@ export async function clearAll(): Promise<void> {
   await db.clear(BESTIARY_STORE);
   await db.clear(CREATION_RULES_STORE);
   await db.clear(HERO_VARIANT_STORE);
+  await db.clear(LANDMARK_STORE);
 }

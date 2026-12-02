@@ -9,6 +9,7 @@ export function createChronicle(): Chronicle {
     currentYear: 0,
     season: 'spring',
     currentLocation: '',
+    landmarkVisits: [],
     phaseCount: 0,
     company: [],
     activeHeroId: null,

@@ -7,6 +7,7 @@ import type { Combat } from './combat.ts';
 import type { LoreTable } from './loreTable.ts';
 import { validateDicePack, type DicePack } from './dicePack.ts';
 import { validateCalling, validateCulture, type Calling, type Culture } from './culture.ts';
+import { validateLandmark, type Landmark } from './landmark.ts';
 import { validateCreationRules, validateHeroVariant, type CreationRules, type HeroVariant } from './creation.ts';
 import {
   validateAdversaryTemplate,
@@ -25,6 +26,7 @@ import {
   getAllBestiary,
   getAllCultures,
   getAllHeroVariants,
+  getAllLandmarks,
   getCreationRules,
   getAllWeapons,
   getAllDicePacks,
@@ -44,6 +46,7 @@ import {
   putCulture,
   putCreationRules,
   putHeroVariant,
+  putLandmark,
   putWeapon,
   putDicePack,
   putFellowshipPhase,
@@ -91,6 +94,8 @@ export interface StateEnvelope {
    * Standard of Living, feature descriptions) and special hero kinds. */
   creationRules: CreationRules | null;
   heroVariants: HeroVariant[];
+  /** Places from the player's own sourcebooks (LANDMARK_PACKS.md). */
+  landmarks: Landmark[];
 }
 
 export class ImportError extends Error {}
@@ -115,6 +120,7 @@ export async function exportState(): Promise<StateEnvelope> {
     bestiary,
     creationRules,
     heroVariants,
+    landmarks,
   ] =
     await Promise.all([
       getAllLogEntries(),
@@ -133,6 +139,7 @@ export async function exportState(): Promise<StateEnvelope> {
       getAllBestiary(),
       getCreationRules(),
       getAllHeroVariants(),
+      getAllLandmarks(),
     ]);
   return {
     format: 'wayfarer-export',
@@ -155,6 +162,7 @@ export async function exportState(): Promise<StateEnvelope> {
     bestiary,
     creationRules,
     heroVariants,
+    landmarks,
   };
 }
 
@@ -212,6 +220,7 @@ export interface ContentPackResult {
   bestiaryAdded: number;
   creationRulesLoaded: boolean;
   heroVariantsAdded: number;
+  landmarksAdded: number;
 }
 
 export async function importContentPack(json: string): Promise<ContentPackResult> {
@@ -237,7 +246,9 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     pack.bestiary ?? ((pack as { adversaries?: AdversaryTemplate[] }).adversaries ?? []);
   const incomingRules = (pack as { creationRules?: unknown }).creationRules ?? null;
   const incomingVariants = (pack as { heroVariants?: unknown[] }).heroVariants ?? [];
+  const incomingLandmarks = (pack as { landmarks?: unknown[] }).landmarks ?? [];
   const totalIncoming =
+    incomingLandmarks.length +
     (incomingRules ? 1 : 0) +
     incomingVariants.length +
     incomingTables.length +
@@ -248,7 +259,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     incomingArmour.length +
     incomingBestiary.length;
   if (totalIncoming === 0) {
-    throw new ImportError('No tables, cultures, callings, creation rules, gear or adversaries found in this file.');
+    throw new ImportError('No tables, cultures, callings, creation rules, landmarks, gear or adversaries found in this file.');
   }
 
   const existing = await getAllOracleTables();
@@ -264,6 +275,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     bestiaryAdded: 0,
     creationRulesLoaded: false,
     heroVariantsAdded: 0,
+    landmarksAdded: 0,
   };
 
   // Validate everything before writing anything, so a pack with one bad
@@ -272,6 +284,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   const callings = incomingCallings.map(validateCalling);
   const creationRules = incomingRules ? validateCreationRules(incomingRules) : null;
   const variants = incomingVariants.map(validateHeroVariant);
+  const landmarks = incomingLandmarks.map(validateLandmark);
   const weapons = incomingWeapons.map(validateWeapon);
   const armourPieces = incomingArmour.map(validateArmour);
 
@@ -330,6 +343,11 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   if (creationRules) {
     await putCreationRules(creationRules);
     result.creationRulesLoaded = true;
+  }
+  // A landmark keeps its id on re-import, so visits in progress still find it.
+  for (const landmark of landmarks) {
+    await putLandmark(landmark);
+    result.landmarksAdded++;
   }
   const existingVariants = await getAllHeroVariants();
   for (const variant of variants) {
@@ -392,6 +410,9 @@ export async function importState(json: string): Promise<void> {
   if (envelope.creationRules) await putCreationRules(validateCreationRules(envelope.creationRules));
   for (const variant of envelope.heroVariants ?? []) {
     await putHeroVariant(validateHeroVariant(variant));
+  }
+  for (const landmark of envelope.landmarks ?? []) {
+    await putLandmark(validateLandmark(landmark));
   }
   for (const pack of envelope.dicePacks ?? []) {
     // Validated on the way in: packs are the one part of the envelope a

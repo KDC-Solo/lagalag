@@ -1,0 +1,125 @@
+{
+  "format": "wayfarer-export",
+  "schemaVersion": 15,
+  "packName": "Example landmark (invented — not from any book)",
+  "landmarks": [
+    {
+      "id": "landmark-drowned-mill",
+      "name": "The Drowned Mill",
+      "sourceReference": "Invented for the format documentation",
+      "region": "The Example Vale",
+      "landDanger": "wild",
+      "rumour": "Folk say the old mill on the river still turns at night, though its wheel rotted away long ago.",
+      "startLocation": "yard",
+      "locations": [
+        {
+          "id": "yard",
+          "name": "The Mill-yard",
+          "arrival": "Grey timbers lean over a slow brown river. A woman in a miller's apron sits on the steps, staring at nothing.",
+          "exits": [
+            { "to": "cellar", "label": "Go down into the flooded cellar", "requires": { "flags": ["knows-cellar"] } }
+          ]
+        },
+        {
+          "id": "cellar",
+          "name": "The Flooded Cellar",
+          "arrival": "Black water to the knee, and the creak of a wheel that isn't there.",
+          "exits": [{ "to": "yard", "label": "Climb back to the yard", "requires": {} }]
+        }
+      ],
+      "people": [
+        { "id": "maud", "name": "Maud", "appearance": "A grey-faced woman, flour still on her hands.", "features": ["Patient", "Grieving"], "occupation": "Miller" }
+      ],
+      "reveals": [
+        {
+          "id": "maud-story",
+          "location": "yard",
+          "prompt": "Maud might talk, if someone reaches her.",
+          "skills": ["Enhearten", "Insight", "Healing"],
+          "text": "Her husband went down to the cellar the night the river rose, and the wheel has turned ever since.",
+          "setsFlag": "knows-cellar",
+          "requires": { "flags": ["met-maud"] }
+        },
+        {
+          "id": "old-tale",
+          "prompt": "The old tales of the vale may say something of this place.",
+          "skills": ["Lore"],
+          "text": "Mills on this river were built over springs the Elves once kept clean.",
+          "requires": {}
+        }
+      ],
+      "situations": [
+        {
+          "id": "meet-maud",
+          "title": "Someone on the steps",
+          "trigger": { "kind": "arrive", "location": "yard" },
+          "repeat": false,
+          "requires": {},
+          "steps": [
+            { "type": "narrate", "text": "She looks up as you come near, and then through you." },
+            { "type": "person", "person": "maud" },
+            { "type": "flag", "set": "met-maud" }
+          ]
+        },
+        {
+          "id": "night-wheel",
+          "title": "The wheel at night",
+          "trigger": { "kind": "rest" },
+          "repeat": true,
+          "requires": {},
+          "steps": [
+            { "type": "narrate", "text": "All night the wheel turns, and someone calls a name from under the water." },
+            { "type": "shadow", "source": "Dread", "points": 1, "onFail": [{ "type": "reveal", "reveal": "old-tale" }] }
+          ]
+        },
+        {
+          "id": "maud-flees",
+          "title": "Maud has had enough",
+          "trigger": { "kind": "failures", "atLeast": 2 },
+          "repeat": false,
+          "requires": {},
+          "steps": [
+            { "type": "narrate", "text": "Maud screams at you to leave, and the river answers." },
+            { "type": "combat", "name": "Things from the river", "foes": [{ "adversary": "drowned-one", "count": "perHero" }] }
+          ]
+        },
+        {
+          "id": "rest-the-miller",
+          "title": "Speak to the shape in the water",
+          "trigger": { "kind": "choice", "location": "cellar", "label": "Speak to the shape in the water" },
+          "repeat": false,
+          "requires": {},
+          "steps": [
+            {
+              "type": "council",
+              "prompt": "Convince the drowned miller to let go.",
+              "resistance": 3,
+              "skills": ["Enhearten", "Persuade", "Song"],
+              "attempts": 4,
+              "success": [
+                { "type": "narrate", "text": "The water stills. Upstairs, Maud begins to weep, and then to laugh." },
+                { "type": "resource", "field": "shadow", "amount": -1, "cultures": ["Lantern-folk of the Example Vale"], "text": "Lantern-folk feel the dark lift." }
+              ],
+              "failure": [{ "type": "goto", "location": "yard" }]
+            }
+          ]
+        }
+      ],
+      "adversaries": [
+        {
+          "id": "drowned-one",
+          "name": "Drowned One",
+          "attributeLevel": 3,
+          "endurance": 10,
+          "might": 1,
+          "hate": 2,
+          "parry": 0,
+          "armour": 1,
+          "attacks": [{ "name": "Grasping hands", "rating": 2, "damage": 3, "injury": 12, "special": "" }],
+          "fellAbilities": "Invented: an ability the player reads during the fight.",
+          "sourceReference": "Invented"
+        }
+      ]
+    }
+  ]
+}

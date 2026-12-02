@@ -20,6 +20,7 @@ import {
   clearAll,
   getAllCallings,
   getAllHeroVariants,
+  getAllLandmarks,
   getCreationRules,
   getAllArmour,
   getAllBestiary,
@@ -89,6 +90,8 @@ import { HeroSheet } from './ui/HeroSheet.tsx';
 import { EyePanel } from './ui/EyePanel.tsx';
 import { NewCampaign } from './ui/NewCampaign.tsx';
 import type { CreationRules, HeroVariant } from './engine/creation.ts';
+import type { Landmark } from './engine/landmark.ts';
+import { Places } from './ui/Places.tsx';
 import { CharacterCreation } from './ui/CharacterCreation.tsx';
 import type { Calling, Culture } from './engine/culture.ts';
 import type { AdversaryTemplate, Armour, Weapon } from './engine/gear.ts';
@@ -137,6 +140,7 @@ export default function App() {
   const [armour, setArmour] = useState<Armour[]>([]);
   const [creationRules, setCreationRules] = useState<CreationRules | null>(null);
   const [heroVariants, setHeroVariants] = useState<HeroVariant[]>([]);
+  const [landmarks, setLandmarks] = useState<Landmark[]>([]);
   const [bestiary, setBestiary] = useState<AdversaryTemplate[]>([]);
   const [creating, setCreating] = useState(false);
   /** Tapping a skill on the sheet loads it into the roll panel. */
@@ -213,6 +217,7 @@ export default function App() {
     setCallings(await getAllCallings());
     setCreationRules(await getCreationRules());
     setHeroVariants(await getAllHeroVariants());
+    setLandmarks(await getAllLandmarks());
     setWeapons(await getAllWeapons());
     setArmour(await getAllArmour());
     setBestiary(await getAllBestiary());
@@ -500,6 +505,15 @@ export default function App() {
     setRoutes((r) => [...r, route]);
   }
 
+  /** Landmark visits live on the chronicle; their log entries follow. */
+  async function handleLandmarkApply(next: Chronicle, entries: LogEntry[]) {
+    await putChronicle(next);
+    const stamped = entries.map((e) => stampSession(e, next));
+    for (const entry of stamped) await appendLogEntry(entry);
+    setChronicle(next);
+    setLog((l) => [...l, ...stamped]);
+  }
+
   async function handleBeginCombat(combat: Combat) {
     if (!chronicle) return;
     await putCombat(combat);
@@ -641,6 +655,7 @@ export default function App() {
         r.bestiaryAdded && `${r.bestiaryAdded} adversaries`,
         r.creationRulesLoaded && 'creation rules',
         r.heroVariantsAdded && `${r.heroVariantsAdded} special hero ${r.heroVariantsAdded === 1 ? 'kind' : 'kinds'}`,
+        r.landmarksAdded && `${r.landmarksAdded} ${r.landmarksAdded === 1 ? 'landmark' : 'landmarks'}`,
       ].filter(Boolean);
       setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.` });
     } catch (err) {
@@ -880,7 +895,19 @@ export default function App() {
               </>
             )}
 
-            {!FOCUS_ON_CREATION && tab === 'oracle' && (
+            {tab === 'places' && (
+              <Places
+                chronicle={chronicle}
+                landmarks={landmarks}
+                combatTemplate={stepTemplates.find((t) => t.steps.some((st) => st.type === 'attack')) ?? null}
+                dicePack={activeDicePack}
+                onApply={handleLandmarkApply}
+                onBeginCombat={(c) => void handleBeginCombat(c)}
+                onImportPack={handleImportPack}
+              />
+            )}
+
+            {tab === 'oracle' && (
               <>
                 <div className="view-intro">
                   <h2>Oracle</h2>
@@ -924,7 +951,7 @@ export default function App() {
                 />
               ))}
 
-            {!FOCUS_ON_CREATION && tab === 'combat' &&
+            {tab === 'combat' &&
               (activeCombat && activeCombatTemplate ? (
                 <CombatRunner
                   chronicle={chronicle}

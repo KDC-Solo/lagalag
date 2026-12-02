@@ -3261,3 +3261,75 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 @media (min-width: 1500px) {
   .sheet-page-right > .sheet-section-head:first-child { margin-top: 0; }
 }
+
+/* ===================================================================
+   PLACES. The Loremaster's table: what you see, what happens, what
+   you've learned. Read like a page, never like a form.
+   =================================================================== */
+.places { display: flex; flex-direction: column; gap: var(--space-5); max-width: 64rem; margin: 0 auto; width: 100%; }
+.places-head h2 { margin: 0; font-size: 1.9rem; }
+.place-meta { margin: 0; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-muted); }
+.places-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-4); }
+.place-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 40px rgba(60, 42, 20, 0.12);
+}
+.place-card h3 { margin: 0; font-size: 1.4rem; }
+.place-card .primary { align-self: flex-start; }
+.place-rumour { margin: 0; padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--radius-md); border: 0; }
+.place-rumour p { margin: var(--space-1) 0 0; font-family: var(--font-voice); font-style: italic; font-size: 1.05rem; line-height: 1.5; }
+
+.visit-body { display: flex; flex-direction: column; gap: var(--space-5); }
+.visit-scene, .visit-step, .visit-learned {
+  padding: var(--space-5) var(--space-6);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 18px 40px rgba(60, 42, 20, 0.12);
+}
+.visit-step { display: flex; flex-direction: column; gap: var(--space-4); }
+.visit-arrival, .visit-narration {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  line-height: 1.7;
+}
+.visit-arrival::first-letter {
+  float: left;
+  font-family: var(--font-voice);
+  font-size: 3.3em;
+  line-height: 0.85;
+  padding: 0.06em 0.1em 0 0;
+  color: var(--gold-text);
+}
+.visit-people { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); clear: both; }
+.person-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 14rem;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+.visit-actions { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-3); }
+.visit-actions .choice { text-align: left; }
+.visit-try { display: flex; flex-direction: column; gap: var(--space-3); }
+.visit-learned h3 { margin: 0 0 var(--space-3); font-size: 1.2rem; }
+.visit-learned p {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--rule);
+  font-style: italic;
+  line-height: 1.6;
+}
+.visit-step .primary { align-self: flex-start; }
+
+.visit-try > .primary, .visit-try > .ghost { align-self: flex-start; }

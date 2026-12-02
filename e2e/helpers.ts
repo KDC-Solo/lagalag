@@ -30,7 +30,7 @@ export async function createHeroFromSheet(page: Page, name = 'Idis') {
 }
 
 export async function openTab(page: Page, label: string) {
-  if (FOCUS_ON_CREATION && label !== 'Company') {
+  if (FOCUS_ON_CREATION && !['Company', 'Places', 'Oracle', 'Combat'].includes(label)) {
     throw new Error(`Tab "${label}" is gated while character creation is the focus.`);
   }
   // The tabs speak in the book's voice; specs keep the plain names.

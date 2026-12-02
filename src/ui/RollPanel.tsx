@@ -45,6 +45,11 @@ interface Props {
   successDiceDelta?: number;
   /** F7.4 — the player's own face art for the tap-selection dice. Purely
    * decorative; null (the default) draws plain numerals. */
+  /** The Attribute to roll against when the skill doesn't decide it
+   * (a Shadow test: Valour uses Heart, Wisdom uses Wits). */
+  initialAttribute?: AttributeName;
+  /** The story acts on this roll: once rolled, it can't be rolled again. */
+  oneShot?: boolean;
   dicePack?: DicePack | null;
 }
 
@@ -65,6 +70,8 @@ export function RollPanel({
   initialTargetNumber,
   successDiceDelta,
   dicePack = null,
+  initialAttribute,
+  oneShot = false,
 }: Props) {
   const rankPool = skillOptions ?? hero.skills;
   const [skillName, setSkillName] = useState<string>(
@@ -77,7 +84,7 @@ export function RollPanel({
    * attacks against Strength (p.29); the player can still pick another,
    * which then sticks for this panel. */
   const attribute: AttributeName =
-    chosenAttribute ?? (skillOptions ? 'strength' : (skillAttribute(skillName) ?? 'heart'));
+    chosenAttribute ?? initialAttribute ?? skillAttribute(skillName) ?? (skillOptions ? 'strength' : 'heart');
   const [favourMode, setFavourMode] = useState<FavourMode>(initialFavourMode ?? 'normal');
   /** A Favoured skill rolls two Feat dice and keeps the better. The
    * hero's sheet already records which are Favoured, so the roll starts
@@ -323,7 +330,7 @@ export function RollPanel({
       )}
 
       {phase.kind === 'resolved' && (
-        <RollResult result={phase.result} skillName={phase.skillName} dicePack={dicePack} onReset={reset} />
+        <RollResult result={phase.result} skillName={phase.skillName} dicePack={dicePack} onReset={oneShot ? undefined : reset} />
       )}
     </section>
   );
@@ -351,7 +358,8 @@ function RollResult({
   result: SkillRollResult;
   skillName: string;
   dicePack: DicePack | null;
-  onReset: () => void;
+  /** Omitted for a one-off roll the story acts on: no re-rolling it. */
+  onReset?: () => void;
 }) {
   const verdict = result.success ? DEGREE_LABEL[result.degreeOfSuccess] ?? 'Success' : 'Failure';
   const featLabel =
@@ -387,9 +395,11 @@ function RollResult({
       {result.rune && <p className="roll-flag good">Gandalf rune — automatic success.</p>}
       {result.eye && <p className="roll-flag bad">Eye of Sauron — a consequence for the story.</p>}
 
-      <button className="primary" onClick={onReset} autoFocus>
-        Roll again
-      </button>
+      {onReset && (
+        <button className="primary" onClick={onReset} autoFocus>
+          Roll again
+        </button>
+      )}
     </div>
   );
 }

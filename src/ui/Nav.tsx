@@ -1,4 +1,4 @@
-export type TabId = 'company' | 'oracle' | 'journey' | 'combat' | 'fellowship' | 'chronicle' | 'templates';
+export type TabId = 'company' | 'places' | 'oracle' | 'journey' | 'combat' | 'fellowship' | 'chronicle' | 'templates';
 
 interface TabDef {
   id: TabId;
@@ -8,6 +8,7 @@ interface TabDef {
 
 const TABS: TabDef[] = [
   { id: 'company', label: 'The Company', icon: '🧑‍🤝‍🧑' },
+  { id: 'places', label: 'Places', icon: '🏞️' },
   { id: 'oracle', label: 'The Oracle', icon: '🔮' },
   { id: 'journey', label: 'The Road', icon: '🗺️' },
   { id: 'combat', label: 'Battle', icon: '⚔️' },
@@ -25,7 +26,9 @@ const TABS: TabDef[] = [
  */
 export const FOCUS_ON_CREATION = true;
 
-const FOCUSED_TABS: readonly TabId[] = ['company'];
+// Landmarks run as the Loremaster, so they need the Oracle (for what the
+// book doesn't cover) and Battle (for what waits there).
+const FOCUSED_TABS: readonly TabId[] = ['company', 'places', 'oracle', 'combat'];
 
 interface Props {
   active: TabId;

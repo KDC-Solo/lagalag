@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import examplePackRaw from '../../examples/landmark-pack.example.json?raw';
+import {
+  attemptReveal,
+  availableChoices,
+  availableExits,
+  availableReveals,
+  chooseSituation,
+  completeStep,
+  councilAttempt,
+  councilState,
+  currentStep,
+  enterLocation,
+  foeCount,
+  LandmarkError,
+  rest,
+  shadowGain,
+  startVisit,
+  validateLandmark,
+  type Step,
+} from './landmark.ts';
+
+const landmark = validateLandmark(JSON.parse(examplePackRaw).landmarks[0]);
+
+/** Run the queue through, taking each roll's/choice's first branch given. */
+function drain(visit: ReturnType<typeof startVisit>, pick: (s: Step) => Step[] = () => []) {
+  let v = visit;
+  for (let i = 0; i < 50 && currentStep(v); i++) v = completeStep(landmark, v, pick(currentStep(v)!.step));
+  return v;
+}
+
+describe('a visit reveals only what is earned', () => {
+  it('starts at the start location and springs its arrival situation', () => {
+    const v = startVisit(landmark);
+    expect(v.location).toBe('yard');
+    expect(currentStep(v)?.step).toMatchObject({ type: 'narrate' });
+    // While something is happening, nothing else is on offer.
+    expect(availableReveals(landmark, v)).toEqual([]);
+    expect(availableExits(landmark, v)).toEqual([]);
+  });
+
+  it('applies bookkeeping steps by itself and leaves the player only the beats', () => {
+    const v = drain(startVisit(landmark));
+    expect(v.peopleMet).toEqual(['maud']);
+    expect(v.flags).toContain('met-maud');
+    expect(v.situationsDone).toContain('meet-maud');
+  });
+
+  it('gates secrets behind rolls, and exits behind what was learned', () => {
+    let v = drain(startVisit(landmark));
+    expect(availableReveals(landmark, v).map((r) => r.id)).toEqual(['maud-story', 'old-tale']);
+    expect(availableExits(landmark, v)).toEqual([]);
+    v = attemptReveal(landmark, v, 'maud-story', true);
+    expect(v.revealed).toContain('maud-story');
+    expect(availableExits(landmark, v).map((e) => e.to)).toEqual(['cellar']);
+  });
+
+  it('springs a situation when the heroes keep failing', () => {
+    let v = drain(startVisit(landmark));
+    v = attemptReveal(landmark, v, 'maud-story', false);
+    expect(currentStep(v)).toBeNull();
+    v = attemptReveal(landmark, v, 'old-tale', false);
+    expect(currentStep(v)?.situationId).toBe('maud-flees');
+  });
+
+  it('runs a branch in place of the step that chose it', () => {
+    let v = drain(startVisit(landmark));
+    v = attemptReveal(landmark, v, 'maud-story', true);
+    v = enterLocation(landmark, v, 'cellar');
+    expect(availableChoices(landmark, v).map((s) => s.id)).toEqual(['rest-the-miller']);
+    v = chooseSituation(landmark, v, 'rest-the-miller');
+    const council = currentStep(v)!.step;
+    expect(council.type).toBe('council');
+    v = councilAttempt(v, true, 0);
+    expect(councilState(v)).toBe('open');
+    v = councilAttempt(v, true, 2); // 1 + two Success icons
+    expect(councilState(v)).toBe('won');
+    v = completeStep(landmark, v, council.type === 'council' ? council.failure : []);
+    // The failure branch's goto is applied without the player.
+    expect(v.location).toBe('yard');
+    expect(availableChoices(landmark, v)).toEqual([]);
+  });
+
+  it('loses a council when its attempts run out', () => {
+    let v = drain(startVisit(landmark));
+    v = attemptReveal(landmark, v, 'maud-story', true);
+    v = chooseSituation(landmark, enterLocation(landmark, v, 'cellar'), 'rest-the-miller');
+    for (let i = 0; i < 4; i++) v = councilAttempt(v, false, 0);
+    expect(councilState(v)).toBe('lost');
+  });
+
+  it('repeats a repeatable rest situation every night', () => {
+    let v = drain(startVisit(landmark));
+    v = drain(rest(landmark, v));
+    v = rest(landmark, v);
+    expect(currentStep(v)?.situationId).toBe('night-wheel');
+  });
+});
+
+describe('numbers', () => {
+  it('scales foes to the company as books do', () => {
+    expect(foeCount('perHero', 3)).toBe(3);
+    expect(foeCount('perTwoHeroes', 3)).toBe(2);
+    expect(foeCount('perTwoHeroes', 1)).toBe(1);
+    expect(foeCount(2, 4)).toBe(2);
+  });
+
+  it('caps Shadow at maximum Hope and lets a test reduce it (core p.137)', () => {
+    expect(shadowGain(2, 0, 0, 12)).toBe(2);
+    expect(shadowGain(2, 1, 0, 12)).toBe(1);
+    expect(shadowGain(2, 3, 0, 12)).toBe(0);
+    expect(shadowGain(3, 0, 11, 12)).toBe(1);
+  });
+});
+
+describe('validation', () => {
+  it('refuses a pack whose references dangle', () => {
+    const raw = JSON.parse(examplePackRaw).landmarks[0];
+    raw.locations[0].exits[0].to = 'nowhere';
+    expect(() => validateLandmark(raw)).toThrow(LandmarkError);
+    const raw2 = JSON.parse(examplePackRaw).landmarks[0];
+    raw2.situations[2].steps[1].foes[0].adversary = 'nobody';
+    expect(() => validateLandmark(raw2)).toThrow(/unknown adversary/);
+  });
+
+  it('names the bad step type', () => {
+    const raw = JSON.parse(examplePackRaw).landmarks[0];
+    raw.situations[0].steps[0] = { type: 'dance' };
+    expect(() => validateLandmark(raw)).toThrow(/not a step type/);
+  });
+});
