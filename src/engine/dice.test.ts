@@ -148,23 +148,11 @@ describe('resolveSkillRoll — weary (F1.9, F1.15)', () => {
   });
 });
 
-describe('resolveSkillRoll — Hope spend (F1.9)', () => {
-  it('adds the attribute value to the total when Hope is spent', () => {
-    const withoutHope = resolveSkillRoll({
-      featDice: [5],
-      favourMode: 'normal',
-      successDice: [1],
-      targetNumber: 0,
-    });
-    const withHope = resolveSkillRoll({
-      featDice: [5],
-      favourMode: 'normal',
-      successDice: [1],
-      targetNumber: 0,
-      hopeSpent: true,
-      attributeValue: 6,
-    });
-    expect(withHope.total).toBe(withoutHope.total + 6);
+describe('Miserable (core p.137)', () => {
+  it('turns an Eye into a failure whatever the total', () => {
+    const base = { featDice: ['eye' as const], favourMode: 'normal' as const, successDice: [6, 6, 6] as (1 | 2 | 3 | 4 | 5 | 6)[], targetNumber: 10 };
+    expect(resolveSkillRoll(base).success).toBe(true);
+    expect(resolveSkillRoll({ ...base, miserable: true }).success).toBe(false);
   });
 });
 

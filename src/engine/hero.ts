@@ -85,6 +85,8 @@ export function createQuickStartHero(name: string): Hero {
     ...hero,
     attributes: { strength: 4, heart: 4, wits: 4 },
     skills,
+    // Wits + 12, the commonest culture base: enough that foes can miss.
+    parry: 16,
     resources: { ...hero.resources, endurance: 24, hope: 12, enduranceMax: 24, hopeMax: 12 },
   };
 }

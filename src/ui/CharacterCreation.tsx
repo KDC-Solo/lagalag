@@ -151,7 +151,9 @@ export function CharacterCreation({
   const finalSkills = peSkills ?? baseSkills;
   const finalProfs = peProfs ?? baseProfs;
   const pe = creationRules?.previousExperience ?? null;
-  const pePoints = variant?.previousExperiencePoints ?? pe?.points ?? 0;
+  // A lone hero has more to draw on (Strider Mode p.4); a variant's own
+  // number (an Elf-lord's) takes precedence.
+  const pePoints = variant?.previousExperiencePoints ?? (companySize === 1 ? pe?.soloPoints : undefined) ?? pe?.points ?? 0;
   const peLeft = pe
     ? pePoints - pointsSpent(pe.skillCosts, baseSkills, finalSkills) - pointsSpent(pe.proficiencyCosts, baseProfs, finalProfs)
     : 0;

@@ -95,6 +95,9 @@ export function RollPanel({
   const effectiveFavour: FavourMode =
     favourTouched || initialFavourMode ? favourMode : isFavouredSkill ? 'favoured' : favourMode;
   const [hopeSpent, setHopeSpent] = useState(false);
+  /** A Distinctive Feature fits the roll: Hope buys two dice, not one. */
+  const [inspired, setInspired] = useState(false);
+  const hopeDice = hopeSpent ? (inspired ? 2 : 1) : 0;
   /** N7/F5.7 — every computed value is overridable; blank = computed TN. */
   const [tnOverride, setTnOverride] = useState<string>(
     initialTargetNumber !== undefined ? String(initialTargetNumber) : '',
@@ -103,7 +106,7 @@ export function RollPanel({
   // Phase 7 — optional polish; every path below still works with it off.
   const dice3d = useDice3d();
 
-  const { weary } = deriveHeroStates(hero);
+  const { weary, miserable } = deriveHeroStates(hero);
   const skillRank = rankPool[skillName] ?? 0;
   const attributeValue = hero.attributes[attribute];
 
@@ -117,7 +120,7 @@ export function RollPanel({
       companySize,
       favourMode: effectiveFavour,
       weary,
-      successDiceDelta,
+      successDiceDelta: (successDiceDelta ?? 0) + hopeDice,
       targetNumberOverride: tn !== undefined && Number.isFinite(tn) ? tn : undefined,
     });
 
@@ -152,8 +155,8 @@ export function RollPanel({
       successDice,
       targetNumber: requirement.targetNumber,
       weary,
+      miserable,
       hopeSpent,
-      attributeValue,
     });
     setPhase({ kind: 'resolved', result, skillName });
     onResolved({ skillName, result, inputMode: diceInputMode });
@@ -242,9 +245,21 @@ export function RollPanel({
           </div>
 
           <label className="hope-toggle">
-            <input type="checkbox" checked={hopeSpent} onChange={(e) => setHopeSpent(e.target.checked)} />
-            Spend Hope (+{attributeValue})
+            <input
+              type="checkbox"
+              checked={hopeSpent}
+              disabled={hero.resources.hope <= 0}
+              onChange={(e) => setHopeSpent(e.target.checked)}
+            />
+            Spend 1 Hope for an extra Success die ({hero.resources.hope} left)
           </label>
+          {hopeSpent && (
+            <label className="hope-toggle">
+              <input type="checkbox" checked={inspired} onChange={(e) => setInspired(e.target.checked)} />
+              Inspired: one of your Distinctive Features fits this roll, so Hope buys two dice
+            </label>
+          )}
+          {miserable && <p role="status">Miserable — an Eye on the Feat die means failure, whatever the total.</p>}
 
           {weary && <p role="status">Weary — Success dice showing 1–3 will count as zero.</p>}
           {(successDiceDelta ?? 0) !== 0 && (

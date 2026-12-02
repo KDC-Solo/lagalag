@@ -76,6 +76,10 @@ export interface Hero {
    */
   wounded?: boolean;
   woundTreated?: boolean;
+  /** Days a Severe Injury takes to mend (core p.101). */
+  injuryDays?: number;
+  /** Dying: needs a successful HEALING roll within about an hour (p.101). */
+  dying?: boolean;
   /** F1.1 — chosen at creation. Favoured skills roll an extra Feat die
    * in the book; the app surfaces them so the player can apply that,
    * rather than asserting the rule itself. Optional for heroes made

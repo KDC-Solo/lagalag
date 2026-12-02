@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addHero } from './company.ts';
-import { addAdversary, createAdversary, createCombat } from './combat.ts';
+import { createCombat, foeFromTemplate } from './combat.ts';
 import { createChronicle } from './chronicle.ts';
 import { createFellowshipPhase } from './fellowshipPhase.ts';
 import { createHero } from './hero.ts';
@@ -21,10 +21,7 @@ function makeContext() {
     stepTemplateId: 't1',
   });
   const phase = createFellowshipPhase({ year: 2954, location: 'Bree', stepTemplateId: 't1', heroIds: [hero.id] });
-  const combat = addAdversary(
-    createCombat({ name: 'Ambush', stepTemplateId: 't1', heroIds: [hero.id] }),
-    createAdversary({ name: 'Orc' }),
-  );
+  const combat = createCombat({ name: 'Ambush', heroIds: [hero.id], foes: [foeFromTemplate({ id: 'o', name: 'Orc', attributeLevel: 3, endurance: 12, might: 1, hate: 2, parry: 0, armour: 1, attacks: [], fellAbilities: '', sourceReference: '' })] });
   const context = buildRenderContext({ chronicle, journeys: [journey], fellowshipPhases: [phase], combats: [combat] });
   return { chronicle, hero, journey, phase, combat, context };
 }

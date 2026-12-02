@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createChronicle } from './chronicle.ts';
 import { createLoreTable, updateLoreCell } from './loreTable.ts';
 import { createDicePack, setPackFace } from './dicePack.ts';
-import { addAdversary, createAdversary, createCombat } from './combat.ts';
+import { createCombat, foeFromTemplate } from './combat.ts';
 import { createFellowshipPhase } from './fellowshipPhase.ts';
 import { createJourney, saveAsRoute } from './journey.ts';
 import { createLogEntry } from './log.ts';
@@ -54,10 +54,7 @@ function seedJourneyContent() {
     stepTemplateId: template.id,
     heroIds: ['h1'],
   });
-  const combat = addAdversary(
-    createCombat({ name: 'Ambush', stepTemplateId: template.id, heroIds: ['h1'], openingVolleys: 1 }),
-    createAdversary({ name: 'Orc', endurance: 12, hate: 2 }),
-  );
+  const combat = createCombat({ name: 'Ambush', heroIds: ['h1'], foes: [foeFromTemplate({ id: 'o', name: 'Orc', attributeLevel: 3, endurance: 12, might: 1, hate: 2, parry: 0, armour: 1, attacks: [], fellAbilities: '', sourceReference: '' })] });
   const loreTable = updateLoreCell(createLoreTable(), '4', 2, 'focus', 'Journey');
   const dicePack = setPackFace(createDicePack('Hand-inked'), 'feat-rune', 'data:image/png;base64,iVBORw0KGgo=');
   return { table, template, journey, route, fellowshipPhase, combat, loreTable, dicePack };

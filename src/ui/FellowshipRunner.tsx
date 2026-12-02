@@ -4,6 +4,7 @@ import {
   recordFellowshipEvent,
   recordMilestoneAward,
   recordSkillRoll,
+  spendHopeIfUsed,
   recordTableRoll,
 } from '../engine/actions.ts';
 import { EXPERIENCE_MILESTONES, InsufficientExperienceError, type ExperienceCurrency } from '../engine/experience.ts';
@@ -170,10 +171,11 @@ function StepUI({
         initialSkillName={step.skillName}
         onResolved={({ skillName, result, inputMode }) => {
           const entry = recordSkillRoll(hero.id, skillName, result, inputMode, phase.id);
+          const hope = spendHopeIfUsed(chronicle, hero.id, result, phase.id);
           onApply({
-            chronicle,
+            chronicle: hope.chronicle,
             phase: completeStep(phase, result.success ? 'success' : 'failure'),
-            logEntries: [entry],
+            logEntries: [entry, ...hope.entries],
           });
         }}
       />
@@ -181,7 +183,7 @@ function StepUI({
   }
 
   if (step.type === 'attack') {
-    // Attack steps only make sense inside a combat (CombatRunner) — a
+    // Attack steps only make sense inside a battle — a
     // template mixing them into a Fellowship phase gets a skip, not a dead end.
     return (
       <div key={step.id}>

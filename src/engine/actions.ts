@@ -274,3 +274,20 @@ export function recordExperienceSpend(
   });
   return { chronicle: replaceHero(chronicle, updatedHero), logEntry };
 }
+
+/**
+ * A roll on which Hope was spent costs the hero a point of Hope (core
+ * p.18). Callers apply this in the same save as the roll's other
+ * consequences, so the point can't be lost to a stale copy of the
+ * chronicle.
+ */
+export function spendHopeIfUsed(
+  chronicle: Chronicle,
+  heroId: string,
+  result: SkillRollResult,
+  journeyId?: string,
+): { chronicle: Chronicle; entries: LogEntry[] } {
+  if (!result.hopeSpent) return { chronicle, entries: [] };
+  const r = changeResource(chronicle, heroId, 'hope', -1, chronicle.diceInputMode, journeyId);
+  return { chronicle: r.chronicle, entries: [r.logEntry] };
+}

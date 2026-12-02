@@ -11,7 +11,7 @@ import {
   type Armour,
   type Weapon,
 } from './gear.ts';
-import { adversaryFromTemplate } from './combat.ts';
+import { foeFromTemplate } from './combat.ts';
 
 const sword: Weapon = {
   id: 'w1', name: 'Sword', damage: 4, injury: '16', load: 2,
@@ -69,23 +69,18 @@ describe('validation (the import boundary)', () => {
   });
 });
 
-describe('adversaryFromTemplate', () => {
-  it('spawns a live combatant carrying its armour, leaving the template alone', () => {
+describe('foeFromTemplate', () => {
+  it('spawns a live foe with its stat block structured, leaving the template alone', () => {
     const template = validateAdversaryTemplate({
       id: 't1', name: 'Orc Soldier', attributeLevel: 4, endurance: 12,
       might: 1, hate: 2, parry: 3, armour: 2,
-      attacks: [{ name: 'Axe', rating: 3, damage: 5, injury: 18, special: '' }],
+      attacks: [{ name: 'Axe', rating: 3, damage: 5, injury: 18, special: 'Pierce, Break Shield' }],
       fellAbilities: 'Hate Sunlight',
     });
-    const live = adversaryFromTemplate(template);
-    expect(live.name).toBe('Orc Soldier');
-    expect(live.endurance).toBe(12);
-    expect(live.hate).toBe(2);
-    expect(live.armourRating).toBe(2);
-    expect(live.status).toBe('active');
-    // The stat block survives as notes so it's readable mid-fight.
-    expect(live.notes).toContain('Axe 3 (5/18)');
-    expect(live.notes).toContain('Hate Sunlight');
+    const live = foeFromTemplate(template);
+    expect(live).toMatchObject({ name: 'Orc Soldier', endurance: 12, enduranceMax: 12, hate: 2, armour: 2, status: 'active', wounds: 0 });
+    expect(live.attacks[0]).toEqual({ name: 'Axe', rating: 3, damage: 5, injury: 18, specials: ['Pierce', 'Break Shield'], ranged: false });
+    live.endurance = 0;
     expect(template.endurance).toBe(12); // untouched
   });
 });

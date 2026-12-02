@@ -7,6 +7,7 @@ import {
   recordLoreRoll,
   recordOracleAnswer,
   recordSkillRoll,
+  spendHopeIfUsed,
   recordTableRoll,
   undoResourceChange,
 } from './engine/actions.ts';
@@ -61,7 +62,6 @@ import type { Chronicle, DiceInputMode, Hero, LogEntry } from './engine/types.ts
 import { defaultOracleTables } from './data/oracleTables.ts';
 import { defaultJourneyContent } from './data/journeyStepTemplates.ts';
 import { defaultFellowshipStepTemplate } from './data/fellowshipStepTemplate.ts';
-import { defaultCombatStepTemplate } from './data/combatStepTemplate.ts';
 import { CompanyOverview } from './ui/CompanyOverview.tsx';
 import { HeroForm } from './ui/HeroForm.tsx';
 import { RollPanel } from './ui/RollPanel.tsx';
@@ -73,8 +73,7 @@ import { JourneyRunner } from './ui/JourneyRunner.tsx';
 import { StepTemplateEditor } from './ui/StepTemplateEditor.tsx';
 import { FellowshipPlanner } from './ui/FellowshipPlanner.tsx';
 import { FellowshipRunner } from './ui/FellowshipRunner.tsx';
-import { CombatPlanner } from './ui/CombatPlanner.tsx';
-import { CombatRunner } from './ui/CombatRunner.tsx';
+import { Battle } from './ui/Battle.tsx';
 import { ChroniclePanel } from './ui/ChroniclePanel.tsx';
 import { LorePanel } from './ui/LorePanel.tsx';
 import { DicePackEditor } from './ui/DicePackEditor.tsx';
@@ -105,7 +104,6 @@ import {
 } from './engine/eyeAwareness.ts';
 import { requestPersistence } from './engine/storage.ts';
 
-const COMBAT_TEMPLATE_SEEDED_KEY = 'wayfarer.seeded.combat-template';
 const LORE_TABLE_SEEDED_KEY = 'wayfarer.seeded.lore-table';
 const INITIAL_SEED_KEY = 'wayfarer.seeded.initial';
 
@@ -179,18 +177,9 @@ export default function App() {
       tables = [...defaultOracleTables(), ...journeyTables];
       for (const t of tables) await putOracleTable(t);
       const fellowshipTemplate = defaultFellowshipStepTemplate();
-      templates = [journeyTemplate, fellowshipTemplate, defaultCombatStepTemplate()];
+      templates = [journeyTemplate, fellowshipTemplate];
       for (const t of templates) await putStepTemplate(t);
-    } else if (tables.length > 0 && !localStorage.getItem(COMBAT_TEMPLATE_SEEDED_KEY)) {
-      // Campaigns started before Phase 5 shipped already pass the first-run
-      // check above, so the combat template gets its own one-time seed. The
-      // marker (localStorage is for small settings, PRD §9) rather than a
-      // "does one exist" scan means deleting the template is respected.
-      const combatTemplate = defaultCombatStepTemplate();
-      await putStepTemplate(combatTemplate);
-      templates = [...templates, combatTemplate];
     }
-    localStorage.setItem(COMBAT_TEMPLATE_SEEDED_KEY, '1');
     if (tables.length === 0) {
       // Lost the seed race — re-read what the winning pass wrote.
       tables = await getAllOracleTables();
@@ -342,21 +331,27 @@ export default function App() {
     const activeHero = getActiveHero(chronicle);
     if (!activeHero) return;
     const entry = recordSkillRoll(activeHero.id, params.skillName, params.result, params.inputMode);
+    // Hope spent on the roll is taken in the same save (core p.18).
+    const hope = spendHopeIfUsed(chronicle, activeHero.id, params.result);
+    let next = hope.chronicle;
 
     // Strider Mode p.13: an Eye on a roll outside combat raises Eye
     // Awareness by 1, win or lose. Rolls made from this panel are always
-    // outside combat — the combat runner has its own path.
-    const eye = chronicle.eyeAwareness;
+    // outside combat — battles have their own path.
+    const eye = next.eyeAwareness;
     const increase = eye?.enabled ? eyeIncreaseForRoll({ eye: params.result.eye, inCombat: false }) : 0;
-    if (eye && increase > 0) {
-      const next = adjustEyeScore(eye, increase);
-      await persist({ ...chronicle, eyeAwareness: next }, entry);
-      await appendEyeEntry(
-        `The Eye stirs — Eye Awareness ${eye.score} → ${next.score} (threshold ${huntThreshold(next)}).`,
-      );
-      return;
+    if (eye && increase > 0) next = { ...next, eyeAwareness: adjustEyeScore(eye, increase) };
+    await persist(next, entry);
+    for (const e of hope.entries) {
+      const stamped = stampSession(e, next);
+      await appendLogEntry(stamped);
+      setLog((l) => [...l, stamped]);
     }
-    await persist(chronicle, entry);
+    if (eye && increase > 0) {
+      await appendEyeEntry(
+        `The Eye stirs — Eye Awareness ${eye.score} → ${next.eyeAwareness!.score} (threshold ${huntThreshold(next.eyeAwareness!)}).`,
+      );
+    }
   }
 
   async function appendEyeEntry(prose: string) {
@@ -606,7 +601,6 @@ export default function App() {
       await clearAll();
       // Let the first-run seeding run again for the wiped content.
       localStorage.removeItem(INITIAL_SEED_KEY);
-      localStorage.removeItem(COMBAT_TEMPLATE_SEEDED_KEY);
       localStorage.removeItem(LORE_TABLE_SEEDED_KEY);
       localStorage.removeItem(ACTIVE_DICE_PACK_KEY);
       setActiveDicePackId(null);
@@ -685,9 +679,6 @@ export default function App() {
     ? (stepTemplates.find((t) => t.id === activeFellowshipPhase.stepTemplateId) ?? null)
     : null;
   const activeCombat = combats.find((c) => c.id === activeCombatId) ?? null;
-  const activeCombatTemplate = activeCombat
-    ? (stepTemplates.find((t) => t.id === activeCombat.stepTemplateId) ?? null)
-    : null;
 
   const activeDicePack = dicePacks.find((p) => p.id === activeDicePackId) ?? null;
   const hasCompany = chronicle.company.length > 0;
@@ -899,7 +890,6 @@ export default function App() {
               <Places
                 chronicle={chronicle}
                 landmarks={landmarks}
-                combatTemplate={stepTemplates.find((t) => t.steps.some((st) => st.type === 'attack')) ?? null}
                 dicePack={activeDicePack}
                 onApply={handleLandmarkApply}
                 onBeginCombat={(c) => void handleBeginCombat(c)}
@@ -951,25 +941,18 @@ export default function App() {
                 />
               ))}
 
-            {tab === 'combat' &&
-              (activeCombat && activeCombatTemplate ? (
-                <CombatRunner
-                  chronicle={chronicle}
-                  combat={activeCombat}
-                  template={activeCombatTemplate}
-                  oracleTables={oracleTables}
-                  log={log}
-                  onApply={handleCombatApply}
-                  onDismiss={() => setActiveCombatId(null)}
-                />
-              ) : (
-                <CombatPlanner
-                  company={chronicle.company}
-                  stepTemplates={stepTemplates}
-                  bestiary={bestiary}
-                  onBegin={handleBeginCombat}
-                />
-              ))}
+            {tab === 'combat' && (
+              <Battle
+                chronicle={chronicle}
+                combat={activeCombat}
+                bestiary={bestiary}
+                log={log.filter((e) => activeCombat && e.journeyId === activeCombat.id)}
+                dicePack={activeDicePack}
+                onBegin={handleBeginCombat}
+                onApply={({ chronicle: c, combat, entries }) => void handleCombatApply({ chronicle: c, combat, logEntries: entries })}
+                onDismiss={() => setActiveCombatId(null)}
+              />
+            )}
 
             {!FOCUS_ON_CREATION && tab === 'fellowship' &&
               (activeFellowshipPhase && activeFellowshipTemplate ? (

@@ -22,6 +22,8 @@ export interface StandardOfLivingRow {
 
 export interface PreviousExperienceRules {
   points: number;
+  /** Points for a hero who adventures alone (Strider Mode p.4 gives 15). */
+  soloPoints?: number;
   /** Cost to reach rank 1, 2, 3… — skillCosts[0] buys rank 1. Its length
    * is the highest rank Previous Experience can buy. */
   skillCosts: number[];
@@ -315,6 +317,7 @@ export function validateCreationRules(value: unknown): CreationRules {
     }),
     previousExperience: {
       points: number(who, 'previousExperience.points', pe.points),
+      soloPoints: pe.soloPoints === undefined ? undefined : number(who, 'previousExperience.soloPoints', pe.soloPoints),
       skillCosts: numbers(who, 'previousExperience.skillCosts', pe.skillCosts),
       proficiencyCosts: numbers(who, 'previousExperience.proficiencyCosts', pe.proficiencyCosts),
       text: text(who, 'previousExperience.text', pe.text),

@@ -67,31 +67,6 @@ test('journey: plan, run a leg step, pause survives reload (N4)', async ({ page 
   await expect(page.getByRole('heading', { name: /Journey: Bree → Rivendell/ })).toBeVisible();
 });
 
-test('combat: begin with an adversary, act, adjust the overview', async ({ page }, testInfo) => {
-  await createHero(page);
-  await openTab(page, 'Combat');
-
-  await page.getByLabel('Name', { exact: true }).first().fill('Ambush at the ford');
-  const adversaryFieldset = page.getByRole('group', { name: 'Adversaries' });
-  await adversaryFieldset.getByLabel('Name').fill('Orc Soldier');
-  await adversaryFieldset.getByLabel('Endurance').fill('12');
-  await adversaryFieldset.getByLabel('Hate').fill('2');
-  await adversaryFieldset.getByRole('button', { name: 'Add adversary' }).click();
-  await shot(page, '06-combat-plan', testInfo.project.name);
-  await page.getByRole('button', { name: '⚔️ Begin combat' }).click();
-
-  await expect(page.getByRole('heading', { name: /Ambush at the ford — Round 1/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Orc Soldier' })).toBeVisible();
-
-  // The default round template opens with the declare-action prompt.
-  await expect(page.getByText(/declare their action/)).toBeVisible();
-  await shot(page, '07-combat-running', testInfo.project.name);
-
-  // F5.6/F5.7 — tap an adversary pool from the overview.
-  await page.getByRole('button', { name: 'Decrease Orc Soldier endurance' }).click();
-  await expect(page.getByText('Endurance 11')).toBeVisible();
-});
-
 test('chronicle: session, prose, filter', async ({ page }, testInfo) => {
   await createHero(page);
   await openTab(page, 'Chronicle');
@@ -118,12 +93,11 @@ test('fellowship: advance the year and open the first hero turn', async ({ page 
   await shot(page, '09-fellowship', testInfo.project.name);
 });
 
-test('templates: the three default templates ship', async ({ page }, testInfo) => {
+test('templates: the default templates ship', async ({ page }, testInfo) => {
   await createHero(page);
   await openTab(page, 'Setup');
 
   await expect(page.getByRole('button', { name: 'Standard Journey Leg', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Standard Fellowship Phase', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Standard Combat Round', exact: true })).toBeVisible();
   await shot(page, '10-templates', testInfo.project.name);
 });

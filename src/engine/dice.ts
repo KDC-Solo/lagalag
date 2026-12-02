@@ -49,12 +49,18 @@ export interface SkillRollInput {
    * Success dice only, not the Feat die, which already has its own special
    * faces — check this against your book if the ruling differs. */
   weary?: boolean;
+  /** Miserable (core p.137): an Eye on the Feat die is a failure, whatever
+   * the total. Spending Hope is not here: it adds Success dice before the
+   * roll (core p.18), so it is part of the dice rolled. */
+  miserable?: boolean;
+  /** Hope was spent for the roll's extra dice; recorded so the caller
+   * can take the point (actions.ts, spendHopeIfUsed). */
   hopeSpent?: boolean;
-  /** Required when hopeSpent — the relevant attribute value is added to the total. */
-  attributeValue?: number;
 }
 
 export interface SkillRollResult {
+  /** A point of Hope was spent on this roll and must be taken from the hero. */
+  hopeSpent: boolean;
   featDieUsed: FeatDieFace;
   discardedFeatDie?: FeatDieFace;
   successDiceRolled: SuccessDieFace[];
@@ -80,13 +86,12 @@ export function resolveSkillRoll(input: SkillRollInput): SkillRollResult {
   const sixCount = effectiveSuccessValues.filter((v) => v === 6).length;
 
   const successSum = effectiveSuccessValues.reduce((a, b) => a + b, 0);
-  const hopeBonus = input.hopeSpent ? (input.attributeValue ?? 0) : 0;
-  const total = featNumeric + successSum + hopeBonus;
+  const total = featNumeric + successSum;
 
   // F1.7: rune is an automatic success regardless of total. Eye counts as
   // zero but does not itself force a failure — it's judged on the total
   // like any other roll, just handicapped.
-  const success = rune ? true : total >= input.targetNumber;
+  const success = rune ? true : eye && input.miserable ? false : total >= input.targetNumber;
 
   const degreeOfSuccess: DegreeOfSuccess = !success
     ? 'none'
@@ -97,6 +102,7 @@ export function resolveSkillRoll(input: SkillRollInput): SkillRollResult {
         : 'success';
 
   return {
+    hopeSpent: input.hopeSpent ?? false,
     featDieUsed: used,
     discardedFeatDie: discarded,
     successDiceRolled: input.successDice,

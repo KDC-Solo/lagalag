@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCombat, takeExtraAction, beginNextRound } from './combat.ts';
+import { mainActionsAllowed } from './combat.ts';
 import { createHero } from './hero.ts';
 import { adjustResourceChange, heroEffects, repeatWoundOutcome } from './variantRules.ts';
 import type { Hero } from './types.ts';
@@ -43,12 +43,8 @@ describe('a further Wound for a resilient hero', () => {
 });
 
 describe('extra main actions', () => {
-  it('rerun the turn for the same hero and reset each round', () => {
-    let combat = createCombat({ name: 'Ambush', stepTemplateId: 't', heroIds: [lord.id] });
-    combat = { ...combat, currentStepIndex: 3 };
-    combat = takeExtraAction(combat, lord.id);
-    expect(combat.currentStepIndex).toBe(0);
-    expect(combat.extraActionsTaken[lord.id]).toBe(1);
-    expect(beginNextRound({ ...combat, betweenRounds: true }).extraActionsTaken).toEqual({});
+  it('give a variant hero more main actions each round', () => {
+    expect(mainActionsAllowed(plain)).toBe(1);
+    expect(mainActionsAllowed(lord)).toBe(2);
   });
 });

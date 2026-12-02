@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { changeResource, recordSkillRoll } from '../engine/actions.ts';
-import { adversaryFromTemplate, createCombat, type Combat } from '../engine/combat.ts';
+import { changeResource, recordSkillRoll, spendHopeIfUsed } from '../engine/actions.ts';
+import { createCombat, foeFromTemplate, type Combat } from '../engine/combat.ts';
 import {
   attemptReveal,
   availableChoices,
@@ -22,7 +22,6 @@ import {
   type Step,
 } from '../engine/landmark.ts';
 import { createLogEntry } from '../engine/log.ts';
-import type { StepTemplate } from '../engine/stepTemplate.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
 import { RollPanel } from './RollPanel.tsx';
@@ -30,8 +29,6 @@ import { RollPanel } from './RollPanel.tsx';
 interface Props {
   chronicle: Chronicle;
   landmarks: Landmark[];
-  /** The step template combats run with; null when none exists yet. */
-  combatTemplate: StepTemplate | null;
   dicePack: DicePack | null;
   /** Save the chronicle (visits live on it) and append these entries. */
   onApply: (chronicle: Chronicle, entries: LogEntry[]) => Promise<void> | void;
@@ -53,7 +50,7 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, combatTemplate, dicePack, onApply, onBeginCombat, onImportPack }: Props) {
+export function Places({ chronicle, landmarks, dicePack, onApply, onBeginCombat, onImportPack }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
@@ -157,7 +154,6 @@ export function Places({ chronicle, landmarks, combatTemplate, dicePack, onApply
       chronicle={chronicle}
       landmark={landmark}
       visit={active}
-      combatTemplate={combatTemplate}
       dicePack={dicePack}
       save={saveVisit}
       prose={prose}
@@ -171,7 +167,6 @@ function VisitView({
   chronicle,
   landmark,
   visit,
-  combatTemplate,
   dicePack,
   save,
   prose,
@@ -180,7 +175,6 @@ function VisitView({
   chronicle: Chronicle;
   landmark: Landmark;
   visit: LandmarkVisit;
-  combatTemplate: StepTemplate | null;
   dicePack: DicePack | null;
   save: (visit: LandmarkVisit, entries?: LogEntry[], base?: Chronicle) => Promise<void> | void;
   prose: (visit: LandmarkVisit, text: string) => LogEntry;
@@ -223,8 +217,7 @@ function VisitView({
           step={step.step}
           title={landmark.situations.find((s) => s.id === step.situationId)?.title ?? ''}
           hero={hero}
-          combatTemplate={combatTemplate}
-          dicePack={dicePack}
+              dicePack={dicePack}
           save={save}
           prose={prose}
           onBeginCombat={onBeginCombat}
@@ -261,10 +254,11 @@ function VisitView({
                 oneShot
                 onResolved={({ skillName, result, inputMode }) => {
                   const next = attemptReveal(landmark, visit, trying.id, result.success);
-                  const entries = [recordSkillRoll(hero.id, skillName, result, inputMode, visit.id)];
+                  const hope = spendHopeIfUsed(chronicle, hero.id, result, visit.id);
+                  const entries = [recordSkillRoll(hero.id, skillName, result, inputMode, visit.id), ...hope.entries];
                   if (result.success) entries.push(prose(next, trying.text));
                   setPending(() => () => {
-                    void save(next, entries);
+                    void save(next, entries, hope.chronicle);
                     setTrying(null);
                     setPending(null);
                     setNotice(result.success ? null : 'Nothing comes of it, this time. You can try again, though not without cost.');
@@ -354,7 +348,6 @@ function StepView({
   step,
   title,
   hero,
-  combatTemplate,
   dicePack,
   save,
   prose,
@@ -366,7 +359,6 @@ function StepView({
   step: Step;
   title: string;
   hero: Hero | undefined;
-  combatTemplate: StepTemplate | null;
   dicePack: DicePack | null;
   save: (visit: LandmarkVisit, entries?: LogEntry[], base?: Chronicle) => Promise<void> | void;
   prose: (visit: LandmarkVisit, text: string) => LogEntry;
@@ -439,11 +431,14 @@ function StepView({
           skillLabel="Skill"
           oneShot
           onResolved={({ skillName, result, inputMode }) =>
-            then(() =>
-              void save(completeStep(landmark, visit, result.success ? step.success : step.failure), [
-                recordSkillRoll(hero.id, skillName, result, inputMode, visit.id),
-              ]),
-            )
+            then(() => {
+              const hope = spendHopeIfUsed(chronicle, hero.id, result, visit.id);
+              void save(
+                completeStep(landmark, visit, result.success ? step.success : step.failure),
+                [recordSkillRoll(hero.id, skillName, result, inputMode, visit.id), ...hope.entries],
+                hope.chronicle,
+              );
+            })
           }
         />
         {continueButton}
@@ -476,11 +471,14 @@ function StepView({
             skillLabel="Skill"
             oneShot
             onResolved={({ skillName, result, inputMode }) =>
-              then(() =>
-                void save(councilAttempt(visit, result.success, result.sixCount), [
-                  recordSkillRoll(hero.id, skillName, result, inputMode, visit.id),
-                ]),
-              )
+              then(() => {
+                const hope = spendHopeIfUsed(chronicle, hero.id, result, visit.id);
+                void save(
+                  councilAttempt(visit, result.success, result.sixCount),
+                  [recordSkillRoll(hero.id, skillName, result, inputMode, visit.id), ...hope.entries],
+                  hope.chronicle,
+                );
+              })
             }
           />
         ) : state === 'open' ? null : (
@@ -505,25 +503,20 @@ function StepView({
         <p className="visit-narration">
           {step.name}: {summarise(foes.map((f) => f.name))}.
         </p>
-        {combatTemplate ? (
-          <button
-            className="primary"
-            onClick={() => {
-              const combat = createCombat({
-                name: step.name,
-                stepTemplateId: combatTemplate.id,
-                heroIds: chronicle.company.map((h) => h.id),
-                adversaries: foes.map((f) => adversaryFromTemplate(f)),
-              });
-              void save(completeStep(landmark, visit), [prose(visit, `${step.name}: ${summarise(foes.map((f) => f.name))}.`)]);
-              onBeginCombat(combat);
-            }}
-          >
-            To arms!
-          </button>
-        ) : (
-          <p role="status">There is no combat round template yet; make one on the Setup tab, then come back.</p>
-        )}
+        <button
+          className="primary"
+          onClick={() => {
+            const combat = createCombat({
+              name: step.name,
+              heroIds: chronicle.company.map((h) => h.id),
+              foes: foes.map((f) => foeFromTemplate(f)),
+            });
+            void save(completeStep(landmark, visit), [prose(visit, `${step.name}: ${summarise(foes.map((f) => f.name))}.`)]);
+            onBeginCombat(combat);
+          }}
+        >
+          To arms!
+        </button>
       </>,
     );
   }
@@ -567,10 +560,10 @@ function StepView({
     const ability = step.source === 'Dread' ? 'Valour' : 'Wisdom';
     const finish = (base: Chronicle, entries: LogEntry[], failed: boolean) =>
       void save(completeStep(landmark, visit, failed ? (step.onFail ?? []) : []), entries, base);
-    const applyGain = (reduce: number, extra: LogEntry[]) => {
-      const h = shadowBase.company[shadowIndex];
+    const applyGain = (reduce: number, extra: LogEntry[], startFrom: Chronicle = shadowBase) => {
+      const h = startFrom.company[shadowIndex];
       const gain = shadowGain(step.points, reduce, h.resources.shadow, h.resources.hopeMax || h.resources.hope);
-      let base = shadowBase;
+      let base = startFrom;
       const entries = [...shadowEntries, ...extra];
       if (gain > 0) {
         const r = changeResource(base, h.id, 'shadow', gain, chronicle.diceInputMode, visit.id);
@@ -613,11 +606,14 @@ function StepView({
             initialAttribute={ability === 'Valour' ? 'heart' : 'wits'}
             oneShot
             onResolved={({ skillName, result, inputMode }) =>
-              then(() =>
-                applyGain(result.success ? 1 + result.sixCount : 0, [
-                  recordSkillRoll(current.id, skillName, result, inputMode, visit.id),
-                ]),
-              )
+              then(() => {
+                const hope = spendHopeIfUsed(shadowBase, current.id, result, visit.id);
+                applyGain(
+                  result.success ? 1 + result.sixCount : 0,
+                  [recordSkillRoll(current.id, skillName, result, inputMode, visit.id), ...hope.entries],
+                  hope.chronicle,
+                );
+              })
             }
           />
         ) : (

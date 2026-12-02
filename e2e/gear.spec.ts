@@ -60,14 +60,13 @@ test('a bestiary foe spawns with its stat block instead of being retyped', async
   await importGear(page);
 
   await openTab(page, 'Combat');
-  const plan = page.locator('.roll-panel').first();
-  await plan.getByLabel('From your bestiary').selectOption({ index: 1 });
-  await plan.getByRole('button', { name: 'Add', exact: true }).first().click();
-
-  const entry = plan.locator('fieldset:has-text("Adversaries") li').first();
-  await expect(entry).toContainText('Testfoe');
-  await expect(entry).toContainText('Endurance 16');
-  await expect(entry).toContainText('Axe 3 (5/18, Pierce)');
+  await page.getByLabel('Foes from your bestiary').selectOption({ label: 'Testfoe' });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('button', { name: 'Begin the fight' }).click();
+  const foe = page.locator('.combatant.foe-side');
+  await expect(foe).toContainText('Testfoe');
+  await expect(foe).toContainText('16 / 16');
+  await expect(foe).toContainText('Axe 3 (5/18, Pierce)');
 });
 
 test('a favoured skill rolls Favoured without being told', async ({ page }) => {

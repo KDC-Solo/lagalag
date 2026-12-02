@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { recordJourneyEvent, recordSkillRoll, recordTableRoll } from '../engine/actions.ts';
+import { recordJourneyEvent, recordSkillRoll,
+  spendHopeIfUsed, recordTableRoll } from '../engine/actions.ts';
 import type { OracleTable } from '../engine/oracleTable.ts';
 import {
   abandonJourney,
@@ -205,8 +206,9 @@ function StepUI({
         successDiceDelta={successDiceDeltaForTerrain(waypoint.terrainModifier)}
         onResolved={({ skillName, result, inputMode }) => {
           const entry = recordSkillRoll(hero.id, skillName, result, inputMode, journey.id);
+          const hope = spendHopeIfUsed(chronicle, hero.id, result, journey.id);
           const updated = completeStep(journey, result.success ? 'success' : 'failure');
-          onApply({ chronicle, journey: updated, logEntries: [entry] });
+          onApply({ chronicle: hope.chronicle, journey: updated, logEntries: [entry, ...hope.entries] });
         }}
       />
     );
@@ -239,7 +241,7 @@ function StepUI({
   }
 
   if (step.type === 'attack') {
-    // Attack steps only make sense inside a combat (CombatRunner) — a
+    // Attack steps only make sense inside a battle — a
     // template mixing them into a journey gets a skip, not a dead end.
     return (
       <div key={step.id}>
