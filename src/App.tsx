@@ -913,6 +913,8 @@ export default function App() {
                 onApply={handleLandmarkApply}
                 onBeginCombat={(c) => void handleBeginCombat(c)}
                 onImportPack={handleImportPack}
+                fightUnderWay={activeCombat?.status === 'in-progress' ? activeCombat.name : null}
+                onOpenBattle={() => setTab('combat')}
               />
             )}
 
@@ -970,6 +972,7 @@ export default function App() {
                 onBegin={handleBeginCombat}
                 onApply={({ chronicle: c, combat, entries }) => void handleCombatApply({ chronicle: c, combat, logEntries: entries })}
                 onDismiss={() => setActiveCombatId(null)}
+                onOpenPlaces={() => setTab('places')}
               />
             )}
 

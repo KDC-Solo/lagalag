@@ -39,6 +39,9 @@ interface Props {
   onApply: (chronicle: Chronicle, entries: LogEntry[]) => Promise<void> | void;
   onBeginCombat: (combat: Combat) => void;
   onImportPack: (file: File) => void;
+  /** A fight is in progress on the Battle tab. */
+  fightUnderWay?: string | null;
+  onOpenBattle?: () => void;
 }
 
 const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = {
@@ -55,7 +58,7 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
@@ -201,6 +204,8 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
 
   return (
     <VisitView
+      fightUnderWay={fightUnderWay ?? null}
+      onOpenBattle={onOpenBattle}
       maps={maps}
       worldMap={landmark.mapPosition ? (maps.find((m) => m.id === landmark.mapPosition!.map) ?? null) : null}
       landmarks={landmarks}
@@ -217,6 +222,8 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
 }
 
 function VisitView({
+  fightUnderWay,
+  onOpenBattle,
   maps,
   worldMap,
   landmarks,
@@ -228,6 +235,8 @@ function VisitView({
   prose,
   onBeginCombat,
 }: {
+  fightUnderWay: string | null;
+  onOpenBattle?: () => void;
   maps: WorldMap[];
   worldMap: WorldMap | null;
   landmarks: Landmark[];
@@ -266,6 +275,19 @@ function VisitView({
         </p>
         <h2>{here?.name ?? landmark.name}</h2>
       </header>
+
+      {fightUnderWay && (
+        <div className="fight-banner" role="status">
+          <span>
+            <b>{fightUnderWay}</b> is under way.
+          </span>
+          {onOpenBattle && (
+            <button className="primary" onClick={onOpenBattle}>
+              Go to the battle
+            </button>
+          )}
+        </div>
+      )}
 
       {step ? (
         <StepView
@@ -592,6 +614,10 @@ function StepView({
       <>
         <p className="visit-narration">
           {step.name}: {summarise(foes.map((f) => f.name))}.
+        </p>
+        <p className="make-hint">
+          <b>To arms!</b> starts the fight and takes you to the Battle tab. When it's over, or if you want to try
+          something other than blades while it lasts, come back here: the story goes on.
         </p>
         <button
           className="primary"

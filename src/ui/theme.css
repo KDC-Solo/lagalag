@@ -3585,3 +3585,18 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
   overflow: hidden;
 }
 .roll-odds-meter span { display: block; height: 100%; background: var(--accent); }
+
+/* A fight elsewhere: where it is, and the way there. */
+.fight-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--danger);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 10%, var(--bg-elevated));
+}

@@ -70,6 +70,8 @@ interface Props {
   onBegin: (combat: Combat) => void;
   onApply: (params: BattleApply) => void;
   onDismiss: () => void;
+  /** Opens the Places tab, where a landmark's fight is started. */
+  onOpenPlaces?: () => void;
 }
 
 /**
@@ -78,8 +80,8 @@ interface Props {
  * the choices — and, playing alone, decides for the foes where the book
  * says the Loremaster would (Strider Mode p.15).
  */
-export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss }: Props) {
-  if (!combat) return <BattleSetup chronicle={chronicle} bestiary={bestiary} onBegin={onBegin} />;
+export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss, onOpenPlaces }: Props) {
+  if (!combat) return <BattleSetup chronicle={chronicle} bestiary={bestiary} onBegin={onBegin} onOpenPlaces={onOpenPlaces} />;
 
   const heroOf = (id: string) => chronicle.company.find((h) => h.id === id);
   const decided = combat.status === 'in-progress' ? combatDecided(combat) : null;
@@ -1272,10 +1274,12 @@ function BattleSetup({
   chronicle,
   bestiary,
   onBegin,
+  onOpenPlaces,
 }: {
   chronicle: Chronicle;
   bestiary: AdversaryTemplate[];
   onBegin: (c: Combat) => void;
+  onOpenPlaces?: () => void;
 }) {
   const [name, setName] = useState('');
   const [foes, setFoes] = useState<Foe[]>([]);
@@ -1297,6 +1301,18 @@ function BattleSetup({
           fights your own story brings.
         </p>
       </header>
+      {(chronicle.landmarkVisits ?? []).some((v) => v.status === 'active' && v.queue[0]?.step.type === 'combat') && (
+        <div className="fight-banner" role="status">
+          <span>
+            A fight is waiting in <b>Places</b>: go there and press <b>To arms!</b> to begin it here, foes and all.
+          </span>
+          {onOpenPlaces && (
+            <button className="primary" onClick={onOpenPlaces}>
+              Go to Places
+            </button>
+          )}
+        </div>
+      )}
       <div className="battle-panel">
         <label className="make-field">
           <span className="label-caps">Name this fight</span>
