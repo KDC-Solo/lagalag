@@ -604,10 +604,19 @@ function VisitView({
 }
 
 /** The listed skills with this hero's ranks, for a roll limited to them. */
+/** The ranks a roll may use. Valour and Wisdom are ratings, not skills, but
+ * a book may call for either (looking into a Seeing Stone takes Wisdom). */
 function pick(hero: Hero, skills: string[]): Record<string, number> {
   const out: Record<string, number> = {};
-  for (const s of skills) out[s] = hero.skills[s] ?? 0;
+  for (const s of skills) out[s] = s === 'Valour' ? hero.valour : s === 'Wisdom' ? hero.wisdom : (hero.skills[s] ?? 0);
   return out;
+}
+
+/** Valour is rolled with Heart and Wisdom with Wits, as in a Shadow test. */
+function ratingAttribute(skills: string[]): 'heart' | 'wits' | undefined {
+  if (skills[0] === 'Valour') return 'heart';
+  if (skills[0] === 'Wisdom') return 'wits';
+  return undefined;
 }
 
 function StepView({
@@ -700,6 +709,7 @@ function StepView({
           diceInputMode={chronicle.diceInputMode}
           dicePack={dicePack}
           skillOptions={pick(hero, step.skills)}
+          initialAttribute={ratingAttribute(step.skills)}
           skillLabel="Skill"
           oneShot
           onResolved={({ skillName, result, inputMode }) =>

@@ -107,7 +107,7 @@ A situation is a list of steps, played in order. Branching steps nest their cons
 | `reveal` | `reveal` | Grants a reveal without a roll (e.g. a vision). |
 | `goto` | `location` | Moves the company (and fires that location's arrival). |
 | `choice` | `prompt`, `options: [{label, steps}]` | The player decides; the chosen option's steps run next. |
-| `roll` | `prompt`, `skills`, `success`, `failure` | One hero rolls one of the skills; a branch runs. |
+| `roll` | `prompt`, `skills`, `success`, `failure` | One hero rolls one of the skills; a branch runs. `skills` may name `Valour` or `Wisdom`: the hero's rating is rolled, with Heart or Wits, as in a Shadow test. |
 | `shadow` | `source`, `points`, `onFail`? | Every hero gains Shadow from `Dread`, `Greed`, `Sorcery` or `Misdeed`. Except for a Misdeed, each makes a Shadow test (Valour for Dread, Wisdom otherwise, core p.137): a success cancels 1 point plus 1 per Success icon. Shadow never rises past maximum Hope. `onFail` runs once if anyone failed. |
 | `resource` | `field`, `amount`, `cultures`?, `text`? | Endurance, Hope, Fatigue or Shadow change for every hero, or only those of the named cultures. |
 | `combat` | `name`, `foes: [{adversary, count}]`, `volleys?` | A fight begins on the Battle tab. `count` is a number, `"perHero"` or `"perTwoHeroes"`, as books scale foes. `volleys` (0-4, default 1) is how many opening volleys come before close quarters (core p.94): 0 for an ambush or a fight that starts hand to hand. The player can change it before the fight. |
