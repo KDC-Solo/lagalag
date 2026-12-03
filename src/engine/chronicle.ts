@@ -62,7 +62,8 @@ export function advanceYear(chronicle: Chronicle): Chronicle {
   const eye = chronicle.eyeAwareness;
   return {
     ...chronicle,
-    currentYear: chronicle.currentYear + 1,
+    // 0 means the player never set a year: there is no "next" one to name.
+    currentYear: chronicle.currentYear > 0 ? chronicle.currentYear + 1 : 0,
     phaseCount: chronicle.phaseCount + 1,
     eyeAwareness: eye ? resetEyeScore(eye) : eye,
   };

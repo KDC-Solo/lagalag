@@ -291,3 +291,38 @@ export function spendHopeIfUsed(
   const r = changeResource(chronicle, heroId, 'hope', -1, chronicle.diceInputMode, journeyId);
   return { chronicle: r.chronicle, entries: [r.logEntry] };
 }
+
+/**
+ * The rest that opens a Fellowship Phase. It lasts a week or more (core
+ * p.118), long enough for prolonged rests to restore all Endurance, even
+ * at a Wounded hero's slower pace (p.74, Strength per rest), and each hero
+ * recovers Hope equal to their Heart (p.119). A Wound may take longer to
+ * mend than the rest lasts (p.101), so the Wounded box is left to the
+ * player, with a reminder.
+ */
+export function restAtFellowshipStart(
+  chronicle: Chronicle,
+  fellowshipPhaseId: string,
+): { chronicle: Chronicle; logEntries: LogEntry[] } {
+  let next = chronicle;
+  const logEntries: LogEntry[] = [];
+  for (const hero of chronicle.company) {
+    const mode = chronicle.diceInputMode;
+    const endurance = setResource(next, hero.id, 'endurance', hero.resources.enduranceMax, mode, fellowshipPhaseId);
+    next = endurance.chronicle;
+    const hope = changeResource(next, hero.id, 'hope', hero.attributes.heart, mode, fellowshipPhaseId);
+    next = hope.chronicle;
+    const gained = (hope.logEntry.payload.to as number) - (hope.logEntry.payload.from as number);
+    logEntries.push(
+      recordFellowshipEvent(
+        fellowshipPhaseId,
+        hero.id,
+        `${hero.name} rests: Endurance is back to ${hero.resources.enduranceMax}, and ${gained} Hope returns.` +
+          (hero.wounded ? ' Still Wounded: clear the box on the sheet once the injury has had its days to mend.' : ''),
+      ),
+      endurance.logEntry,
+      hope.logEntry,
+    );
+  }
+  return { chronicle: next, logEntries };
+}

@@ -6,7 +6,7 @@ import { createHero, openTab } from './helpers.ts';
 
 const BESTIARY = JSON.stringify({
   format: 'wayfarer-export',
-  schemaVersion: 15,
+  schemaVersion: 16,
   bestiary: [
     {
       id: 'invented-foe',
@@ -39,8 +39,21 @@ test('a backup through the footer asks, then restores', async ({ page }) => {
   await createHero(page, 'Ottarr');
   const backup = JSON.stringify({
     format: 'wayfarer-export',
-    schemaVersion: 15,
-    chronicle: { id: 'c1', name: 'Restored', createdAt: new Date().toISOString(), company: [], currentYear: 2965, diceInputMode: 'app-rolls' },
+    schemaVersion: 16,
+    chronicle: {
+      id: 'c1',
+      schemaVersion: 16,
+      createdAt: new Date().toISOString(),
+      currentYear: 2965,
+      season: 'spring',
+      currentLocation: '',
+      landmarkVisits: [],
+      phaseCount: 0,
+      company: [],
+      activeHeroId: null,
+      diceInputMode: 'app-rolls',
+      sessionList: [],
+    },
     log: [],
   });
   let asked = '';

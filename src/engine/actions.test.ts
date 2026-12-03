@@ -10,6 +10,7 @@ import {
   recordOracleAnswer,
   recordSkillRoll,
   recordTableRoll,
+  restAtFellowshipStart,
   setResource,
   undoResourceChange,
 } from './actions.ts';
@@ -186,5 +187,23 @@ describe('recordExperienceSpend', () => {
     expect(() =>
       recordExperienceSpend(chronicle, hero.id, 'adventure', 1, { kind: 'valour', newRank: 1 }),
     ).toThrow(InsufficientExperienceError);
+  });
+});
+
+describe('restAtFellowshipStart', () => {
+  it('restores Endurance, returns Hope equal to Heart up to the maximum, and logs it', () => {
+    const base = createHero({ name: 'Rest' });
+    const hero = {
+      ...base,
+      attributes: { strength: 5, heart: 4, wits: 5 },
+      wounded: true,
+      resources: { ...base.resources, endurance: 3, enduranceMax: 25, hope: 9, hopeMax: 11 },
+    };
+    const { chronicle, logEntries } = restAtFellowshipStart(addHero(createChronicle(), hero), 'phase-1');
+    expect(chronicle.company[0].resources.endurance).toBe(25);
+    expect(chronicle.company[0].resources.hope).toBe(11);
+    expect(chronicle.company[0].wounded).toBe(true);
+    expect(logEntries[0].prose).toMatch(/2 Hope returns\. Still Wounded/);
+    expect(logEntries.every((e) => e.journeyId === 'phase-1')).toBe(true);
   });
 });

@@ -49,12 +49,16 @@ describe('sessions (F6.1)', () => {
 
 describe('advanceYear (F4.1)', () => {
   it('increments both the year and the phase count', () => {
-    let c = createChronicle();
+    let c = { ...createChronicle(), currentYear: 2965 };
     c = advanceYear(c);
-    expect(c.currentYear).toBe(1);
+    expect(c.currentYear).toBe(2966);
     expect(c.phaseCount).toBe(1);
     c = advanceYear(c);
-    expect(c.currentYear).toBe(2);
+    expect(c.currentYear).toBe(2967);
     expect(c.phaseCount).toBe(2);
+  });
+
+  it('leaves a year that was never set unset', () => {
+    expect(advanceYear(createChronicle()).currentYear).toBe(0);
   });
 });

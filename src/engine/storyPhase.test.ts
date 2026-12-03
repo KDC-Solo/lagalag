@@ -11,7 +11,7 @@ const none = { visits: [], landmarks: [landmark], combat: null, journey: null, f
 
 describe('storyPhase', () => {
   it('is the Adventuring Phase between places when nothing is under way', () => {
-    expect(storyPhase(none)).toEqual({ phase: 'adventuring', doing: 'Between places', tab: 'places' });
+    expect(storyPhase(none)).toEqual({ phase: 'adventuring', doing: 'Between places', tab: 'places', canRest: false });
   });
 
   it('names the landmark being explored', () => {
@@ -29,6 +29,16 @@ describe('storyPhase', () => {
     expect(storyPhase({ ...none, visits: [visit], combat: { ...combat, status: 'ended' } }).tab).toBe('places');
   });
 
+  it('opens the Fellowship Phase once an adventure has ended since the last rest', () => {
+    const left = { ...visit, status: 'left', startedAt: '2026-12-02T10:00:00Z' } as LandmarkVisit;
+    expect(storyPhase({ ...none, visits: [left] }).canRest).toBe(true);
+    expect(storyPhase({ ...none, visits: [left], lastRestAt: '2026-12-01T00:00:00Z' }).canRest).toBe(true);
+    expect(storyPhase({ ...none, visits: [left], lastRestAt: '2026-12-03T00:00:00Z' }).canRest).toBe(false);
+    // Not while anything is under way.
+    expect(storyPhase({ ...none, visits: [left, visit] }).canRest).toBe(false);
+    expect(storyPhase({ ...none, visits: [left], journey: { status: 'in-progress' } as Journey }).canRest).toBe(false);
+  });
+
   it('is on the road during a journey', () => {
     expect(storyPhase({ ...none, journey: { status: 'in-progress' } as Journey })).toMatchObject({ doing: 'On the road', tab: 'journey' });
   });
@@ -38,6 +48,7 @@ describe('storyPhase', () => {
       phase: 'fellowship',
       doing: 'Resting between adventures',
       tab: 'fellowship',
+      canRest: true,
     });
   });
 });

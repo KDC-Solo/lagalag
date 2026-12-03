@@ -73,9 +73,9 @@ describe('resets', () => {
   it('a Fellowship phase resets it for the Adventure phase that follows (p.13)', () => {
     const chronicle = createChronicle();
     const eye = adjustEyeScore(setStartingScore(createEyeAwareness(), 2), 9);
-    const next = advanceYear({ ...chronicle, eyeAwareness: eye });
+    const next = advanceYear({ ...chronicle, currentYear: 2965, eyeAwareness: eye });
     expect(next.eyeAwareness?.score).toBe(2);
-    expect(next.currentYear).toBe(1);
+    expect(next.currentYear).toBe(2966);
   });
 
   it('leaves chronicles that predate the tracker alone', () => {

@@ -131,9 +131,11 @@ function PhaseLine({ phase, tab, onGo }: { phase: StoryPhase; tab: TabId; onGo: 
         <p>
           {phase.phase === 'fellowship'
             ? 'You are resting now.'
-            : phase.doing === 'Between places'
-              ? 'You are adventuring, between places. Choose where to go next in Places, or ask the Oracle what happens on the way.'
-              : 'You are adventuring now. When this adventure ends, you rest.'}
+            : phase.canRest
+              ? 'You are between places. If this adventure is over, the Fellowship tab lets the company rest. If not, choose where to go next in Places.'
+              : phase.doing === 'Between places'
+                ? 'You are adventuring, between places. Choose where to go next in Places, or ask the Oracle what happens on the way.'
+                : 'You are adventuring now. When this adventure ends, the Fellowship tab appears so the company can rest.'}
         </p>
       </details>
     </div>

@@ -74,7 +74,7 @@ export function FellowshipRunner({ chronicle, phase, template, oracleTables, onA
 
   return (
     <section className="roll-panel">
-      <h3>Fellowship Phase — Year {phase.year}</h3>
+      <h3>Fellowship Phase{phase.year > 0 ? ` — Year ${phase.year}` : ''}</h3>
       <p>
         Hero {workingPhase.currentHeroIndex + 1}/{workingPhase.heroOrder.length}: {hero.name}
       </p>
@@ -313,7 +313,7 @@ function PatronErrandView({
 
   return (
     <section className="roll-panel">
-      <h3>Fellowship Phase complete — Year {phase.year}</h3>
+      <h3>Fellowship Phase complete{phase.year > 0 ? ` — Year ${phase.year}` : ''}</h3>
       <label>
         Next patron errand
         <input value={errand} onChange={(e) => setErrand(e.target.value)} />

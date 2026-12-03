@@ -36,10 +36,14 @@ interface Props {
   liveJourney: boolean;
   liveCombat: boolean;
   liveFellowship: boolean;
+  /** The Fellowship Phase can be used now: shown even in focus mode. */
+  restAvailable: boolean;
 }
 
-export function Nav({ active, onChange, liveJourney, liveCombat, liveFellowship }: Props) {
-  const tabs = FOCUS_ON_CREATION ? TABS.filter((t) => FOCUSED_TABS.includes(t.id)) : TABS;
+export function Nav({ active, onChange, liveJourney, liveCombat, liveFellowship, restAvailable }: Props) {
+  const tabs = FOCUS_ON_CREATION
+    ? TABS.filter((t) => FOCUSED_TABS.includes(t.id) || (t.id === 'fellowship' && (restAvailable || active === 'fellowship')))
+    : TABS;
   if (tabs.length < 2) return null;
   return (
     <nav className="nav" aria-label="Sections">

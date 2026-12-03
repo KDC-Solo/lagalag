@@ -11,6 +11,7 @@ import {
   spendHopeIfUsed,
   recordTableRoll,
   undoResourceChange,
+  restAtFellowshipStart,
 } from './engine/actions.ts';
 import { createFellowshipPhase, type FellowshipPhase } from './engine/fellowshipPhase.ts';
 import type { Combat } from './engine/combat.ts';
@@ -548,15 +549,19 @@ export default function App() {
 
   async function handleBeginFellowshipPhase(stepTemplateId: string) {
     if (!chronicle) return;
-    const nextChronicle = advanceYear(chronicle);
+    const advanced = advanceYear(chronicle);
     const phase = createFellowshipPhase({
-      year: nextChronicle.currentYear,
-      location: nextChronicle.currentLocation,
+      year: advanced.currentYear,
+      location: advanced.currentLocation,
       stepTemplateId,
-      heroIds: nextChronicle.company.map((h) => h.id),
+      heroIds: advanced.company.map((h) => h.id),
     });
+    const { chronicle: nextChronicle, logEntries } = restAtFellowshipStart(advanced, phase.id);
     await putChronicle(nextChronicle);
     await putFellowshipPhase(phase);
+    const stamped = logEntries.map((e) => stampSession(e, nextChronicle));
+    for (const entry of stamped) await appendLogEntry(entry);
+    setLog((l) => [...l, ...stamped]);
     setChronicle(nextChronicle);
     setFellowshipPhases((p) => [...p, phase]);
     setActiveFellowshipPhaseId(phase.id);
@@ -698,6 +703,16 @@ export default function App() {
     ? (stepTemplates.find((t) => t.id === activeFellowshipPhase.stepTemplateId) ?? null)
     : null;
   const activeCombat = combats.find((c) => c.id === activeCombatId) ?? null;
+  const phase = chronicle
+    ? storyPhase({
+        visits: chronicle.landmarkVisits,
+        landmarks,
+        combat: activeCombat,
+        journey: activeJourney,
+        fellowship: activeFellowshipPhase,
+        lastRestAt: fellowshipPhases.reduce<string | null>((a, p) => (!a || p.createdAt > a ? p.createdAt : a), null),
+      })
+    : null;
 
   const activeDicePack = dicePacks.find((p) => p.id === activeDicePackId) ?? null;
   const hasCompany = chronicle.company.length > 0;
@@ -739,21 +754,16 @@ export default function App() {
             liveJourney={activeJourney?.status === 'in-progress'}
             liveCombat={activeCombat?.status === 'in-progress'}
             liveFellowship={activeFellowshipPhase?.status === 'in-progress'}
+            restAvailable={!!phase?.canRest}
           />
         )}
         <TextSizeControl />
       </header>
-      {hasCompany && (
+      {hasCompany && phase && (
         <WorldBand
           chronicle={chronicle}
           onChange={(patch) => void persist({ ...chronicle, ...patch })}
-          phase={storyPhase({
-            visits: chronicle.landmarkVisits,
-            landmarks,
-            combat: activeCombat,
-            journey: activeJourney,
-            fellowship: activeFellowshipPhase,
-          })}
+          phase={phase}
           tab={tab}
           onGo={setTab}
         />
@@ -990,7 +1000,7 @@ export default function App() {
               />
             )}
 
-            {!FOCUS_ON_CREATION && tab === 'fellowship' &&
+            {tab === 'fellowship' &&
               (activeFellowshipPhase && activeFellowshipTemplate ? (
                 <FellowshipRunner
                   chronicle={chronicle}
@@ -1003,6 +1013,7 @@ export default function App() {
               ) : (
                 <FellowshipPlanner
                   companySize={chronicle.company.length}
+                  canRest={!!phase?.canRest}
                   stepTemplates={stepTemplates}
                   onBegin={handleBeginFellowshipPhase}
                 />
