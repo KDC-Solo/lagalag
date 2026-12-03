@@ -43,6 +43,17 @@ test('the Fellowship tab appears after an adventure, rests the company, and goes
     await turn.getByRole('button', { name: /^(Continue|Apply)/ }).first().click();
     await page.waitForTimeout(300);
   }
+  // Experience: count what happened, add the points, spend them on a rank.
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'One more: Complete a meaningful journey' }).click();
+  await page.getByRole('button', { name: 'Add 8 Skill and 0 Adventure points' }).click();
+  await expect(page.locator('.xp-pools')).toContainText('8 Skill points');
+  // Only what 8 points can buy is offered: a skill from rank 1 to 2 (core p.119).
+  const affordable = page.locator('.xp-row:not(.blocked)');
+  await expect(affordable.first()).toContainText('Raise to 2 · 8');
+  const skill = (await affordable.first().locator('.xp-name').textContent())!;
+  await affordable.first().getByRole('button').click();
+  await expect(page.locator('.xp-pools')).toContainText('0 Skill points');
+  await expect(page.locator('.xp-row', { hasText: skill })).toContainText('Already raised during this rest');
   await page.getByRole('button', { name: 'Finish phase' }).click();
   await page.getByRole('button', { name: /Save & done/ }).click();
   await expect(page.locator('.world-phase')).toContainText('Adventuring Phase · Between places');

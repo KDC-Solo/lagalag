@@ -3821,3 +3821,34 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 /* The map under the story, as wide as the story column. */
 .visit-main .landmark-sketch.on-map svg { max-width: none; }
 .world-hills .pines { display: none; }
+
+/* ---------- Fellowship: experience, earned then spent ---------- */
+.fellowship-step { margin: var(--space-2) 0 0; font-family: var(--font-display); color: var(--gold-text); font-size: 1.05rem; }
+.xp { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+.xp h4 { margin: 0; font-size: 1.3rem; }
+.xp h5 { margin: var(--space-4) 0 0; font-family: var(--font-display); font-size: 1.1rem; color: var(--gold-text); }
+.xp h6 { margin: 0 0 var(--space-2); font-family: var(--font-serif); font-size: 0.95rem; color: var(--fg-muted); }
+.xp .hint { margin: 0; color: var(--fg-muted); font-size: 0.95rem; }
+.xp-pools { display: flex; gap: var(--space-5); margin: 0; font-family: var(--font-serif); font-size: 1.1rem; }
+.xp-pools b { font-size: 1.5rem; color: var(--gold-text); margin-right: var(--space-1); }
+.xp-milestones, .xp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.xp-milestone, .xp-row {
+  display: grid;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px dotted var(--rule);
+  font-family: var(--font-serif);
+}
+.xp-milestone { grid-template-columns: minmax(0, 1fr) auto auto; }
+.xp-milestone.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.xp-reward { color: var(--fg-muted); font-size: 0.9rem; white-space: nowrap; }
+.xp-count { display: inline-flex; align-items: center; gap: var(--space-2); }
+.xp-count button { min-width: 2.25rem; min-height: 2.25rem; padding: 0; }
+.xp-count b { min-width: 1.2rem; text-align: center; }
+.xp-spend { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--space-4); }
+.xp-row { grid-template-columns: minmax(0, 1fr) 2rem auto; }
+.xp-rank { text-align: center; color: var(--fg-muted); }
+.xp-row button { min-height: 2.25rem; padding: 0 var(--space-3); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.xp-row.blocked .xp-name { color: var(--fg-muted); }
+.xp-why { grid-column: 1 / -1; font-size: 0.85rem; color: var(--fg-muted); font-style: italic; }

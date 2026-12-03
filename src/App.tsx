@@ -1014,6 +1014,8 @@ export default function App() {
                   phase={activeFellowshipPhase}
                   template={activeFellowshipTemplate}
                   oracleTables={oracleTables}
+                  log={log.filter((e) => e.journeyId === activeFellowshipPhase.id)}
+                  proficiencies={creationRules?.proficiencies ?? []}
                   onApply={handleFellowshipApply}
                   onDismiss={() => setActiveFellowshipPhaseId(null)}
                 />

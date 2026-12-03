@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createHero } from './hero.ts';
 import {
+  advancementCost,
+  advancementOptions,
   applyExperienceSpend,
   awardMilestone,
   EXPERIENCE_MILESTONES,
@@ -78,5 +80,32 @@ describe('applyExperienceSpend', () => {
     ).toThrow(InsufficientExperienceError);
     // Adventure Points are untouched by the failed skill-currency spend.
     expect(hero.adventurePoints).toBe(5);
+  });
+});
+
+describe('advancement (core p.119)', () => {
+  const base = createHero({ name: 'Rest' });
+  const hero = { ...base, skills: { Lore: 2, Song: 0 }, combatProficiencies: { Swords: 3 }, valour: 1, wisdom: 3, skillPoints: 12, adventurePoints: 8 };
+  const find = (opts: ReturnType<typeof advancementOptions>, label: string) => opts.find((o) => o.label === label)!;
+
+  it('prices each next rank from the Experience Points Costs table', () => {
+    expect(advancementCost(1)).toBe(4);
+    expect(advancementCost(3)).toBe(12);
+    expect(advancementCost(6)).toBe(30);
+    expect(advancementCost(7)).toBeNull();
+    const opts = advancementOptions(hero, [], ['Lore', 'Song'], ['Axes', 'Swords']);
+    expect(find(opts, 'Lore')).toMatchObject({ currency: 'skill', cost: 12, from: 2, blocked: null });
+    expect(find(opts, 'Song')).toMatchObject({ cost: 4, blocked: null });
+    expect(find(opts, 'Axes')).toMatchObject({ currency: 'adventure', cost: 4, from: 0 });
+    expect(find(opts, 'Swords')).toMatchObject({ cost: 20, blocked: 'Needs 20 Adventure points; you have 8.' });
+    expect(find(opts, 'Valour')).toMatchObject({ cost: 8, blocked: null });
+  });
+
+  it('allows one rank per ability per rest, and Valour or Wisdom, not both', () => {
+    const opts = advancementOptions(hero, [{ kind: 'skill', name: 'Song', newRank: 1 }, { kind: 'valour', newRank: 2 }], ['Lore', 'Song'], []);
+    expect(find(opts, 'Song').blocked).toMatch(/Already raised/);
+    expect(find(opts, 'Lore').blocked).toBeNull();
+    expect(find(opts, 'Valour').blocked).toMatch(/Already raised/);
+    expect(find(opts, 'Wisdom').blocked).toMatch(/not both/);
   });
 });

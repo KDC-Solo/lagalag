@@ -7,7 +7,8 @@ import {
   spendHopeIfUsed,
   recordTableRoll,
 } from '../engine/actions.ts';
-import { EXPERIENCE_MILESTONES, InsufficientExperienceError, type ExperienceCurrency } from '../engine/experience.ts';
+import { advancementOptions, EXPERIENCE_MILESTONES, type AdvancementOption, type ExperienceTarget } from '../engine/experience.ts';
+import { SKILL_COLUMNS } from '../data/skills.ts';
 import {
   completeHeroTurn,
   setPatronErrand,
@@ -32,6 +33,10 @@ interface Props {
   phase: FellowshipPhase;
   template: StepTemplate;
   oracleTables: OracleTable[];
+  /** This phase's log entries: what was earned and bought survives a reload. */
+  log: LogEntry[];
+  /** The Combat Proficiencies a hero can learn (from the culture pack's rules). */
+  proficiencies: readonly string[];
   onApply: (params: ApplyParams) => void;
   onDismiss: () => void;
 }
@@ -42,7 +47,7 @@ interface Props {
 // Milestone awards and experience spends aren't template steps (F4.2/F4.4)
 // — they're always-available actions during a hero's turn.
 
-export function FellowshipRunner({ chronicle, phase, template, oracleTables, onApply, onDismiss }: Props) {
+export function FellowshipRunner({ chronicle, phase, template, oracleTables, log, proficiencies, onApply, onDismiss }: Props) {
   if (phase.status === 'completed') {
     return <PatronErrandView chronicle={chronicle} phase={phase} onApply={onApply} onDismiss={onDismiss} />;
   }
@@ -64,10 +69,11 @@ export function FellowshipRunner({ chronicle, phase, template, oracleTables, onA
   if (!step) {
     return (
       <section className="roll-panel">
-        <p>{hero.name}'s Fellowship turn is complete.</p>
-        <button onClick={() => onApply({ chronicle, phase: completeHeroTurn(workingPhase), logEntries: [] })}>
+        <p>{hero.name}'s steps are done. Spend any points below before you finish: they keep if you don't.</p>
+        <button className="primary" onClick={() => onApply({ chronicle, phase: completeHeroTurn(workingPhase), logEntries: [] })}>
           {workingPhase.currentHeroIndex + 1 >= workingPhase.heroOrder.length ? 'Finish phase' : 'Next hero'}
         </button>
+        <ExperiencePanel chronicle={chronicle} phase={workingPhase} hero={hero} log={log} proficiencies={proficiencies} onApply={onApply} />
       </section>
     );
   }
@@ -76,8 +82,12 @@ export function FellowshipRunner({ chronicle, phase, template, oracleTables, onA
     <section className="roll-panel">
       <h3>Fellowship Phase{phase.year > 0 ? ` — Year ${phase.year}` : ''}</h3>
       <p>
-        Hero {workingPhase.currentHeroIndex + 1}/{workingPhase.heroOrder.length}: {hero.name}
+        {workingPhase.heroOrder.length > 1 && `Hero ${workingPhase.currentHeroIndex + 1} of ${workingPhase.heroOrder.length}: `}
+        <b>{hero.name}</b>'s turn
       </p>
+      <h4 className="fellowship-step">
+        Step {template.steps.filter((x) => x.enabled).findIndex((x) => x.id === step.id) + 1} of {template.steps.filter((x) => x.enabled).length}: {step.label}
+      </h4>
 
       <StepUI
         chronicle={chronicle}
@@ -88,7 +98,7 @@ export function FellowshipRunner({ chronicle, phase, template, oracleTables, onA
         onApply={onApply}
       />
 
-      <ExperiencePanel chronicle={chronicle} phase={workingPhase} hero={hero} onApply={onApply} />
+      <ExperiencePanel chronicle={chronicle} phase={workingPhase} hero={hero} log={log} proficiencies={proficiencies} onApply={onApply} />
     </section>
   );
 }
@@ -200,95 +210,143 @@ function ExperiencePanel({
   chronicle,
   phase,
   hero,
+  log,
+  proficiencies,
   onApply,
 }: {
   chronicle: Chronicle;
   phase: FellowshipPhase;
   hero: Hero;
+  log: LogEntry[];
+  proficiencies: readonly string[];
   onApply: (params: ApplyParams) => void;
 }) {
-  const [milestoneName, setMilestoneName] = useState(EXPERIENCE_MILESTONES[0].name);
-  const [currency, setCurrency] = useState<ExperienceCurrency>('skill');
-  const [targetKind, setTargetKind] = useState<'skill' | 'proficiency' | 'valour' | 'wisdom'>('skill');
-  const [targetName, setTargetName] = useState('');
-  const [newRank, setNewRank] = useState(1);
-  const [cost, setCost] = useState(1);
-  const [error, setError] = useState<string | null>(null);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [newRankNote, setNewRankNote] = useState<string | null>(null);
+
+  // What happened this rest is read back from the log, so it survives a reload.
+  const mine = log.filter((e) => e.journeyId === phase.id && e.heroId === hero.id);
+  const awarded = mine.map((e) => e.payload.milestone).filter((m): m is string => typeof m === 'string');
+  const raised = mine.map((e) => e.payload.target as ExperienceTarget | undefined).filter((t): t is ExperienceTarget => !!t);
+  const options = advancementOptions(hero, raised, SKILL_COLUMNS.flatMap((c) => c.skills), proficiencies);
+
+  const picked = EXPERIENCE_MILESTONES.filter((m) => (counts[m.name] ?? 0) > 0);
+  const gainAP = picked.reduce((n, m) => n + m.adventurePoints * counts[m.name], 0);
+  const gainSP = picked.reduce((n, m) => n + m.skillPoints * counts[m.name], 0);
 
   function award() {
-    const milestone = EXPERIENCE_MILESTONES.find((m) => m.name === milestoneName)!;
-    const { chronicle: next, logEntry } = recordMilestoneAward(chronicle, hero.id, milestone, phase.id);
+    let next = chronicle;
+    const entries: LogEntry[] = [];
+    for (const m of picked) {
+      for (let i = 0; i < counts[m.name]; i++) {
+        const r = recordMilestoneAward(next, hero.id, m, phase.id);
+        next = r.chronicle;
+        entries.push(r.logEntry);
+      }
+    }
+    setCounts({});
+    onApply({ chronicle: next, phase, logEntries: entries });
+  }
+
+  function raise(o: AdvancementOption) {
+    const { chronicle: next, logEntry } = recordExperienceSpend(chronicle, hero.id, o.currency, o.cost, o.target, phase.id);
+    setNewRankNote(
+      o.target.kind === 'valour'
+        ? `New Valour rank: choose a Reward (core rules p.78) and add it on ${hero.name}'s sheet.`
+        : o.target.kind === 'wisdom'
+          ? `New Wisdom rank: choose a Virtue (core rules p.78) and add it on ${hero.name}'s sheet.`
+          : null,
+    );
     onApply({ chronicle: next, phase, logEntries: [logEntry] });
   }
 
-  function spend() {
-    setError(null);
-    try {
-      const target =
-        targetKind === 'skill' || targetKind === 'proficiency'
-          ? { kind: targetKind, name: targetName, newRank }
-          : { kind: targetKind, newRank };
-      const { chronicle: next, logEntry } = recordExperienceSpend(chronicle, hero.id, currency, cost, target, phase.id);
-      onApply({ chronicle: next, phase, logEntries: [logEntry] });
-    } catch (err) {
-      setError(err instanceof InsufficientExperienceError ? err.message : String(err));
-    }
-  }
+  const row = (o: AdvancementOption) => (
+    <li key={o.label} className={o.blocked ? 'xp-row blocked' : 'xp-row'}>
+      <span className="xp-name">{o.label}</span>
+      <span className="xp-rank">{o.from}</span>
+      <button
+        type="button"
+        disabled={!!o.blocked}
+        title={o.blocked ?? undefined}
+        aria-label={`Raise ${o.label} to ${o.target.newRank} for ${o.cost} ${o.currency === 'skill' ? 'Skill' : 'Adventure'} points`}
+        onClick={() => raise(o)}
+      >
+        Raise to {o.target.newRank} · {o.cost}
+      </button>
+      {o.blocked && !o.blocked.startsWith('Needs') && <span className="xp-why">{o.blocked}</span>}
+    </li>
+  );
 
   return (
-    <div className="hero-form">
-      <p>
-        {hero.name}: {hero.adventurePoints} Adventure Points, {hero.skillPoints} Skill Points
+    <section className="xp" aria-label="Experience">
+      <h4>Experience</h4>
+      <p className="make-teach">
+        Adventures earn two kinds of points. <b>Skill points</b> improve skills. <b>Adventure points</b> improve
+        weapon skills, Valour and Wisdom. You can save them for a later rest.
+      </p>
+      <p className="xp-pools">
+        <span>
+          <b>{hero.skillPoints}</b> Skill points
+        </span>
+        <span>
+          <b>{hero.adventurePoints}</b> Adventure points
+        </span>
       </p>
 
-      <fieldset>
-        <legend>Award milestone</legend>
-        <select value={milestoneName} onChange={(e) => setMilestoneName(e.target.value)}>
-          {EXPERIENCE_MILESTONES.map((m) => (
-            <option key={m.name} value={m.name}>
-              {m.name} (+{m.adventurePoints} AP, +{m.skillPoints} SP)
-            </option>
-          ))}
-        </select>
-        <button onClick={award}>Award</button>
-      </fieldset>
+      <h5>1. What did {hero.name} do on this adventure?</h5>
+      <p className="hint">
+        Count how many times each happened. If one moment fits two lines (a fight that was also a Noteworthy
+        Encounter), count it once (Strider Mode p.21).
+      </p>
+      <ul className="xp-milestones">
+        {EXPERIENCE_MILESTONES.map((m) => {
+          const n = counts[m.name] ?? 0;
+          const set = (v: number) => setCounts((c) => ({ ...c, [m.name]: Math.max(0, v) }));
+          return (
+            <li key={m.name} className={n > 0 ? 'xp-milestone on' : 'xp-milestone'}>
+              <span className="xp-name">{m.name}</span>
+              <span className="xp-reward">
+                {[m.skillPoints && `+${m.skillPoints} Skill`, m.adventurePoints && `+${m.adventurePoints} Adventure`].filter(Boolean).join(', ')}
+              </span>
+              <span className="xp-count">
+                <button type="button" aria-label={`One fewer: ${m.name}`} onClick={() => set(n - 1)} disabled={n === 0}>
+                  −
+                </button>
+                <b aria-label={`${m.name}: ${n}`}>{n}</b>
+                <button type="button" aria-label={`One more: ${m.name}`} onClick={() => set(n + 1)}>
+                  +
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="primary" disabled={!picked.length} onClick={award}>
+        {picked.length ? `Add ${gainSP} Skill and ${gainAP} Adventure points` : 'Count what happened above'}
+      </button>
+      {awarded.length > 0 && <p className="hint">Already added this rest: {awarded.join('; ')}.</p>}
 
-      <fieldset>
-        <legend>Spend experience</legend>
-        <label>
-          Currency
-          <select value={currency} onChange={(e) => setCurrency(e.target.value as ExperienceCurrency)}>
-            <option value="skill">Skill Points</option>
-            <option value="adventure">Adventure Points</option>
-          </select>
-        </label>
-        <label>
-          On
-          <select value={targetKind} onChange={(e) => setTargetKind(e.target.value as typeof targetKind)}>
-            <option value="skill">Skill rank</option>
-            <option value="proficiency">Combat proficiency</option>
-            <option value="valour">Valour</option>
-            <option value="wisdom">Wisdom</option>
-          </select>
-        </label>
-        {(targetKind === 'skill' || targetKind === 'proficiency') && (
-          <label>
-            Name
-            <input value={targetName} onChange={(e) => setTargetName(e.target.value)} />
-          </label>
-        )}
-        <label>
-          New rank
-          <input type="number" value={newRank} onChange={(e) => setNewRank(Number(e.target.value))} />
-        </label>
-        <label>
-          Cost
-          <input type="number" value={cost} onChange={(e) => setCost(Number(e.target.value))} />
-        </label>
-        <button onClick={spend}>Spend</button>
-        {error && <p role="status">{error}</p>}
-      </fieldset>
-    </div>
+      <h5>2. Spend points</h5>
+      <p className="hint">
+        Each button shows the new rank and its price (core rules p.119). One rank per skill each rest; Valour or
+        Wisdom, not both.
+      </p>
+      {newRankNote && (
+        <p className="make-hint-plain" role="status">
+          {newRankNote}
+        </p>
+      )}
+      <div className="xp-spend">
+        <div>
+          <h6>Skills · Skill points</h6>
+          <ul className="xp-list">{options.filter((o) => o.currency === 'skill').map(row)}</ul>
+        </div>
+        <div>
+          <h6>Weapon skills, Valour, Wisdom · Adventure points</h6>
+          <ul className="xp-list">{options.filter((o) => o.currency === 'adventure').map(row)}</ul>
+        </div>
+      </div>
+    </section>
   );
 }
 
