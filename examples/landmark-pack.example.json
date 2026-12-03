@@ -216,6 +216,65 @@
               ]
             }
           ]
+        },
+        {
+          "id": "rummage",
+          "title": "Odds and ends",
+          "trigger": {
+            "kind": "choice",
+            "location": "yard",
+            "label": "Rummage through the old sheds"
+          },
+          "repeat": true,
+          "requires": {},
+          "steps": [
+            {
+              "type": "chance",
+              "prompt": "You poke about among broken sacks and rusted tools.",
+              "outcomes": [
+                {
+                  "faces": [
+                    "rune"
+                  ],
+                  "label": "Something useful",
+                  "steps": [
+                    {
+                      "type": "narrate",
+                      "text": "Under a sack lies a good coil of rope, still sound."
+                    }
+                  ]
+                },
+                {
+                  "faces": [
+                    1,
+                    2,
+                    3
+                  ],
+                  "label": "Rats",
+                  "steps": [
+                    {
+                      "type": "resource",
+                      "field": "endurance",
+                      "amount": -1,
+                      "text": "A rat bites a careless hand."
+                    }
+                  ]
+                },
+                {
+                  "faces": [
+                    "eye"
+                  ],
+                  "label": "Not alone",
+                  "steps": [
+                    {
+                      "type": "narrate",
+                      "text": "Something heavy shifts in the dark of the last shed, and is still."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ],
       "adversaries": [

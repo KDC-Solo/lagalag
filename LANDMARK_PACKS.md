@@ -111,6 +111,7 @@ A situation is a list of steps, played in order. Branching steps nest their cons
 | `resource` | `field`, `amount`, `cultures`?, `text`? | Endurance, Hope, Fatigue or Shadow change for every hero, or only those of the named cultures. |
 | `combat` | `name`, `foes: [{adversary, count}]` | A fight begins on the Battle tab. `count` is a number, `"perHero"` or `"perTwoHeroes"`, as books scale foes. |
 | `council` | `prompt`, `resistance`, `skills`, `attempts`, `success`, `failure` | Rolls accumulate successes (1 + one per Success icon, core p.106) toward `resistance`; `attempts` 0 means no limit. |
+| `chance` | `prompt`, `outcomes: [{faces, label, steps}]` | The Loremaster rolls the Feat die, as for a book's table of chance encounters. `faces` lists the faces each outcome covers (1-10, `"eye"`, `"rune"`); `label` is shown with the die, so keep it player-safe. A face no outcome lists means nothing comes of it. |
 
 ## Maps
 

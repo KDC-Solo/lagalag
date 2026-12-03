@@ -6,6 +6,7 @@ import {
   availableChoices,
   availableExits,
   availableReveals,
+  chanceOutcome,
   chooseSituation,
   completeStep,
   councilAttempt,
@@ -27,6 +28,9 @@ import { createLogEntry } from '../engine/log.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
 import { RollPanel } from './RollPanel.tsx';
+import { FeatChip } from './DieChips.tsx';
+import { rollFeatDie, type FeatDieFace } from '../engine/dice.ts';
+import { faceArt, featFaceKey } from '../engine/dicePack.ts';
 import type { WorldMap } from '../engine/worldMap.ts';
 import { WorldMapView } from './WorldMapView.tsx';
 import { LandmarkSketch } from './LandmarkSketch.tsx';
@@ -627,6 +631,8 @@ function StepView({
   prose: (visit: LandmarkVisit, text: string) => LogEntry;
   onBeginCombat: (combat: Combat) => void;
 }) {
+  /** The Loremaster's Feat die, for a chance step. */
+  const [chanceFace, setChanceFace] = useState<FeatDieFace | null>(null);
   // A Shadow step walks the company one hero at a time.
   const [shadowIndex, setShadowIndex] = useState(0);
   const [shadowFailed, setShadowFailed] = useState(false);
@@ -838,6 +844,45 @@ function StepView({
         >
           Continue
         </button>
+      </>,
+    );
+  }
+
+  if (step.type === 'chance') {
+    const outcome = chanceFace === null ? null : chanceOutcome(step, chanceFace);
+    const faceName = chanceFace === 'eye' ? 'the Eye' : chanceFace === 'rune' ? 'the Rune' : String(chanceFace);
+    return frame(
+      <>
+        <p className="visit-narration">{step.prompt}</p>
+        {chanceFace === null ? (
+          <>
+            <p className="make-teach">
+              The book leaves this to chance. As your Loremaster, the app rolls the <b>Feat die</b>, and its face
+              decides what you come across.
+            </p>
+            <button className="primary" onClick={() => setChanceFace(rollFeatDie())}>
+              Roll the Feat die
+            </button>
+          </>
+        ) : (
+          <>
+            <p className="chance-result">
+              <FeatChip face={chanceFace} art={faceArt(dicePack, featFaceKey(chanceFace))} foe />{' '}
+              <b>{outcome ? outcome.label : 'Nothing comes of it'}</b>
+            </p>
+            <button
+              className="primary"
+              onClick={() => {
+                setChanceFace(null);
+                void save(completeStep(landmark, visit, outcome?.steps ?? []), [
+                  prose(visit, `${step.prompt} The Feat die shows ${faceName}: ${outcome ? outcome.label : 'nothing comes of it'}.`),
+                ]);
+              }}
+            >
+              Continue
+            </button>
+          </>
+        )}
       </>,
     );
   }

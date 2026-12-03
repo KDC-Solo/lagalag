@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import examplePackRaw from '../../examples/landmark-pack.example.json?raw';
 import {
   attemptReveal,
+  chanceOutcome,
   availableChoices,
   availableExits,
   availableReveals,
@@ -79,7 +80,8 @@ describe('a visit reveals only what is earned', () => {
     v = completeStep(landmark, v, council.type === 'council' ? council.failure : []);
     // The failure branch's goto is applied without the player.
     expect(v.location).toBe('yard');
-    expect(availableChoices(landmark, v)).toEqual([]);
+    // The scene played once; only the yard's repeatable rummaging remains.
+    expect(availableChoices(landmark, v).map((s) => s.id)).toEqual(['rummage']);
   });
 
   it('loses a council when its attempts run out', () => {
@@ -172,5 +174,36 @@ describe('a scene that opens with bookkeeping', () => {
     expect(v.peopleMet).toEqual(['maud']);
     expect(v.revealed).toEqual(['old-tale']);
     expect(v.queue.map((q) => q.step.type)).toEqual(['narrate']);
+  });
+});
+
+describe('a chance step', () => {
+  const chance = {
+    type: 'chance',
+    prompt: 'You wander the dark halls.',
+    outcomes: [
+      { faces: ['eye'], label: 'Something has noticed you', steps: [{ type: 'flag', set: 'noticed' }] },
+      { faces: [1, 2, 3], label: 'A quiet passage', steps: [{ type: 'narrate', text: 'Nothing stirs.' }] },
+    ],
+  };
+
+  it('picks the outcome the Feat die lands on, or none', () => {
+    const raw = JSON.parse(examplePackRaw).landmarks[0];
+    raw.situations[0].steps.unshift(chance);
+    const l = validateLandmark(raw);
+    const step = l.situations[0].steps[0] as Extract<Step, { type: 'chance' }>;
+    expect(chanceOutcome(step, 'eye')?.label).toBe('Something has noticed you');
+    expect(chanceOutcome(step, 2)?.label).toBe('A quiet passage');
+    expect(chanceOutcome(step, 7)).toBeNull();
+    expect(chanceOutcome(step, 'rune')).toBeNull();
+  });
+
+  it('refuses a face the Feat die does not have, and checks references inside outcomes', () => {
+    const raw = JSON.parse(examplePackRaw).landmarks[0];
+    raw.situations[0].steps.unshift({ ...chance, outcomes: [{ faces: [11], label: 'x', steps: [] }] });
+    expect(() => validateLandmark(raw)).toThrow(/1-10, "eye" or "rune"/);
+    const raw2 = JSON.parse(examplePackRaw).landmarks[0];
+    raw2.situations[0].steps.unshift({ ...chance, outcomes: [{ faces: ['eye'], label: 'x', steps: [{ type: 'goto', location: 'nowhere' }] }] });
+    expect(() => validateLandmark(raw2)).toThrow(/unknown "nowhere"/);
   });
 });

@@ -66,3 +66,33 @@ test('after each action, the page says what changed and marks what is new', asyn
   await page.getByRole('button', { name: /Make camp here/ }).click();
   await expect(page.locator('.person-card.fresh')).toHaveCount(0);
 });
+
+test('a chance step: the Loremaster rolls the Feat die and the face decides', async ({ page }) => {
+  await createHero(page, 'Idis');
+  await openTab(page, 'Places');
+  await page.getByLabel('Load a landmark pack').setInputFiles(PACK);
+  await page.getByRole('button', { name: 'Go to The Drowned Mill' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await page.getByRole('button', { name: /Rummage through the old sheds/ }).click();
+  await expect(page.getByText('You poke about among broken sacks')).toBeVisible();
+  await expect(page.getByText(/the app rolls the/)).toBeVisible();
+  // Load the die: the next roll shows the Eye (face index 10 of 0-11).
+  await page.evaluate(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (<T extends ArrayBufferView | null>(arr: T): T => {
+      crypto.getRandomValues = real;
+      (arr as unknown as Uint32Array)[0] = 10;
+      return arr;
+    }) as typeof crypto.getRandomValues;
+  });
+  await page.getByRole('button', { name: 'Roll the Feat die' }).click();
+  // The die stays in view with what it turned up.
+  await expect(page.locator('.chance-result [aria-label="Feat die: Eye"]')).toBeVisible();
+  await expect(page.locator('.chance-result')).toContainText('Not alone');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  // The outcome's own beat, then the yard again.
+  await expect(page.getByText('Something heavy shifts')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: /Rummage through the old sheds/ })).toBeVisible();
+});

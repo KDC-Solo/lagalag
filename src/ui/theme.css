@@ -3853,3 +3853,11 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .xp-row.blocked .xp-name { color: var(--fg-muted); }
 .xp-why { grid-column: 1 / -1; font-size: 0.85rem; color: var(--fg-muted); font-style: italic; }
 .xp-name .xp-why { display: block; grid-column: auto; font-size: 0.8rem; }
+
+/* A chance step: the Loremaster's Feat die and what it turned up. */
+.chance-result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 0.75rem);
+  font-size: 1.1rem;
+}

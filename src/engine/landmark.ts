@@ -12,6 +12,7 @@
 import { validateMapPoint, type MapPoint } from './worldMap.ts';
 import type { AdversaryTemplate } from './gear.ts';
 import { validateAdversaryTemplate } from './gear.ts';
+import type { FeatDieFace } from './dice.ts';
 
 export type LandDanger = 'border' | 'wild' | 'dark';
 export type ShadowSource = 'Dread' | 'Greed' | 'Sorcery' | 'Misdeed';
@@ -46,7 +47,24 @@ export type Step =
   | { type: 'flag'; set: string }
   | { type: 'reveal'; reveal: string }
   | { type: 'goto'; location: string }
-  | { type: 'person'; person: string };
+  | { type: 'person'; person: string }
+  /** The Loremaster rolls the Feat die and the face picks what happens, as
+   * a book's table of chance encounters does. A face no outcome lists
+   * means nothing comes of it. */
+  | { type: 'chance'; prompt: string; outcomes: ChanceOutcome[] };
+
+export interface ChanceOutcome {
+  /** Feat die faces: 1-10, 'eye' or 'rune'. */
+  faces: FeatDieFace[];
+  /** Player-safe name for what came up, shown with the die. */
+  label: string;
+  steps: Step[];
+}
+
+/** The outcome a Feat die face lands on, if any. */
+export function chanceOutcome(step: Extract<Step, { type: 'chance' }>, face: FeatDieFace): ChanceOutcome | null {
+  return step.outcomes.find((o) => o.faces.includes(face)) ?? null;
+}
 
 export interface Conditions {
   flags?: string[];
@@ -463,6 +481,20 @@ function step(at: string, v: unknown): Step {
       return { type: 'goto', location: str(`${at}.location`, v.location) };
     case 'person':
       return { type: 'person', person: str(`${at}.person`, v.person) };
+    case 'chance':
+      return {
+        type: 'chance',
+        prompt: str(`${at}.prompt`, v.prompt),
+        outcomes: list(`${at}.outcomes`, v.outcomes).map((o, i) => {
+          const p = `${at}.outcomes[${i}]`;
+          if (!isObj(o)) fail(`${p} must be an object.`);
+          const faces = list(`${p}.faces`, o.faces).map((f) => {
+            if (f === 'eye' || f === 'rune' || (typeof f === 'number' && Number.isInteger(f) && f >= 1 && f <= 10)) return f as FeatDieFace;
+            return fail(`${p}.faces holds ${JSON.stringify(f)}: a face is 1-10, "eye" or "rune".`);
+          });
+          return { faces, label: str(`${p}.label`, o.label), steps: list(`${p}.steps`, o.steps).map((x, j) => step(`${p}.steps[${j}]`, x)) };
+        }),
+      };
     default:
       return fail(`${at}.type "${String(v.type)}" is not a step type.`);
   }
@@ -508,7 +540,9 @@ function checkReferences(l: Landmark): void {
           ? s.options.flatMap((o) => o.steps)
           : s.type === 'shadow'
             ? (s.onFail ?? [])
-            : [];
+            : s.type === 'chance'
+              ? s.outcomes.flatMap((o) => o.steps)
+              : [];
     kids.forEach(walk);
   };
   for (const s of l.situations) {
