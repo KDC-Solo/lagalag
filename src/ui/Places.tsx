@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { changeResource, recordSkillRoll, spendHopeIfUsed } from '../engine/actions.ts';
 import { createCombat, foeFromTemplate, type Combat } from '../engine/combat.ts';
 import {
@@ -30,6 +30,7 @@ import { RollPanel } from './RollPanel.tsx';
 import type { WorldMap } from '../engine/worldMap.ts';
 import { WorldMapView } from './WorldMapView.tsx';
 import { LandmarkSketch } from './LandmarkSketch.tsx';
+import { actionKeys, visitChanges, type VisitChanges } from '../engine/visitChanges.ts';
 
 interface Props {
   chronicle: Chronicle;
@@ -260,6 +261,42 @@ function VisitView({
   /** A roll's consequence waits until the player has seen the dice. */
   const [pending, setPending] = useState<null | (() => void)>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // What the last action changed: said in words at the top, and the new
+  // things themselves glow for a moment.
+  const before = useRef({ visit, heroes: chronicle.company });
+  // What could be done here before the latest scene began: the baseline new
+  // actions are judged against (a move resets it, since everything is new).
+  const idleActions = useRef(actionKeys(landmark, { ...visit, queue: [] }));
+  const idleLocation = useRef(visit.location);
+  const [diff, setDiff] = useState<VisitChanges | null>(null);
+  const [freshActions, setFreshActions] = useState<Set<string>>(new Set());
+  const [diffNo, setDiffNo] = useState(0);
+  const changesRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const prev = before.current;
+    if (prev.visit === visit && prev.heroes === chronicle.company) return;
+    before.current = { visit, heroes: chronicle.company };
+    const d = visitChanges(landmark, prev, { visit, heroes: chronicle.company });
+    // New things to do are judged between two moments the company was free
+    // to act, not against the middle of a scene, when there are none.
+    let fresh = new Set<string>();
+    if (visit.location !== idleLocation.current) {
+      idleActions.current = actionKeys(landmark, { ...visit, queue: [] });
+      idleLocation.current = visit.location;
+    }
+    if (visit.queue.length === 0) {
+      const keys = actionKeys(landmark, visit);
+      fresh = new Set([...keys].filter((k) => !idleActions.current.has(k)));
+      idleActions.current = keys;
+    }
+    setFreshActions(fresh);
+    setDiff(d.changes.length || d.learned.size || d.met.size || d.places.size || fresh.size ? d : null);
+    setDiffNo((n) => n + 1);
+  }, [visit, chronicle.company, landmark]);
+  useEffect(() => {
+    if (diff?.changes.length) changesRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [diff]);
+  const fresh = (on: boolean | undefined) => (on ? ' fresh' : '');
   const here = landmark.locations.find((l) => l.id === visit.location);
   const step = currentStep(visit);
   const hero = chronicle.company.find((h) => h.id === chronicle.activeHeroId) ?? chronicle.company[0];
@@ -282,6 +319,24 @@ function VisitView({
         </p>
         <h2>{here?.name ?? landmark.name}</h2>
       </header>
+
+      {diff && (diff.changes.length > 0 || freshActions.size > 0) && (
+        <div key={diffNo} ref={changesRef} className="visit-changes fresh" role="status" aria-label="What changed">
+          <span className="visit-changes-title">What changed</span>
+          <ul>
+            {diff.changes.map((c, i) => (
+              <li key={i} className={`tone-${c.tone}`}>
+                {c.text}
+              </li>
+            ))}
+            {freshActions.size > 0 && (
+              <li className="tone-good">
+                {freshActions.size === 1 ? 'Something new to try, marked below.' : `${freshActions.size} new things to try, marked below.`}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
 
       {(() => {
         const fought = visit.fight ? combats.find((c) => c.id === visit.fight!.combatId) : null;
@@ -341,7 +396,7 @@ function VisitView({
             {people.length > 0 && (
               <div className="visit-people">
                 {people.map((p) => (
-                  <div key={p!.id} className="person-card">
+                  <div key={p!.id} className={`person-card${fresh(diff?.met.has(p!.id))}`}>
                     <span className="choice-name">{p!.name}</span>
                     {p!.occupation && <span className="choice-note">{p!.occupation}</span>}
                     {p!.appearance && <span className="choice-blurb">{p!.appearance}</span>}
@@ -390,7 +445,7 @@ function VisitView({
           ) : (
             <div className="visit-actions">
               {availableReveals(landmark, visit).map((r) => (
-                <button key={r.id} className="choice" onClick={() => { setNotice(null); setTrying(r); }}>
+                <button key={r.id} className={`choice${fresh(freshActions.has(`reveal:${r.id}`))}`} onClick={() => { setNotice(null); setTrying(r); }}>
                   <span className="choice-name">{r.prompt}</span>
                   <span className="choice-note">{r.skills.join(' · ')}</span>
                 </button>
@@ -398,14 +453,14 @@ function VisitView({
               {availableChoices(landmark, visit).map((s) => (
                 <button
                   key={s.id}
-                  className="choice"
+                  className={`choice${fresh(freshActions.has(`choice:${s.id}`))}`}
                   onClick={() => void save(chooseSituation(landmark, visit, s.id))}
                 >
                   <span className="choice-name">{s.trigger.kind === 'choice' ? s.trigger.label : s.title}</span>
                 </button>
               ))}
               {availableExits(landmark, visit).map((e) => (
-                <button key={e.to} className="choice" onClick={() => go(e.to, e.label)}>
+                <button key={e.to} className={`choice${fresh(freshActions.has(`exit:${e.to}`))}`} onClick={() => go(e.to, e.label)}>
                   <span className="choice-name">{e.label}</span>
                   <span className="choice-note">Move on</span>
                 </button>
@@ -442,7 +497,9 @@ function VisitView({
             <section className="visit-learned" aria-label="What you have learned">
               <h3>What you have learned</h3>
               {[...learned].reverse().map((r) => (
-                <p key={r.id}>{r.text}</p>
+                <p key={r.id} className={fresh(diff?.learned.has(r.id)).trim() || undefined}>
+                  {r.text}
+                </p>
               ))}
             </section>
           )}
@@ -454,6 +511,7 @@ function VisitView({
           background={landmark.sketchMap ? (maps.find((m) => m.id === landmark.sketchMap) ?? null) : null}
           landmark={landmark}
           visit={visit}
+          fresh={diff?.places}
           canGoTo={(id) => !step && !trying && availableExits(landmark, visit).some((e) => e.to === id)}
           onGo={(id) => {
             const e = availableExits(landmark, visit).find((x) => x.to === id);

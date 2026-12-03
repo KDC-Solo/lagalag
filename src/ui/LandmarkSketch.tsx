@@ -10,6 +10,8 @@ interface Props {
   onGo: (id: string) => void;
   /** The landmark's own map (its `sketchMap`), drawn under the sketch when loaded. */
   background?: WorldMap | null;
+  /** Places just drawn, to make them glow for a moment. */
+  fresh?: Set<string>;
 }
 
 const W = 320;
@@ -21,7 +23,7 @@ const PAD = 26;
  * they have been (named), places a found path leads to (a question mark until
  * reached), and where they stand now. Unfound places are simply not there.
  */
-export function LandmarkSketch({ landmark, visit, canGoTo, onGo, background }: Props) {
+export function LandmarkSketch({ landmark, visit, canGoTo, onGo, background, fresh }: Props) {
   const { nodes, paths } = landmarkSketch(landmark, visit);
   const src = useObjectUrl(background?.image ?? '');
   const onMap = !!background;
@@ -79,7 +81,7 @@ export function LandmarkSketch({ landmark, visit, canGoTo, onGo, background }: P
           return (
             <g
               key={n.id}
-              className={`place ${n.state}${go ? ' go' : ''}`}
+              className={`place ${n.state}${go ? ' go' : ''}${fresh?.has(n.id) ? ' fresh' : ''}`}
               transform={`translate(${p.x} ${p.y})`}
               onClick={go ? () => onGo(n.id) : undefined}
               role={go ? 'button' : undefined}

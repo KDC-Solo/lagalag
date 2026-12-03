@@ -3677,3 +3677,54 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 /* Tap-selection pickers: the same colours, so the buttons match the dice. */
 .die-grid .die-face.feat { background: #2b2623; color: var(--bone); border-color: var(--accent); }
 .die-grid .die-face.success { background: var(--bone); color: #2b2623; border-color: rgba(0, 0, 0, 0.35); border-radius: 0.45rem; }
+
+/* ---------- what an action changed ----------
+   A strip says it in words; the new things glow gold for a moment, then
+   settle, so the eye goes to them without the page staying loud. */
+@keyframes fresh-glow {
+  0% { box-shadow: 0 0 0 3px var(--accent), 0 0 18px var(--accent); background-color: color-mix(in srgb, var(--accent) 22%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.fresh { animation: fresh-glow 3.5s ease-out 1; border-radius: var(--radius-sm); }
+.choice.fresh { position: relative; }
+.choice.fresh::after {
+  content: 'new';
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--font-serif);
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.visit-learned p.fresh { padding-inline: var(--space-2); }
+.visit-changes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-block: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--accent);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  scroll-margin-top: 6rem;
+}
+.visit-changes-title { font-family: var(--font-display); color: var(--gold-text); font-size: 1rem; }
+.visit-changes ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.visit-changes li { font-family: var(--font-serif); font-size: 1rem; color: var(--fg); }
+.visit-changes li.tone-good::before { content: '▲ '; color: var(--success); }
+.visit-changes li.tone-bad::before { content: '▼ '; color: var(--danger); }
+.visit-changes li.tone-neutral::before { content: '• '; color: var(--gold-text); }
+@keyframes fresh-place { 0%, 60% { stroke: var(--accent); stroke-width: 6; } 100% { stroke-width: 0; } }
+.landmark-sketch .place.fresh { animation: none; }
+.landmark-sketch .place.fresh > circle:not(.here-ring) { animation: fresh-place 3.5s ease-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .fresh, .landmark-sketch .place.fresh > circle { animation: none; }
+  .fresh:not(.visit-changes) { outline: 2px solid var(--accent); }
+}

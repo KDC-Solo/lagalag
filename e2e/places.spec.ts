@@ -47,3 +47,22 @@ test('a landmark reveals only what is earned, and remembers the visit', async ({
   await openTab(page, 'Places');
   await expect(page.locator('.places-head h2')).toContainText('The Mill-yard');
 });
+
+test('after each action, the page says what changed and marks what is new', async ({ page }) => {
+  await createHero(page, 'Idis');
+  await openTab(page, 'Places');
+  await page.getByLabel('Load a landmark pack').setInputFiles(PACK);
+  await page.getByRole('button', { name: 'Go to The Drowned Mill' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  // Meeting Maud is named, her card glows, and what she opens up is marked new.
+  const changed = page.getByRole('status', { name: 'What changed' });
+  await expect(changed).toContainText('You met Maud.');
+  await expect(page.locator('.person-card.fresh')).toContainText('Maud');
+  await expect(page.locator('.choice.fresh')).toContainText('Maud might talk');
+  await page.screenshot({ path: 'e2e/screenshots/places-changed.png', fullPage: true });
+
+  // The next action moves the marks on to whatever it changed.
+  await page.getByRole('button', { name: /Make camp here/ }).click();
+  await expect(page.locator('.person-card.fresh')).toHaveCount(0);
+});
