@@ -150,8 +150,15 @@ them (asking for damage and Injury by hand) and fills those in once they exist.
 { "id": "b1", "name": "Orc Soldier", "attributeLevel": 4, "endurance": 12, "might": 1,
   "hate": 2, "parry": 3, "armour": 2,
   "attacks": [{ "name": "Axe", "rating": 3, "damage": 5, "injury": 18, "special": "" }],
-  "fellAbilities": "…", "sourceReference": "core rules, p.150" }
+  "fellAbilities": "…", "sourceReference": "core rules, p.150",
+  "picture": "orc-art" }   // optional
 ```
+
+`picture` is the `id` of a picture carried in a pack's `maps` (the same store as world
+maps: `{ id, name, image, width, height }`, an embedded `data:` URL, never a link). Battle
+shows it on the foe's card; a tap shows it whole. Many entries can share one picture,
+which is stored once, so a book's single illustration of a family of creatures can serve
+every entry in it.
 
 `injury` is free text because the book gives some weapons a grip-dependent rating
 ("16 (1h)/18 (2h)"). Total Protection is the best `armour` piece plus every `helm`; a

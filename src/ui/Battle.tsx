@@ -54,6 +54,8 @@ import { deriveHeroStates } from '../engine/hero.ts';
 import { adjustResourceChange, heroEffects, repeatWoundOutcome } from '../engine/variantRules.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import { RollPanel } from './RollPanel.tsx';
+import { useObjectUrl } from './WorldMapView.tsx';
+import type { WorldMap } from '../engine/worldMap.ts';
 
 export interface BattleApply {
   chronicle: Chronicle;
@@ -75,6 +77,8 @@ interface Props {
   returnTo?: string | null;
   /** Opens the Places tab, where a landmark's fight is started. */
   onOpenPlaces?: () => void;
+  /** Pictures from the player's packs; a foe shows the one its entry names. */
+  pictures?: WorldMap[];
 }
 
 /**
@@ -83,7 +87,7 @@ interface Props {
  * the choices — and, playing alone, decides for the foes where the book
  * says the Loremaster would (Strider Mode p.15).
  */
-export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss, onOpenPlaces, returnTo }: Props) {
+export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss, onOpenPlaces, returnTo, pictures = [] }: Props) {
   if (!combat) return <BattleSetup chronicle={chronicle} bestiary={bestiary} onBegin={onBegin} onOpenPlaces={onOpenPlaces} />;
 
   const heroOf = (id: string) => chronicle.company.find((h) => h.id === id);
@@ -125,7 +129,7 @@ export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, on
         </div>
         <div className="battle-side">
           {combat.foes.map((f) => (
-            <FoeCard key={f.id} combat={combat} foe={f} heroOf={heroOf} />
+            <FoeCard key={f.id} combat={combat} foe={f} heroOf={heroOf} picture={pictures.find((p) => p.id === f.picture)} />
           ))}
         </div>
       </div>
@@ -252,9 +256,24 @@ function HeroCard({ combat, ch, hero }: { combat: Combat; ch: CombatHero; hero: 
   );
 }
 
-function FoeCard({ combat, foe, heroOf }: { combat: Combat; foe: Foe; heroOf: (id: string) => Hero | undefined }) {
+/** A foe's picture, from the player's own book: shown whole on a tap. */
+function FoePicture({ picture, name }: { picture: WorldMap; name: string }) {
+  const src = useObjectUrl(picture.image);
+  if (!src) return null;
+  return (
+    <details className="foe-picture">
+      <summary aria-label={`Picture of ${name}: show it whole`}>
+        <img src={src} alt="" />
+      </summary>
+      <img src={src} alt={`${name}: ${picture.name}`} />
+    </details>
+  );
+}
+
+function FoeCard({ combat, foe, heroOf, picture }: { combat: Combat; foe: Foe; heroOf: (id: string) => Hero | undefined; picture?: WorldMap }) {
   return (
     <article className={`combatant foe-side${foe.status !== 'active' ? ' is-out' : ''}`}>
+      {picture && <FoePicture picture={picture} name={foe.name} />}
       <div className="combatant-head">
         <h3>{foe.name}</h3>
         {foe.status !== 'active' ? (

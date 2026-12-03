@@ -115,3 +115,22 @@ test('an endless council can always be given up', async ({ page }) => {
   await page.getByRole('button', { name: /Stop trying/ }).click();
   await expect(page.getByText('The water goes still.')).toBeVisible();
 });
+
+test("a foe shows its bestiary picture on its card, whole on a tap", async ({ page }) => {
+  // A tiny invented picture; a real one comes from the player's own book.
+  const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const pack = JSON.parse(PACK);
+  pack.landmarks[0].adversaries[0].picture = 'invented-art';
+  pack.maps = [{ id: 'invented-art', name: 'Things under bridges', image: dot, width: 1, height: 1 }];
+  await createHero(page, 'Idis');
+  await openTab(page, 'Places');
+  await page.getByLabel('Load a landmark pack').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
+  await page.getByRole('button', { name: 'Go to The Invented Bridge' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'To arms!' }).click();
+
+  const card = page.locator('.combatant.foe-side').first();
+  await expect(card.locator('.foe-picture summary img')).toBeVisible();
+  await card.getByLabel(/Picture of Invented Bridge-thing/).click();
+  await expect(card.getByRole('img', { name: 'Invented Bridge-thing: Things under bridges' })).toBeVisible();
+});

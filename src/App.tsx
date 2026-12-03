@@ -1005,6 +1005,7 @@ export default function App() {
                 }}
                 returnTo={activeVisitPlace}
                 onOpenPlaces={() => setTab('places')}
+                pictures={maps}
               />
             )}
 

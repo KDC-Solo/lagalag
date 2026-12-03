@@ -84,3 +84,11 @@ describe('foeFromTemplate', () => {
     expect(template.endurance).toBe(12); // untouched
   });
 });
+
+describe('a bestiary picture', () => {
+  it('keeps the id of a picture, and drops a blank one', () => {
+    const base = { id: 'x', name: 'Invented Gnawer', attacks: [] };
+    expect(validateAdversaryTemplate({ ...base, picture: 'gnawer-art' }).picture).toBe('gnawer-art');
+    expect('picture' in validateAdversaryTemplate({ ...base, picture: '  ' })).toBe(false);
+  });
+});

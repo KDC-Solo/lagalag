@@ -70,6 +70,8 @@ export interface Foe {
   armour: number;
   attacks: FoeAttack[];
   fellAbilities: string;
+  /** Its picture's id, from the bestiary entry it was made from. */
+  picture?: string;
   wounds: number;
   status: FoeStatus;
   /** Which hero it is engaged with this round; null = standing back. */
@@ -162,6 +164,7 @@ export function foeFromTemplate(t: AdversaryTemplate): Foe {
       ranged: RANGED.test(a.name),
     })),
     fellAbilities: t.fellAbilities,
+    ...(t.picture ? { picture: t.picture } : {}),
     wounds: 0,
     status: 'active',
     engaged: null,

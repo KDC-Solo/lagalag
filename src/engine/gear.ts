@@ -67,6 +67,9 @@ export interface AdversaryTemplate {
   attacks: AdversaryAttack[];
   fellAbilities: string;
   sourceReference: string;
+  /** The `id` of a picture of it, carried in a pack's `maps` like any other
+   * picture from the player's own books (often one per family of creature). */
+  picture?: string;
 }
 
 export class GearError extends Error {}
@@ -138,6 +141,7 @@ export function validateAdversaryTemplate(value: unknown): AdversaryTemplate {
     })),
     fellAbilities: v.fellAbilities ?? '',
     sourceReference: v.sourceReference ?? '',
+    ...(typeof v.picture === 'string' && v.picture.trim() ? { picture: v.picture } : {}),
   };
 }
 

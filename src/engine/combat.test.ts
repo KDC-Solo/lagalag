@@ -212,3 +212,10 @@ describe('harm and the end of a fight', () => {
     expect(c.heroes[0]).toMatchObject({ parryBonus: 0, knockbackUsed: false });
   });
 });
+
+describe('a foe picture', () => {
+  it('comes with the foe from its bestiary entry, and only when there is one', () => {
+    expect(foeFromTemplate({ ...orcT, picture: 'invented-art' }).picture).toBe('invented-art');
+    expect('picture' in foeFromTemplate(orcT)).toBe(false);
+  });
+});
