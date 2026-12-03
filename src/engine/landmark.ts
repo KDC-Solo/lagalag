@@ -208,7 +208,9 @@ export function enterLocation(landmark: Landmark, visit: LandmarkVisit, location
   for (const s of landmark.situations) {
     if (s.trigger.kind === 'arrive' && s.trigger.location === locationId && eligible(next, s)) next = enqueue(next, s);
   }
-  return next;
+  // A scene may open with bookkeeping (meeting someone, learning something):
+  // apply it now, or the player is shown an empty step that skips it.
+  return settle(landmark, next);
 }
 
 /** Making camp: whatever stalks the night here comes now. */
@@ -219,13 +221,13 @@ export function rest(landmark: Landmark, visit: LandmarkVisit): LandmarkVisit {
       next = enqueue(next, s);
     }
   }
-  return next;
+  return settle(landmark, next);
 }
 
 export function chooseSituation(landmark: Landmark, visit: LandmarkVisit, situationId: string): LandmarkVisit {
   const s = landmark.situations.find((x) => x.id === situationId);
   if (!s || !eligible(visit, s)) return visit;
-  return enqueue(visit, s);
+  return settle(landmark, enqueue(visit, s));
 }
 
 /** The actions on offer where the heroes stand (none while something is

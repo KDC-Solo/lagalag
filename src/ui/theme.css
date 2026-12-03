@@ -3728,3 +3728,57 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
   .fresh, .landmark-sketch .place.fresh > circle { animation: none; }
   .fresh:not(.visit-changes) { outline: 2px solid var(--accent); }
 }
+
+/* ---------- a landmark visit: the story, and beside it the map ----------
+   On a wide screen the map, the people met and what has been learned sit in
+   a column on the right that stays in view while the story scrolls; on a
+   narrow one they follow the story. People and lore fold away once read. */
+.places.visit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
+.visit-main { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.visit-side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+@media (min-width: 64rem) {
+  .places.visit { max-width: 100rem; grid-template-columns: minmax(0, 1.5fr) minmax(20rem, 1fr); align-items: start; }
+  .visit-side {
+    position: sticky;
+    top: 5rem;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: var(--space-1);
+  }
+  .visit-side .landmark-sketch svg { max-width: none; }
+}
+.visit-side > details > summary {
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--gold-text);
+  padding: var(--space-1) 0;
+}
+.count-note { font-family: var(--font-serif); font-size: 0.9rem; color: var(--fg-muted); }
+.visit-side .visit-people {
+  display: block;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.people-list { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.visit-side .person-card { min-width: 0; }
+.person-card > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  cursor: pointer;
+  list-style: none;
+}
+.person-card > summary::-webkit-details-marker { display: none; }
+.person-card > summary::before { content: '▸'; color: var(--fg-muted); font-size: 0.8rem; }
+.person-card[open] > summary::before { content: '▾'; }
+.person-card[open] > summary { margin-bottom: var(--space-1); }
+.visit-side .visit-learned { padding: var(--space-3) var(--space-4); }
+.visit-side .visit-learned[open] > summary { margin-bottom: var(--space-3); }
+.visit-side .visit-learned p { font-size: 1.05rem; }
+.visit-side .visit-learned p:last-child { margin-bottom: 0; }

@@ -148,3 +148,29 @@ describe('setting a situation aside', () => {
     expect(next.fight).toBeUndefined();
   });
 });
+
+describe('a scene that opens with bookkeeping', () => {
+  it('applies it at once, rather than showing an empty step that would skip it', () => {
+    const opensQuietly = {
+      ...landmark,
+      situations: [
+        {
+          id: 'quiet',
+          title: 'Quiet',
+          trigger: { kind: 'arrive' as const, location: 'yard' },
+          repeat: false,
+          requires: {},
+          steps: [
+            { type: 'person' as const, person: 'maud' },
+            { type: 'reveal' as const, reveal: 'old-tale' },
+            { type: 'narrate' as const, text: 'Then the wind drops.' },
+          ],
+        },
+      ],
+    };
+    const v = enterLocation(opensQuietly, startVisit(opensQuietly), 'yard');
+    expect(v.peopleMet).toEqual(['maud']);
+    expect(v.revealed).toEqual(['old-tale']);
+    expect(v.queue.map((q) => q.step.type)).toEqual(['narrate']);
+  });
+});

@@ -297,6 +297,17 @@ function VisitView({
     if (diff?.changes.length) changesRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [diff]);
   const fresh = (on: boolean | undefined) => (on ? ' fresh' : '');
+  // Folded away once read; anything new opens them again.
+  const [peopleOpen, setPeopleOpen] = useState(true);
+  const [learnedOpen, setLearnedOpen] = useState(true);
+  const [openPeople, setOpenPeople] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (diff?.met.size) {
+      setPeopleOpen(true);
+      setOpenPeople((o) => new Set([...o, ...diff.met]));
+    }
+    if (diff?.learned.size) setLearnedOpen(true);
+  }, [diff]);
   const here = landmark.locations.find((l) => l.id === visit.location);
   const step = currentStep(visit);
   const hero = chronicle.company.find((h) => h.id === chronicle.activeHeroId) ?? chronicle.company[0];
@@ -313,6 +324,7 @@ function VisitView({
 
   return (
     <section className="places visit">
+      <div className="visit-main">
       <header className="places-head">
         <p className="place-meta">
           {landmark.name} · {DANGER[landmark.landDanger].label}
@@ -393,18 +405,6 @@ function VisitView({
         <div className="visit-body">
           <div className="visit-scene">
             {here && <p className="visit-arrival">{here.arrival}</p>}
-            {people.length > 0 && (
-              <div className="visit-people">
-                {people.map((p) => (
-                  <div key={p!.id} className={`person-card${fresh(diff?.met.has(p!.id))}`}>
-                    <span className="choice-name">{p!.name}</span>
-                    {p!.occupation && <span className="choice-note">{p!.occupation}</span>}
-                    {p!.appearance && <span className="choice-blurb">{p!.appearance}</span>}
-                    {p!.features.length > 0 && <span className="choice-blurb"><i>{p!.features.join(', ')}</i></span>}
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           {notice && !trying && <p className="make-hint-plain" role="status">{notice}</p>}
@@ -493,19 +493,12 @@ function VisitView({
           </p>
 
 
-          {learned.length > 0 && (
-            <section className="visit-learned" aria-label="What you have learned">
-              <h3>What you have learned</h3>
-              {[...learned].reverse().map((r) => (
-                <p key={r.id} className={fresh(diff?.learned.has(r.id)).trim() || undefined}>
-                  {r.text}
-                </p>
-              ))}
-            </section>
-          )}
         </div>
       )}
 
+      </div>
+
+      <aside className="visit-side" aria-label="Map, people and what you know">
       <section className="visit-where" aria-label="Where you are">
         <LandmarkSketch
           background={landmark.sketchMap ? (maps.find((m) => m.id === landmark.sketchMap) ?? null) : null}
@@ -531,6 +524,57 @@ function VisitView({
           </details>
         )}
       </section>
+
+      {people.length > 0 && (
+        <details className="visit-people" open={peopleOpen} onToggle={(e) => setPeopleOpen(e.currentTarget.open)}>
+          <summary>
+            People you have met <span className="count-note">({people.length})</span>
+          </summary>
+          <div className="people-list">
+            {people.map((p) => (
+              <details
+                key={p!.id}
+                className={`person-card${fresh(diff?.met.has(p!.id))}`}
+                open={openPeople.has(p!.id)}
+                onToggle={(e) => {
+                  const isOpen = e.currentTarget.open;
+                  setOpenPeople((o) => {
+                    const n = new Set(o);
+                    if (isOpen) n.add(p!.id);
+                    else n.delete(p!.id);
+                    return n;
+                  });
+                }}
+              >
+                <summary>
+                  <span className="choice-name">{p!.name}</span>
+                  {p!.occupation && <span className="choice-note">{p!.occupation}</span>}
+                </summary>
+                {p!.appearance && <span className="choice-blurb">{p!.appearance}</span>}
+                {p!.features.length > 0 && (
+                  <span className="choice-blurb">
+                    <i>{p!.features.join(', ')}</i>
+                  </span>
+                )}
+              </details>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {learned.length > 0 && (
+        <details className="visit-learned" open={learnedOpen} onToggle={(e) => setLearnedOpen(e.currentTarget.open)}>
+          <summary>
+            What you have learned <span className="count-note">({learned.length})</span>
+          </summary>
+          {[...learned].reverse().map((r) => (
+            <p key={r.id} className={fresh(diff?.learned.has(r.id)).trim() || undefined}>
+              {r.text}
+            </p>
+          ))}
+        </details>
+      )}
+      </aside>
     </section>
   );
 }
