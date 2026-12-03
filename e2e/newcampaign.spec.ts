@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createHero, openTab, selectTable, FOCUS_ON_CREATION } from './helpers.ts';
 
 const PACK = JSON.stringify({
-  format: 'wayfarer-export',
+  format: 'lagalag',
   schemaVersion: 9,
   oracleTables: [
     {

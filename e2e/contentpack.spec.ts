@@ -6,7 +6,7 @@ import { createHero, openTab, selectTable, FOCUS_ON_CREATION } from './helpers.t
 // real one is built from the player's own book and never enters the repo.
 
 const PACK = JSON.stringify({
-  format: 'wayfarer-export',
+  format: 'lagalag',
   schemaVersion: 8,
   oracleTables: [
     {

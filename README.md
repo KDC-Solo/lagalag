@@ -1,4 +1,4 @@
-# Wayfarer
+# Lagalag
 
 A local-first solo companion for *The One Ring, 2nd Edition* (Strider Mode) — dice, oracle,
 journeys, resource tracking, and a chronicle of the campaign, without any licensed content

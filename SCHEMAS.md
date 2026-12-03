@@ -1,18 +1,18 @@
-# Wayfarer content schemas
+# Lagalag content schemas
 
 **Contract version: 15** (matches `schemaVersion` in exports; source of truth: `src/engine/types.ts`)
 
 This document is the stable public contract PRD requirement **C4** promises: everything a
 third party needs to author content packs — oracle tables, step templates, or full state
-files — that Wayfarer can import. Everything here is user-supplied content; per **C1/C5**,
-packs must contain no licensed text and Wayfarer never uploads them anywhere.
+files — that Lagalag can import. Everything here is user-supplied content; per **C1/C5**,
+packs must contain no licensed text and Lagalag never uploads them anywhere.
 
 ## Stability policy
 
 - Field names and meanings documented here do not change within a major contract version.
 - New **optional** fields may appear at any time; readers must ignore fields they don't know.
-- Wayfarer imports any envelope with `schemaVersion` ≤ its own and refuses newer ones.
-- IDs are strings; Wayfarer generates UUIDs, but any unique string is accepted on import.
+- Lagalag imports any envelope with `schemaVersion` ≤ its own and refuses newer ones.
+- IDs are strings; Lagalag generates UUIDs, but any unique string is accepted on import.
 
 ## Oracle table
 
@@ -198,7 +198,7 @@ The Export button writes one JSON document:
 
 ```jsonc
 {
-  "format": "wayfarer-export",     // required discriminator
+  "format": "lagalag",     // required discriminator
   "schemaVersion": 16,
   "exportedAt": "ISO-8601",
   "chronicle": { /* campaign container incl. company */ },

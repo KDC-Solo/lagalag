@@ -84,7 +84,7 @@ test('a hero attacks with their weapon, the TN and dice explained', async ({ pag
     mimeType: 'application/json',
     buffer: Buffer.from(
       JSON.stringify({
-        format: 'wayfarer-export',
+        format: 'lagalag',
         schemaVersion: 15,
         weapons: [{ id: 'w1', name: 'Testblade', damage: 4, injury: '16', load: 2, proficiency: 'Swords', notes: '', sourceReference: 'mine' }],
       }),

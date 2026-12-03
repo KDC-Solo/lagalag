@@ -8,7 +8,7 @@ import { createHero, openTab } from './helpers.ts';
 const EXAMPLE = readFileSync(fileURLToPath(new URL('../examples/culture-pack.example.json', import.meta.url)), 'utf8');
 // The smallest landmark with a fight in it, to see the hero's battle card.
 const AMBUSH = JSON.stringify({
-  format: 'wayfarer-export',
+  format: 'lagalag',
   schemaVersion: 16,
   landmarks: [{
     id: 'invented-lane', name: 'The Invented Lane', landDanger: 'border', rumour: 'A lane.', startLocation: 'lane',

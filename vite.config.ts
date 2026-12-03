@@ -50,7 +50,7 @@ export default defineConfig({
             urlPattern: /\/assets\/(world\.|Dice-|dice-box|ammo\/|themes\/)/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'wayfarer-dice3d',
+              cacheName: 'lagalag-dice3d',
               expiration: { maxEntries: 32 },
               cacheableResponse: { statuses: [0, 200] },
             },

@@ -21,7 +21,7 @@ beforeEach(async () => {
 });
 
 function pack(tables: unknown[], lore: unknown[] = []) {
-  return JSON.stringify({ format: 'wayfarer-export', schemaVersion: 8, oracleTables: tables, loreTables: lore });
+  return JSON.stringify({ format: 'lagalag', schemaVersion: 8, oracleTables: tables, loreTables: lore });
 }
 
 describe('importContentPack — filling tables without losing the campaign', () => {
@@ -96,7 +96,7 @@ describe('importContentPack — filling tables without losing the campaign', () 
 
   it('rejects files that carry no table content at all', async () => {
     await expect(importContentPack('not json')).rejects.toThrow(ImportError);
-    await expect(importContentPack(JSON.stringify({ format: 'wayfarer-export' }))).rejects.toThrow(
+    await expect(importContentPack(JSON.stringify({ format: 'lagalag' }))).rejects.toThrow(
       /No tables, cultures, callings, creation rules, landmarks, maps, gear or adversaries/,
     );
   });

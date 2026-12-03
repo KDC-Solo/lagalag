@@ -18,14 +18,10 @@ import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 // campaign); localStorage is reserved for small settings only. One
 // database = one campaign; the app does not manage multiple chronicles.
 
-// IDENTITY, NOT BRANDING. The app is called Lagalag; this database is
-// still 'wayfarer' because renaming it orphans every campaign already
-// stored in a player's browser — IndexedDB has no rename, so a new name
-// is simply a new, empty database. Same reasoning applies to the
-// 'wayfarer.*' localStorage keys and the 'wayfarer-export' format
-// discriminator. Leave all three alone however many times the product is
-// renamed; they are only ever seen by the code.
-const DB_NAME = 'wayfarer';
+// IndexedDB has no rename: a new name is simply a new, empty database, so
+// once players exist this name (and the 'lagalag.*' localStorage keys and
+// the 'lagalag' file format) must not change again.
+const DB_NAME = 'lagalag';
 const DB_VERSION = 12;
 const CHRONICLE_STORE = 'chronicle';
 const LOG_STORE = 'log';
@@ -48,7 +44,7 @@ const LANDMARK_STORE = 'landmarks';
 const MAP_STORE = 'maps';
 const SINGLETON_KEY = 'current';
 
-interface WayfarerDB extends DBSchema {
+interface LagalagDB extends DBSchema {
   [CHRONICLE_STORE]: {
     key: string;
     value: Chronicle;
@@ -128,11 +124,11 @@ interface WayfarerDB extends DBSchema {
   };
 }
 
-let dbPromise: Promise<IDBPDatabase<WayfarerDB>> | null = null;
+let dbPromise: Promise<IDBPDatabase<LagalagDB>> | null = null;
 
-function getDb(): Promise<IDBPDatabase<WayfarerDB>> {
+function getDb(): Promise<IDBPDatabase<LagalagDB>> {
   if (!dbPromise) {
-    dbPromise = openDB<WayfarerDB>(DB_NAME, DB_VERSION, {
+    dbPromise = openDB<LagalagDB>(DB_NAME, DB_VERSION, {
       upgrade(db, oldVersion) {
         if (oldVersion < 1) {
           db.createObjectStore(CHRONICLE_STORE);

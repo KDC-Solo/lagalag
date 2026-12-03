@@ -17,7 +17,7 @@ import type { FeatDieFace, SuccessDieFace } from './dice.ts';
 
 export type DiceQuality = 'off' | 'low' | 'high';
 
-export const DICE_QUALITY_KEY = 'wayfarer.dice3d.quality';
+export const DICE_QUALITY_KEY = 'lagalag.dice3d.quality';
 
 /**
  * F7.5 — quality is a small setting, so localStorage per PRD §9.

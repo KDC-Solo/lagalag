@@ -2,7 +2,7 @@
 // root, so scaling the root font-size scales the whole interface and the
 // layout reflows around it. Stored per browser like the theme.
 
-const KEY = 'wayfarer.textScale';
+const KEY = 'lagalag.textScale';
 
 export const TEXT_SCALES = [0.875, 1, 1.125, 1.25, 1.4] as const;
 

@@ -48,7 +48,7 @@ test('the tracker survives a reload', async ({ page }) => {
     .poll(async () =>
       page.evaluate(async () => {
         const db: IDBDatabase = await new Promise((res, rej) => {
-          const r = indexedDB.open('wayfarer');
+          const r = indexedDB.open('lagalag');
           r.onsuccess = () => res(r.result);
           r.onerror = () => rej(r.error);
         });

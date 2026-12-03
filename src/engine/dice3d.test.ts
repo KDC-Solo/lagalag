@@ -166,7 +166,7 @@ describe('diceAssetPath (production base-path resolution)', () => {
   });
 
   it('honours sub-path hosting, which is why base is relative in the first place', () => {
-    expect(diceAssetPath('./', 'http://example.com/wayfarer/')).toBe('/wayfarer/assets/dice-box/');
-    expect(diceAssetPath('/wayfarer/', 'http://example.com/')).toBe('/wayfarer/assets/dice-box/');
+    expect(diceAssetPath('./', 'http://example.com/lagalag/')).toBe('/lagalag/assets/dice-box/');
+    expect(diceAssetPath('/lagalag/', 'http://example.com/')).toBe('/lagalag/assets/dice-box/');
   });
 });

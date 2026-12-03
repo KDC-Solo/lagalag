@@ -26,7 +26,7 @@ pack touches nothing else: no heroes, tables or chronicle.
 
 ```jsonc
 {
-  "format": "wayfarer-export",   // required discriminator (a historical name; leave it)
+  "format": "lagalag",           // required discriminator
   "schemaVersion": 14,
   "packName": "My cultures",     // optional, for your own reference
   "cultures": [ /* Culture objects */ ],

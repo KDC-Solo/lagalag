@@ -81,7 +81,7 @@ describe('exportState', () => {
     await putDicePack(dicePack);
 
     const envelope = await exportState();
-    expect(envelope.format).toBe('wayfarer-export');
+    expect(envelope.format).toBe('lagalag');
     expect(envelope.chronicle).toEqual(chronicle);
     expect(envelope.log).toEqual([entry]);
     expect(envelope.oracleTables).toEqual([table]);
@@ -105,7 +105,7 @@ describe('parseStateEnvelope', () => {
   });
 
   it('rejects a schema version newer than this app supports', () => {
-    const future = { format: 'wayfarer-export', schemaVersion: 999, chronicle: {}, log: [] };
+    const future = { format: 'lagalag', schemaVersion: 999, chronicle: {}, log: [] };
     expect(() => parseStateEnvelope(JSON.stringify(future))).toThrow(/newer version/);
   });
 });

@@ -20,7 +20,7 @@ that contains rulebook text: share this format and invented examples instead.
 
 ```jsonc
 {
-  "format": "wayfarer-export",
+  "format": "lagalag",
   "schemaVersion": 16,
   "landmarks": [ /* Landmark objects */ ]
 }
@@ -123,7 +123,7 @@ stays on your devices like the rest.
 
 ```jsonc
 {
-  "format": "wayfarer-export",
+  "format": "lagalag",
   "schemaVersion": 16,
   "maps": [
     { "id": "eriador", "name": "Eriador", "image": "data:image/jpeg;base64,…", "width": 4096, "height": 2647 }

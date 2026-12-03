@@ -5,7 +5,7 @@ import { createHero, openTab } from './helpers.ts';
 // merges in and leaves the campaign alone; a backup asks before replacing.
 
 const BESTIARY = JSON.stringify({
-  format: 'wayfarer-export',
+  format: 'lagalag',
   schemaVersion: 16,
   bestiary: [
     {
@@ -38,7 +38,7 @@ test('a content pack through the footer merges and keeps the hero', async ({ pag
 test('a backup through the footer asks, then restores', async ({ page }) => {
   await createHero(page, 'Ottarr');
   const backup = JSON.stringify({
-    format: 'wayfarer-export',
+    format: 'lagalag',
     schemaVersion: 16,
     chronicle: {
       id: 'c1',

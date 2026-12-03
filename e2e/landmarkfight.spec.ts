@@ -4,7 +4,7 @@ import { createHero, openTab } from './helpers.ts';
 // A landmark's fight is started from Places, and both tabs point the way:
 // Battle says one is waiting, Places says one is under way.
 const PACK = JSON.stringify({
-  format: 'wayfarer-export',
+  format: 'lagalag',
   schemaVersion: 16,
   landmarks: [
     {

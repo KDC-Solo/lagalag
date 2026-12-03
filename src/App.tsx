@@ -109,8 +109,8 @@ import {
 } from './engine/eyeAwareness.ts';
 import { requestPersistence } from './engine/storage.ts';
 
-const LORE_TABLE_SEEDED_KEY = 'wayfarer.seeded.lore-table';
-const INITIAL_SEED_KEY = 'wayfarer.seeded.initial';
+const LORE_TABLE_SEEDED_KEY = 'lagalag.seeded.lore-table';
+const INITIAL_SEED_KEY = 'lagalag.seeded.initial';
 
 /**
  * Claims the right to seed default content, synchronously and exactly
@@ -127,8 +127,8 @@ function claimInitialSeed(): boolean {
 }
 // Which pack is active is a small setting, so localStorage (PRD §9); the
 // packs themselves are user content and live in IndexedDB.
-const ACTIVE_DICE_PACK_KEY = 'wayfarer.dicePack.active';
-const ORIENTED_KEY = 'wayfarer.oriented';
+const ACTIVE_DICE_PACK_KEY = 'lagalag.dicePack.active';
+const ORIENTED_KEY = 'lagalag.oriented';
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('company');
@@ -637,7 +637,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `wayfarer-export-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `lagalag-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   }

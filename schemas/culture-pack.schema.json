@@ -10,7 +10,7 @@
   ],
   "properties": {
     "format": {
-      "const": "wayfarer-export"
+      "const": "lagalag"
     },
     "schemaVersion": {
       "type": "integer",

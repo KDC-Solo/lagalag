@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
  */
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
-const KEY = 'wayfarer.theme';
+const KEY = 'lagalag.theme';
 
 function load(): ThemeChoice {
   if (typeof localStorage === 'undefined') return 'system';

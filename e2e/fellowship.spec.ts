@@ -4,7 +4,7 @@ import { createHero, openTab } from './helpers.ts';
 // The Fellowship tab shows itself only when the company can rest: after an
 // adventure, with nothing under way, and not again until the next one.
 const PACK = JSON.stringify({
-  format: 'wayfarer-export',
+  format: 'lagalag',
   schemaVersion: 16,
   landmarks: [
     {

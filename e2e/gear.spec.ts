@@ -6,7 +6,7 @@ import { createHero, openTab, FOCUS_ON_CREATION } from './helpers.ts';
 // ones come from the player's own rulebook and never enter the repo.
 
 const PACK = JSON.stringify({
-  format: 'wayfarer-export',
+  format: 'lagalag',
   schemaVersion: 14,
   weapons: [
     { id: 'w1', name: 'Testblade', damage: 4, injury: '16', load: 2, proficiency: 'Swords', notes: '', sourceReference: 'mine' },

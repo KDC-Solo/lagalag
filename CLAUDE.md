@@ -59,12 +59,12 @@ Vite + React + TypeScript PWA, no backend.
 
 The app is **Lagalag** (Tagalog: "one who wanders" — chosen over "Strider" precisely because
 a Filipino root carries the same meaning with no Tolkien trademark attached; see the
-decision trail in the git history). The *storage* identifiers are deliberately still `wayfarer`: the
-IndexedDB database name, the `wayfarer.*` localStorage keys, and the `wayfarer-export`
-format discriminator. IndexedDB has no rename — a new name is just a new empty database —
-so changing them orphans every stored campaign and invalidates every export file a player
-already holds. They are never user-visible. Leave them alone however often the product is
-renamed, and see the note at the top of `persistence.ts`.
+decision trail in the git history). Every trace of an earlier working name was removed
+before anyone used the app, storage included: the IndexedDB database is
+`lagalag`, the localStorage keys are `lagalag.*`, and files (packs and saves) say
+`"format": "lagalag"`. IndexedDB has no rename — a new name is just a new empty database —
+so once real players exist, changing these orphans every stored campaign and invalidates
+every file a player holds. Don't rename them again after that; see `persistence.ts`.
 
 A persistent "unofficial, not affiliated" disclaimer sits in the footer and on the welcome
 screen. Keep it — it costs nothing and the app sits close to licensed material either way.
@@ -119,7 +119,7 @@ rules source), not of the app. Don't rename those.
 
 - **The design system is an artifact**: "Lagalag Design System" (https://claude.ai/artifact/Gga2VbJbvDn5w8KxkHoYgu) holds the tokens, type and the brand book (book open on a table; teach in place; story state on the surface; no licensed art). The mockup it came from: https://claude.ai/artifact/B8E23Yk6qp4p6r6fZ4Yhrh. `theme.css` implements it; keep the two in step.
 - Typefaces are **bundled** (`@fontsource`, OFL, Latin subsets, precached as woff2 by the service worker): IM Fell English SC for display (`--font-display`), IM Fell English italic for the fiction's voice (`--font-voice`), EB Garamond for reading (`--font-serif`/`--font-sans`). Never load fonts from a CDN at runtime.
-- **Text size is the player's** (`TextSizeControl.tsx`, `textScale.ts`, `wayfarer.textScale` in localStorage, applied before first paint in `main.tsx`): it scales the root font-size, so sizes and spacing must stay in `rem` — a new `px` size won't scale.
+- **Text size is the player's** (`TextSizeControl.tsx`, `textScale.ts`, `lagalag.textScale` in localStorage, applied before first paint in `main.tsx`): it scales the root font-size, so sizes and spacing must stay in `rem` — a new `px` size won't scale.
 - **Gold as text uses `--gold-text`**, not `--accent` (3.6:1 on parchment, too faint for words); `--accent` stays for fills.
 - Layout is wide: `main` caps at 100rem; the sheet is a two-page "book" (`.sheet-pages`, side by side from 1500px) beside the dice column; skill columns use a container query (`skills`, 33rem) so they stack rather than clip at large text sizes. The world band (`WorldBand.tsx`, `Chronicle.season`/`currentYear`/`currentLocation`) heads every page as one slim line (the player asked for the height back for the map), and names the game's phase (Adventuring or Fellowship) and what the company is doing, with a "Go to" for the tab that holds it (`storyPhase.ts`: a fight beats a landmark visit beats a journey). Focus mode shows the **Fellowship** tab only when `storyPhase().canRest`: a landmark has been left since the last Fellowship Phase began and nothing is under way (core p.118: a Fellowship Phase closes an Adventuring Phase), or one is running. Beginning one applies the rest (`restAtFellowshipStart`: Endurance to full, Hope + Heart, core p.74/p.119; the Wounded box is left to the player, since a Severe Injury can outlast the rest, p.101). `advanceYear` leaves an unset year (0) unset; a Shadow veil (`.shadow-veil`) darkens the edges as Shadow nears Hope. Tabs speak in the book's voice (The Company, Places, The Road, The Oracle, Battle, The Red Book); e2e `openTab` maps the plain names. Focus mode now shows The Company, Places, The Oracle and Battle, because landmarks need all four.
 - `src/ui/theme.css` is the whole visual system: CSS custom properties for color/spacing/radius/shadow (dark-first — `:root` is the dark palette, `@media (prefers-color-scheme: light)` overrides it, not the other way around), typography (`--font-serif` for headings, `--font-sans` for body — both system stacks, no web fonts, so it stays offline-first/fast-cold-start per N1/N6), and shared element styles (`button`, `input`/`select`/`textarea`, `fieldset`). Most components get their look "for free" through generic classnames (`.roll-panel`, `.hero-card`, `.hero-form`, `.badge`, `.die-grid`) rather than per-component CSS — change a rule in `theme.css` once, every screen picks it up.

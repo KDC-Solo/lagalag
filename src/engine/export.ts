@@ -69,7 +69,7 @@ export interface StateEnvelope {
   /** Never change this string. It is how an export file is recognised,
    * so renaming it would make every backup a player has already taken
    * unimportable — see the note in persistence.ts. */
-  format: 'wayfarer-export';
+  format: 'lagalag';
   schemaVersion: number;
   exportedAt: string;
   chronicle: Chronicle;
@@ -149,7 +149,7 @@ export async function exportState(): Promise<StateEnvelope> {
       getAllMaps(),
     ]);
   return {
-    format: 'wayfarer-export',
+    format: 'lagalag',
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     chronicle,
@@ -188,7 +188,7 @@ export function parseStateEnvelope(json: string): StateEnvelope {
   if (
     typeof parsed !== 'object' ||
     parsed === null ||
-    (parsed as Record<string, unknown>).format !== 'wayfarer-export'
+    (parsed as Record<string, unknown>).format !== 'lagalag'
   ) {
     throw new ImportError('File is not a Lagalag export.');
   }
