@@ -122,6 +122,12 @@ export interface Landmark {
   adversaries: AdversaryTemplate[];
   /** Where the landmark lies on a world map from a content pack. */
   mapPosition?: MapPoint;
+  /**
+   * A map of the landmark itself (the id of a map in a content pack, e.g. the
+   * sourcebook's illustration). The sketch draws on it; places' `position`s
+   * are then fractions of that picture.
+   */
+  sketchMap?: string;
 }
 
 // ── A visit: what the heroes have seen and done there ─────────────────
@@ -510,6 +516,7 @@ export function validateLandmark(value: unknown): Landmark {
     rumour: str(`${at}.rumour`, value.rumour, false),
     startLocation: str(`${at}.startLocation`, value.startLocation),
     mapPosition: value.mapPosition === undefined ? undefined : validateMapPoint(value.mapPosition, `${at}.mapPosition`),
+    sketchMap: value.sketchMap === undefined ? undefined : str(`${at}.sketchMap`, value.sketchMap),
     locations: list(`${at}.locations`, value.locations).map((x, i) => {
       const p = `${at}.locations[${i}]`;
       if (!isObj(x)) fail(`${p} must be an object.`);

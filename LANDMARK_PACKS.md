@@ -44,6 +44,7 @@ a visit in progress still finds its place.
 | `reveals` | | Secrets the heroes can earn with a roll. |
 | `situations` | | What happens: the book's scenes and Schemes and Trouble. |
 | `adversaries` | | Stat blocks the landmark's fights use: the bestiary format (`SCHEMAS.md`), each with an `id`. |
+| `sketchMap` | | The `id` of a map (see **Maps**) that is the landmark's own picture, e.g. the sourcebook's map of it. The sketch is drawn on it, and each location's `position` is then a point on that picture. Unexplored parts stay under a haze, so the picture gives nothing away; a picture with place names printed on it would, so use one without (books usually print the names as text over the art, which leaves the art itself clean). A landmark pack may carry its map in its own `maps`. |
 | `mapPosition` | | `{ map, x, y }`: where it lies on a world map (see **Maps** below). `x`/`y` are fractions of the map, 0-1 from the left and top. Gives the landmark a pin, and puts the company there while they visit. |
 
 ### Location

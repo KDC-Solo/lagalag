@@ -3548,6 +3548,15 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 .landmark-sketch text { font-family: var(--font-serif); font-size: 12px; fill: var(--fg); }
 .landmark-sketch .place.here text { font-weight: 700; }
 .landmark-sketch text.q { font-size: 9px; fill: var(--fg-muted); }
+.landmark-sketch.on-map { padding: var(--space-2); background: #ece3cf; }
+.landmark-sketch.on-map svg { max-width: 52rem; border-radius: var(--radius-sm); }
+.landmark-sketch .sketch-fog { fill: #ece3cf; opacity: 0.86; }
+/* Over the book's drawing, ink needs a parchment halo to stay readable. */
+.landmark-sketch.on-map text { fill: #2b1d0b; paint-order: stroke; stroke: rgba(236, 227, 207, 0.9); stroke-width: 3px; font-size: 10px; font-weight: 600; }
+.landmark-sketch.on-map .place circle { stroke: #2b1d0b; }
+.landmark-sketch.on-map .place.visited circle { fill: #6b4a1f; }
+.landmark-sketch.on-map .path { stroke: #4a3414; stroke-width: 1.4; }
+.landmark-sketch.on-map figcaption { color: #5a4a30; padding: 0 var(--space-2); }
 .landmark-sketch figcaption { font-size: 0.85rem; color: var(--fg-muted); margin-top: var(--space-1); }
 .where-in-world summary { cursor: pointer; color: var(--gold-text); font-family: var(--font-serif); }
 .where-in-world[open] summary { margin-bottom: var(--space-2); }

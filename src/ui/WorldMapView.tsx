@@ -204,9 +204,14 @@ export function WorldMapView({ map, landmarks, visits, here, hereLabel, onMove }
 }
 
 /** A big data: URL is slow to hand to <img> on every render; a blob URL is cheap. */
-function useObjectUrl(dataUrl: string): string | null {
+export function useObjectUrl(dataUrl: string): string | null {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
+    // Only ever an embedded picture: nothing else is fetched.
+    if (!dataUrl.startsWith('data:')) {
+      setUrl(null);
+      return;
+    }
     let live = true;
     let made: string | null = null;
     void fetch(dataUrl)

@@ -38,6 +38,9 @@ test('the map shows where the company is, and the sketch only what they found', 
   await expect(sketch).toContainText('The Mill-yard');
   await expect(sketch.getByLabel('An unexplored place')).toHaveCount(0);
   await expect(sketch.getByLabel('Go to the unexplored place')).toHaveCount(0);
+  // With its map loaded, the sketch is drawn on it, under a haze where they haven't been.
+  await expect(sketch.locator('svg image')).toHaveAttribute('href', /^blob:/);
+  await expect(sketch.locator('.sketch-fog')).toBeAttached();
 
   await page.locator('.where-in-world summary').click();
   await expect(page.locator('.where-in-world').getByLabel('You are here')).toContainText('The Drowned Mill');

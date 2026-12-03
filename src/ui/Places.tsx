@@ -201,6 +201,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
 
   return (
     <VisitView
+      maps={maps}
       worldMap={landmark.mapPosition ? (maps.find((m) => m.id === landmark.mapPosition!.map) ?? null) : null}
       landmarks={landmarks}
       chronicle={chronicle}
@@ -216,6 +217,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
 }
 
 function VisitView({
+  maps,
   worldMap,
   landmarks,
   chronicle,
@@ -226,6 +228,7 @@ function VisitView({
   prose,
   onBeginCombat,
 }: {
+  maps: WorldMap[];
   worldMap: WorldMap | null;
   landmarks: Landmark[];
   chronicle: Chronicle;
@@ -395,6 +398,7 @@ function VisitView({
 
       <section className="visit-where" aria-label="Where you are">
         <LandmarkSketch
+          background={landmark.sketchMap ? (maps.find((m) => m.id === landmark.sketchMap) ?? null) : null}
           landmark={landmark}
           visit={visit}
           canGoTo={(id) => !step && !trying && availableExits(landmark, visit).some((e) => e.to === id)}

@@ -16,6 +16,7 @@
         "x": 0.3,
         "y": 0.45
       },
+      "sketchMap": "example-vale",
       "locations": [
         {
           "id": "yard",

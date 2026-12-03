@@ -27,6 +27,11 @@ describe('world maps', () => {
     expect(clampPoint('m', -0.1, 1.4)).toEqual({ map: 'm', x: 0, y: 1 });
   });
 
+  it('a landmark can name its own map for the sketch', () => {
+    expect(validateLandmark({ ...raw(), sketchMap: 'm' }).sketchMap).toBe('m');
+    expect(() => validateLandmark({ ...raw(), sketchMap: 7 })).toThrow();
+  });
+
   it('a landmark can say where it lies', () => {
     const l = validateLandmark({ ...raw(), mapPosition: { map: 'm', x: 0.5, y: 0.25 } });
     expect(l.mapPosition).toEqual({ map: 'm', x: 0.5, y: 0.25 });
