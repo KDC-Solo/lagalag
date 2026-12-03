@@ -132,7 +132,9 @@ body {
   background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-sans);
-  font-size: 15px;
+  /* rem, never px: the player's text size scales the root, and everything
+     that inherits this follows it. */
+  font-size: 0.9375rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
