@@ -635,6 +635,7 @@ function StepView({
 }) {
   /** The Loremaster's Feat die, for a chance step. */
   const [chanceFace, setChanceFace] = useState<FeatDieFace | null>(null);
+  const [volleys, setVolleys] = useState<number | null>(null);
   // A Shadow step walks the company one hero at a time.
   const [shadowIndex, setShadowIndex] = useState(0);
   const [shadowFailed, setShadowFailed] = useState(false);
@@ -793,6 +794,20 @@ function StepView({
         <p className="visit-narration">
           {step.name}: {summarise(foes.map((f) => f.name))}.
         </p>
+        <label className="make-field">
+          <span className="label-caps">Opening volleys</span>
+          <input
+            type="number"
+            min={0}
+            max={4}
+            value={volleys ?? step.volleys ?? 1}
+            onChange={(e) => setVolleys(Math.min(4, Math.max(0, Number(e.target.value) || 0)))}
+          />
+        </label>
+        <p className="make-hint">
+          Before the lines meet, each side gets a chance to shoot or throw spears: usually one volley, more if they start far
+          apart, none if the fight begins hand to hand or by surprise. Playing alone, you decide, as the Loremaster would.
+        </p>
         <p className="make-hint">
           <b>To arms!</b> starts the fight and takes you to the Battle tab. When it's over, or if you want to try
           something other than blades while it lasts, come back here: the story goes on.
@@ -804,6 +819,7 @@ function StepView({
               name: step.name,
               heroIds: chronicle.company.map((h) => h.id),
               foes: foes.map((f) => foeFromTemplate(f)),
+              openingVolleys: volleys ?? step.volleys ?? 1,
             });
             const situationId = visit.queue[0]?.situationId ?? '';
             void save({ ...completeStep(landmark, visit), fight: { combatId: combat.id, situationId } }, [

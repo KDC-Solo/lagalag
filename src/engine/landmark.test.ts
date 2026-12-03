@@ -131,6 +131,15 @@ describe('validation', () => {
     raw.situations[0].steps[0] = { type: 'dance' };
     expect(() => validateLandmark(raw)).toThrow(/not a step type/);
   });
+
+  it('keeps a fight\'s opening volleys, from 0 to 4', () => {
+    const raw = JSON.parse(examplePackRaw).landmarks[0];
+    raw.situations[2].steps[1].volleys = 0;
+    const step = validateLandmark(raw).situations[2].steps[1];
+    expect(step.type === 'combat' && step.volleys).toBe(0);
+    raw.situations[2].steps[1].volleys = 9;
+    expect(() => validateLandmark(raw)).toThrow(/volleys must be a whole number/);
+  });
 });
 
 describe('setting a situation aside', () => {

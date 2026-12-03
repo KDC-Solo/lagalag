@@ -68,9 +68,12 @@ test('a landmark fight: waiting in Battle, begun from Places, under way back in 
   await page.locator('.fight-banner').getByRole('button', { name: 'Go to Places' }).click();
 
   await expect(page.getByText(/starts the fight and takes you to the Battle tab/)).toBeVisible();
+  // As in the book, the lines usually meet after one volley of arrows (core p.94).
+  await expect(page.getByLabel('Opening volleys')).toHaveValue('1');
   await page.getByRole('button', { name: 'To arms!' }).click();
   await expect(page.getByText('Invented Bridge-thing').first()).toBeVisible();
   await expect(page.locator('.world-phase')).toContainText('In a fight');
+  await expect(page.getByText(/an opening volley/)).toBeVisible();
 
   // Back in Places, the story goes on, and the way back to the fight is there.
   await openTab(page, 'Places');
@@ -127,7 +130,10 @@ test("a foe shows its bestiary picture on its card, whole on a tap", async ({ pa
   await page.getByLabel('Load a landmark pack').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
   await page.getByRole('button', { name: 'Go to The Invented Bridge' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
+  // Set to none, the fight starts hand to hand.
+  await page.getByLabel('Opening volleys').fill('0');
   await page.getByRole('button', { name: 'To arms!' }).click();
+  await expect(page.getByText(/Round 1\./)).toBeVisible();
 
   const card = page.locator('.combatant.foe-side').first();
   await expect(card.locator('.book-picture summary img')).toBeVisible();

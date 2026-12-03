@@ -110,7 +110,7 @@ A situation is a list of steps, played in order. Branching steps nest their cons
 | `roll` | `prompt`, `skills`, `success`, `failure` | One hero rolls one of the skills; a branch runs. |
 | `shadow` | `source`, `points`, `onFail`? | Every hero gains Shadow from `Dread`, `Greed`, `Sorcery` or `Misdeed`. Except for a Misdeed, each makes a Shadow test (Valour for Dread, Wisdom otherwise, core p.137): a success cancels 1 point plus 1 per Success icon. Shadow never rises past maximum Hope. `onFail` runs once if anyone failed. |
 | `resource` | `field`, `amount`, `cultures`?, `text`? | Endurance, Hope, Fatigue or Shadow change for every hero, or only those of the named cultures. |
-| `combat` | `name`, `foes: [{adversary, count}]` | A fight begins on the Battle tab. `count` is a number, `"perHero"` or `"perTwoHeroes"`, as books scale foes. |
+| `combat` | `name`, `foes: [{adversary, count}]`, `volleys?` | A fight begins on the Battle tab. `count` is a number, `"perHero"` or `"perTwoHeroes"`, as books scale foes. `volleys` (0-4, default 1) is how many opening volleys come before close quarters (core p.94): 0 for an ambush or a fight that starts hand to hand. The player can change it before the fight. |
 | `council` | `prompt`, `resistance`, `skills`, `attempts`, `success`, `failure` | Rolls accumulate successes (1 + one per Success icon, core p.106) toward `resistance`; `attempts` 0 means no limit. |
 | `chance` | `prompt`, `outcomes: [{faces, label, steps}]` | The Loremaster rolls the Feat die, as for a book's table of chance encounters. `faces` lists the faces each outcome covers (1-10, `"eye"`, `"rune"`); `label` is shown with the die, so keep it player-safe. A face no outcome lists means nothing comes of it. |
 

@@ -31,7 +31,9 @@ export type Step =
   | { type: 'roll'; prompt: string; skills: string[]; success: Step[]; failure: Step[] }
   /** The player decides; each option is a branch. */
   | { type: 'choice'; prompt: string; options: { label: string; steps: Step[] }[] }
-  | { type: 'combat'; name: string; foes: { adversary: string; count: FoeCount }[] }
+  /** `volleys`: the opening volleys the book's situation suggests (core p.94);
+   * the player, as Loremaster, may change it. Omitted: one. */
+  | { type: 'combat'; name: string; foes: { adversary: string; count: FoeCount }[]; volleys?: number }
   /** A council (core p.106-107): successes (1 + one per Success icon)
    * accumulate toward Resistance; `attempts` 0 = no time limit. */
   | {
@@ -457,6 +459,11 @@ function step(at: string, v: unknown): Step {
           if (!(typeof c === 'number' || c === 'perHero' || c === 'perTwoHeroes')) fail(`${at}.foes[${i}].count must be a number, "perHero" or "perTwoHeroes".`);
           return { adversary: str(`${at}.foes[${i}].adversary`, f.adversary), count: c as FoeCount };
         }),
+        ...(v.volleys === undefined
+          ? {}
+          : Number.isInteger(v.volleys) && (v.volleys as number) >= 0 && (v.volleys as number) <= 4
+            ? { volleys: v.volleys as number }
+            : fail(`${at}.volleys must be a whole number from 0 to 4.`)),
       };
     case 'council':
       return {
