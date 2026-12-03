@@ -177,6 +177,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
                   {l.region && <>{l.region} · </>}
                   <span title={DANGER[l.landDanger].what}>{DANGER[l.landDanger].label}</span>
                 </p>
+                {l.sourceReference && <p className="place-source">From {l.sourceReference}</p>}
                 {l.rumour && (
                   <blockquote className="place-rumour">
                     <span className="label-caps">What folk say</span>
@@ -334,6 +335,7 @@ function VisitView({
           {landmark.name} · {DANGER[landmark.landDanger].label}
         </p>
         <h2>{here?.name ?? landmark.name}</h2>
+        {landmark.sourceReference && <p className="place-source">From {landmark.sourceReference}</p>}
       </header>
 
       {diff && (diff.changes.length > 0 || freshActions.size > 0) && (

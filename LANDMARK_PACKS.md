@@ -36,7 +36,8 @@ a visit in progress still finds its place.
 |---|---|---|
 | `id`, `name` | ✓ | |
 | `landDanger` | ✓ | `"border"`, `"wild"` or `"dark"`, from the book's map. Explained to the player; drives journeys and the Eye. |
-| `region`, `sourceReference` | | Shown as a caption. |
+| `region` | | Shown as a caption. |
+| `sourceReference` | | Book and pages, e.g. `"Ruins of the Lost Realm, p.85-89"`. Shown on the place card and while there, as "From …", so the player knows which book it is from. |
 | `rumour` | | **What folk say**: the only text shown before anyone goes there. Use the book's Rumour box. |
 | `startLocation` | ✓ | Where a visit begins. |
 | `locations` | ✓ | See below. |

@@ -3284,6 +3284,8 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 .places { display: flex; flex-direction: column; gap: var(--space-5); max-width: 64rem; margin: 0 auto; width: 100%; }
 .places-head h2 { margin: 0; font-size: 1.9rem; }
 .place-meta { margin: 0; font-size: 0.8rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg-muted); }
+/* Which book a landmark comes from, so the player can find it on the shelf. */
+.place-source { margin: var(--space-1) 0 0; font-family: var(--font-voice); font-style: italic; color: var(--fg-muted); }
 .places-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--space-4); }
 .place-card {
   display: flex;

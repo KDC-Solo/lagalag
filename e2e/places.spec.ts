@@ -13,6 +13,8 @@ test('a landmark reveals only what is earned, and remembers the visit', async ({
 
   // Before going, only what folk say.
   await expect(page.getByText('still turns at night')).toBeVisible();
+  // Which book it comes from, so the player can find it on the shelf.
+  await expect(page.locator('.place-card .place-source')).toHaveText('From An invented book of examples, p.1-2');
   await page.getByRole('button', { name: 'Go to The Drowned Mill' }).click();
 
   // Arrival springs its situation; the player reads it beat by beat.
