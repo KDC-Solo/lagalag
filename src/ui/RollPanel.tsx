@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   describeRollRequirement,
+  successChance,
   resolveSkillRoll,
   rollFeatDie,
   rollSuccessDie,
@@ -110,19 +111,24 @@ export function RollPanel({
   const skillRank = rankPool[skillName] ?? 0;
   const attributeValue = hero.attributes[attribute];
 
-  function beginRoll() {
-    void dice3d.clear(); // sweep the last throw off the table first
+  /** The roll as it stands, with this many dice bought by Hope. */
+  function requirementWith(extraDice: number): RollRequirement {
     const tn = tnOverride.trim() === '' ? undefined : Number(tnOverride);
-    const requirement = describeRollRequirement({
+    return describeRollRequirement({
       skillRank,
       attributeValue,
       targetNumberModifier: hero.targetNumberModifiers?.[attribute],
       companySize,
       favourMode: effectiveFavour,
       weary,
-      successDiceDelta: (successDiceDelta ?? 0) + hopeDice,
+      successDiceDelta: (successDiceDelta ?? 0) + extraDice,
       targetNumberOverride: tn !== undefined && Number.isFinite(tn) ? tn : undefined,
     });
+  }
+
+  function beginRoll() {
+    void dice3d.clear(); // sweep the last throw off the table first
+    const requirement = requirementWith(hopeDice);
 
     if (diceInputMode === 'app-rolls') {
       // F7.1 — when 3D is on, the faces come from the simulation; a null
@@ -243,6 +249,13 @@ export function RollPanel({
               </select>
             </label>
           </div>
+
+          <RollOdds
+            req={requirementWith(hopeDice)}
+            withoutHope={hopeSpent ? requirementWith(0) : null}
+            withHope={!hopeSpent && hero.resources.hope > 0 ? requirementWith(inspired ? 2 : 1) : null}
+            miserable={miserable}
+          />
 
           <label className="hope-toggle">
             <input
@@ -415,6 +428,51 @@ function RollResult({
           Roll again
         </button>
       )}
+    </div>
+  );
+}
+
+const pct = (p: number) => (p > 0 && p < 0.01 ? '<1%' : p > 0.99 && p < 1 ? '>99%' : `${Math.round(p * 100)}%`);
+const dice = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'die' : 'dice'}`;
+
+/**
+ * What the roll needs and how likely it is, before anything is thrown — so
+ * the player can decide whether this is the moment for Hope.
+ */
+function RollOdds({
+  req,
+  withHope,
+  withoutHope,
+  miserable,
+}: {
+  req: RollRequirement;
+  withHope: RollRequirement | null;
+  withoutHope: RollRequirement | null;
+  miserable: boolean;
+}) {
+  const chance = successChance(req, miserable);
+  return (
+    <div className="roll-odds" aria-live="polite">
+      <p className="roll-odds-need">
+        Need <b>{req.targetNumber}</b> or more
+        <span className="roll-odds-sep"> · </span>
+        roll {dice(req.featDiceCount, 'Feat')}
+        {req.featDiceCount === 2 && (req.favourMode === 'ill-favoured' ? ' (keep the worse)' : ' (keep the better)')} +{' '}
+        {dice(req.successDiceCount, 'Success')}
+      </p>
+      <p className="roll-odds-chance">
+        <span className="roll-odds-meter" aria-hidden="true">
+          <span style={{ width: `${chance * 100}%` }} />
+        </span>
+        <b>{pct(chance)}</b> chance of success
+        {withoutHope && <span className="roll-odds-alt"> (without Hope: {pct(successChance(withoutHope, miserable))})</span>}
+        {withHope && (
+          <span className="roll-odds-alt">
+            {' '}
+            · with Hope ({dice(withHope.successDiceCount, 'Success')}): {pct(successChance(withHope, miserable))}
+          </span>
+        )}
+      </p>
     </div>
   );
 }

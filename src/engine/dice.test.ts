@@ -4,7 +4,9 @@ import {
   resolveSkillRoll,
   rollFeatDie,
   rollSuccessDie,
+  successChance,
   targetNumber,
+  type RollRequirement,
 } from './dice.ts';
 
 describe('targetNumber', () => {
@@ -267,5 +269,53 @@ describe('rollFeatDie / rollSuccessDie', () => {
       expect(face).toBeGreaterThanOrEqual(1);
       expect(face).toBeLessThanOrEqual(6);
     }
+  });
+});
+
+describe('successChance', () => {
+  const req = (over: Partial<RollRequirement>): RollRequirement => ({
+    featDiceCount: 1,
+    successDiceCount: 0,
+    targetNumber: 14,
+    favourMode: 'normal',
+    weary: false,
+    ...over,
+  });
+
+  it('with no Success dice, only the rune can beat a TN above 10', () => {
+    expect(successChance(req({ targetNumber: 14 }))).toBeCloseTo(1 / 12);
+  });
+
+  it('counts the Feat die faces and the Success dice exactly', () => {
+    // TN 10, one Success die: feat 1-10 needs >= 10 - feat; Eye needs a 10 (impossible); rune wins.
+    let expected = 1 / 12;
+    for (let f = 1; f <= 10; f++) expected += (1 / 12) * (f >= 10 ? 1 : Math.max(0, Math.min(6, 6 - (10 - f) + 1)) / 6);
+    expect(successChance(req({ targetNumber: 10, successDiceCount: 1 }))).toBeCloseTo(expected);
+  });
+
+  it('Hope helps, Favour helps, Weary and Miserable hurt', () => {
+    const base = successChance(req({ successDiceCount: 2 }));
+    expect(successChance(req({ successDiceCount: 3 }))).toBeGreaterThan(base);
+    expect(successChance(req({ successDiceCount: 2, featDiceCount: 2, favourMode: 'favoured' }))).toBeGreaterThan(base);
+    expect(successChance(req({ successDiceCount: 2, featDiceCount: 2, favourMode: 'ill-favoured' }))).toBeLessThan(base);
+    expect(successChance(req({ successDiceCount: 2, weary: true }))).toBeLessThan(base);
+    expect(successChance(req({ targetNumber: 2, successDiceCount: 2 }), true)).toBeCloseTo(11 / 12);
+  });
+
+  it('agrees with many real rolls', () => {
+    const r = req({ successDiceCount: 2, targetNumber: 15, featDiceCount: 2, favourMode: 'favoured', weary: true });
+    let wins = 0;
+    const n = 40000;
+    for (let i = 0; i < n; i++) {
+      const out = resolveSkillRoll({
+        featDice: [rollFeatDie(), rollFeatDie()],
+        favourMode: 'favoured',
+        successDice: [rollSuccessDie(), rollSuccessDie()],
+        targetNumber: 15,
+        weary: true,
+      });
+      if (out.success) wins++;
+    }
+    expect(wins / n).toBeCloseTo(successChance(r), 1);
   });
 });

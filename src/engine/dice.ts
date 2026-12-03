@@ -166,3 +166,45 @@ export function rollFeatDie(): FeatDieFace {
 export function rollSuccessDie(): SuccessDieFace {
   return (randomInt(6) + 1) as SuccessDieFace;
 }
+
+/**
+ * The exact chance a roll succeeds, before it is made — so the player can
+ * judge whether a point of Hope is worth spending. Same rules as
+ * `resolveSkillRoll`: the Feat die's rune always succeeds, its Eye counts 0
+ * (and fails outright when Miserable), the better/worse of two Feat dice
+ * when Favoured/Ill-favoured, Success dice of 1-3 count 0 when Weary.
+ */
+export function successChance(req: RollRequirement, miserable = false): number {
+  // Distribution of the Success dice total.
+  let sums = [1];
+  for (let i = 0; i < req.successDiceCount; i++) {
+    const next: number[] = new Array(sums.length + 6).fill(0);
+    sums.forEach((p, s) => {
+      if (!p) return;
+      for (let face = 1; face <= 6; face++) {
+        const v = req.weary && face <= 3 ? 0 : face;
+        next[s + v] += p / 6;
+      }
+    });
+    sums = next;
+  }
+  const atLeast = (n: number) => sums.reduce((acc, p, s) => (s >= n ? acc + p : acc), 0);
+
+  // Feat die faces by rank: 0 = Eye, 1-10, 11 = rune; each 1/12.
+  const single = Array.from({ length: 12 }, () => 1 / 12);
+  let feat = single;
+  if (req.featDiceCount === 2) {
+    feat = single.map((_, r) => {
+      const le = (r + 1) / 12;
+      const lt = r / 12;
+      return req.favourMode === 'ill-favoured' ? (1 - lt) ** 2 - (1 - le) ** 2 : le ** 2 - lt ** 2;
+    });
+  }
+  let chance = 0;
+  feat.forEach((p, rank) => {
+    if (rank === 11) chance += p;
+    else if (rank === 0) chance += miserable ? 0 : p * atLeast(req.targetNumber);
+    else chance += p * atLeast(req.targetNumber - rank);
+  });
+  return Math.min(1, Math.max(0, chance));
+}

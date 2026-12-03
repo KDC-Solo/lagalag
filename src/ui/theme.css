@@ -3545,3 +3545,28 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 .landmark-sketch figcaption { font-size: 0.85rem; color: var(--fg-muted); margin-top: var(--space-1); }
 .where-in-world summary { cursor: pointer; color: var(--gold-text); font-family: var(--font-serif); }
 .where-in-world[open] summary { margin-bottom: var(--space-2); }
+
+/* What a roll needs, and its odds, before the dice are thrown. */
+.roll-odds {
+  border-left: 3px solid var(--accent);
+  background: var(--bg-sunken);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.roll-odds p { margin: 0; }
+.roll-odds b { font-family: var(--font-serif); font-variant-numeric: lining-nums tabular-nums; font-size: 1.15em; }
+.roll-odds-alt { color: var(--fg-muted); }
+.roll-odds-meter {
+  display: inline-block;
+  vertical-align: middle;
+  width: 5rem;
+  height: 0.5rem;
+  margin-right: var(--space-2);
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.roll-odds-meter span { display: block; height: 100%; background: var(--accent); }
