@@ -2948,19 +2948,22 @@ details.make-more p { margin: var(--space-2) 0 0; line-height: 1.6; font-size: 0
 .sheet-lore p { margin: var(--space-1) 0 0; line-height: 1.55; color: var(--fg-muted); font-size: 0.86rem; }
 
 /* A chosen card must be unmistakable to a beginner. The generic
-   engraved-button rule above out-specifies plain .choice.is-chosen. */
+   engraved-button rule above out-specifies plain .choice.is-chosen.
+   Everywhere a card is picked: creation, battle stances, gear. */
+button.choice.is-chosen,
 .make button.choice.is-chosen {
-  background: var(--bg-elevated) !important;
-  border: 2px solid var(--success) !important;
-  box-shadow: 0 0 0 1px var(--success) inset !important;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-elevated)) !important;
+  border: 2px solid var(--accent) !important;
+  box-shadow: 0 0 0 1px var(--accent) inset !important;
   position: relative;
 }
+button.choice.is-chosen::after,
 .make button.choice.is-chosen::after {
   content: '✓';
   position: absolute;
   top: var(--space-1);
   right: var(--space-2);
-  color: var(--success);
+  color: var(--gold-text);
   font-size: 0.9rem;
 }
 
@@ -3782,3 +3785,4 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 .visit-side .visit-learned[open] > summary { margin-bottom: var(--space-3); }
 .visit-side .visit-learned p { font-size: 1.05rem; }
 .visit-side .visit-learned p:last-child { margin-bottom: 0; }
+.stance-picked { margin: var(--space-2) 0 0; font-family: var(--font-serif); font-size: 1rem; color: var(--fg); }

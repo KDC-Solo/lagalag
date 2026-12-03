@@ -342,6 +342,10 @@ function StanceChoice({
                 </button>
               ))}
             </div>
+            <p className="stance-picked" role="status">
+              {hero?.name ?? 'This hero'} will fight <b>{STANCES[ch.stance].label}</b>.
+              {fighting.length === 1 ? ' Press Fight! to begin the round.' : ''}
+            </p>
           </div>
         );
       })}
