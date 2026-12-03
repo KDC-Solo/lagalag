@@ -71,7 +71,7 @@ export function StartingGearStep({
   const itemCount = usefulItemCount(culture, rules);
   const families = Object.entries(proficiencies).filter(([, r]) => r > 0).map(([n]) => n);
   const chosen = resolveGear(value, culture, rules, weaponLibrary, armourLibrary);
-  const load = totalLoad(chosen.weapons, chosen.armour);
+  const load = totalLoad(chosen.weapons, chosen.armour, culture.blessing.effects?.halveArmourLoad);
   const set = (patch: Partial<GearChoices>) => onChange({ ...value, ...patch });
 
   const items = Array.from({ length: itemCount }, (_, i) => value.usefulItems[i] ?? { text: '', skill: '' });

@@ -100,7 +100,7 @@ export interface Hero {
   /** The culture's blessing and the calling's Shadow Path, copied whole
    * at creation so the sheet can say what they *do* without the culture
    * library — same reasoning as storing gear whole. */
-  culturalBlessing?: { name: string; text: string };
+  culturalBlessing?: { name: string; text: string; effects?: { halveArmourLoad?: boolean } };
   /** One per Calling — an Elf-lord has two. */
   shadowPaths?: { name: string; text: string }[];
   standardOfLiving?: string;

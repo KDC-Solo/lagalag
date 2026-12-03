@@ -19,6 +19,7 @@ describe('a character file', () => {
 
   it('is named after the hero', () => {
     expect(heroFileName(hero)).toBe('lagalag-hero-aldred-the-tall.json');
+    expect(heroFileName({ ...hero, name: 'Frár Dís' })).toBe('lagalag-hero-frar-dis.json');
   });
 
   it('refuses what is not a character', () => {

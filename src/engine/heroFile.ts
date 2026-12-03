@@ -14,7 +14,8 @@ export interface HeroFile {
 export class HeroFileError extends Error {}
 
 export function heroFileName(hero: Hero): string {
-  const slug = hero.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero';
+  // Accents fold to their letter (Frár → frar) rather than breaking the name.
+  const slug = hero.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'hero';
   return `lagalag-hero-${slug}.json`;
 }
 

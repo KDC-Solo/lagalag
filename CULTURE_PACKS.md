@@ -74,7 +74,7 @@ be left out and takes the default shown.
 | `characteristics` | | string | Appearance, temperament, how they fight. |
 | `picture` | | string | The `id` of a picture in the pack's `maps` (`{ id, name, image, width, height }`, an embedded `data:` URL, never a link). Every hero of this culture shows it at the top of their sheet and on their card in battle; a tap shows it whole. Heroes are matched to their culture by name, so a hero made before the picture was loaded gets it too. |
 | `adventuringAge` | | `{min?, max?, note?}` | Usual adventuring age in years. `min`/`max` become the age field's hint; `note` is shown as written. Default `{}`. |
-| `blessing` | ✓ | `{name, text}` | The Cultural Blessing. `text` holds the flavour and the rule. |
+| `blessing` | ✓ | `{name, text, effects?}` | The Cultural Blessing. `text` holds the flavour and the rule. `effects` holds what Lagalag applies for you: `{ "halveArmourLoad": true }` halves the Load of worn armour and helms, rounding up (not shields). |
 | `bonusAttributePoints` | | number | Points the player adds to **one Attribute of their choice**, when the blessing grants it. Lagalag asks which and applies it **before** working out Endurance, Hope and Parry. Default `0`. |
 | `traits` | | `[{name, text}]` | Other culture-wide rules printed with the blessing: restrictions (weapons a folk can't use), burdens (limits on recovering Hope or Shadow). Default `[]`. |
 | `standardOfLiving` | ✓ | `{tier, text}` | `tier` is one of Poor, Frugal, Common, Prosperous, Rich, Very Rich (matching a row of `creationRules.standardsOfLiving`). `text` is the explanation. |

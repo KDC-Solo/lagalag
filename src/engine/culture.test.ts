@@ -175,6 +175,12 @@ describe('validation is the import boundary', () => {
     expect(c.adventuringAge).toEqual({});
   });
 
+  it("keeps a blessing's effects the app applies, and nothing else", () => {
+    const halved = validateCulture({ ...culture, blessing: { name: 'B', text: '', effects: { halveArmourLoad: true, other: 1 } } });
+    expect(halved.blessing.effects).toEqual({ halveArmourLoad: true });
+    expect(validateCulture(culture).blessing.effects).toBeUndefined();
+  });
+
   it('keeps a named picture and drops a blank one', () => {
     expect(validateCulture({ ...culture, picture: 'folk-art' }).picture).toBe('folk-art');
     expect('picture' in validateCulture({ ...culture, picture: '  ' })).toBe(false);

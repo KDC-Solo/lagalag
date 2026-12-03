@@ -40,6 +40,16 @@ export interface RuleText {
   text: string;
 }
 
+/** What a blessing does that the app applies for the player. */
+export interface BlessingEffects {
+  /** Worn armour and helms weigh half, rounded up; shields don't (the Dwarves' blessing in the core rules). */
+  halveArmourLoad?: boolean;
+}
+
+export interface Blessing extends RuleText {
+  effects?: BlessingEffects;
+}
+
 /**
  * One line of the book's "Combat Proficiencies" box, e.g. "Bows OR
  * Swords — 2" or "Choose one Combat Proficiency — 1". The player picks
@@ -85,7 +95,7 @@ export interface Culture {
   /** Appearance, temperament, how they fight. */
   characteristics: string;
   adventuringAge: AgeRange;
-  blessing: RuleText;
+  blessing: Blessing;
   /** Points the player adds to one Attribute of their choice (some
    * blessings grant this). Applied before Endurance/Hope/Parry. */
   bonusAttributePoints: number;
@@ -268,7 +278,12 @@ export function validateCulture(value: unknown): Culture {
           note: str(who, 'adventuringAge.note', age.note) || undefined,
         }
       : {},
-    blessing: rule(who, 'blessing', c.blessing),
+    blessing: {
+      ...rule(who, 'blessing', c.blessing),
+      ...(isObj(c.blessing) && isObj(c.blessing.effects) && c.blessing.effects.halveArmourLoad === true
+        ? { effects: { halveArmourLoad: true } }
+        : {}),
+    },
     bonusAttributePoints: num(who, 'bonusAttributePoints', c.bonusAttributePoints, 0),
     traits: list(who, 'traits', c.traits, (x, at) => rule(who, at, x)),
     standardOfLiving: {

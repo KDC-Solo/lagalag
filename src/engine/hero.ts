@@ -251,7 +251,7 @@ export interface DerivedStates {
 }
 
 export function heroLoad(hero: Hero): number {
-  return totalLoad(hero.weapons ?? [], hero.armour ?? []) + hero.resources.fatigue;
+  return totalLoad(hero.weapons ?? [], hero.armour ?? [], hero.culturalBlessing?.effects?.halveArmourLoad) + hero.resources.fatigue;
 }
 
 export function deriveHeroStates(hero: Hero): DerivedStates {

@@ -388,7 +388,7 @@ export function HeroSheet({
             <span className="sheet-section-title">War gear</span>
             {(weapons.length > 0 || armour.length > 0) && (
               <span className="sheet-tally">
-                Load <b>{totalLoad(weapons, armour)}</b> · Protection <b>{totalProtection(armour)}d</b>
+                Load <b>{totalLoad(weapons, armour, hero.culturalBlessing?.effects?.halveArmourLoad)}</b> · Protection <b>{totalProtection(armour)}d</b>
               </span>
             )}
           </div>

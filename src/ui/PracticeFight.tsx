@@ -13,6 +13,8 @@ interface Props {
   dicePack: DicePack | null;
   pictures?: WorldMap[];
   cultures?: Culture[];
+  /** The player's bestiary: the bandit borrows the picture of a robber-kind there. */
+  bestiary?: AdversaryTemplate[];
   onClose: () => void;
 }
 
@@ -127,7 +129,7 @@ const INTRO: { title: string; body: React.ReactNode }[] = [
  * foe, with a copy of the player's hero. It lives only in memory, so nothing
  * reaches the chronicle.
  */
-export function PracticeFight({ chronicle, hero, dicePack, pictures = [], cultures = [], onClose }: Props) {
+export function PracticeFight({ chronicle, hero, dicePack, pictures = [], cultures = [], bestiary = [], onClose }: Props) {
   const [page, setPage] = useState(0);
   const [fight, setFight] = useState<{ chronicle: Chronicle; combat: Combat; entries: LogEntry[] } | null>(null);
   const [learned, setLearned] = useState<Set<Lesson>>(new Set());
@@ -147,7 +149,10 @@ export function PracticeFight({ chronicle, hero, dicePack, pictures = [], cultur
           { weapons: PRACTICE_WEAPONS, combatProficiencies: { ...hero.combatProficiencies, Swords: Math.max(2, hero.combatProficiencies.Swords ?? 0), Bows: Math.max(2, hero.combatProficiencies.Bows ?? 0) } }),
     };
     const sandbox: Chronicle = { ...chronicle, company: [copy], activeHeroId: copy.id };
-    const combat = createCombat({ name: 'A practice fight', heroIds: [copy.id], foes: [foeFromTemplate(BANDIT)], openingVolleys: 1 });
+    // The bandit is invented, but the player's own book may have a picture of its kind.
+    const kin = bestiary.find((b) => b.picture && /bandit|robber|footpad|ruffian|brigand/i.test(b.name));
+    const bandit = kin ? { ...BANDIT, picture: kin.picture } : BANDIT;
+    const combat = createCombat({ name: 'A practice fight', heroIds: [copy.id], foes: [foeFromTemplate(bandit)], openingVolleys: 1 });
     setFight({ chronicle: sandbox, combat, entries: [] });
   }
 

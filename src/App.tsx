@@ -1030,6 +1030,7 @@ export default function App() {
                 dicePack={activeDicePack}
                 pictures={maps}
                 cultures={cultures}
+                bestiary={bestiary}
                 onClose={() => setPractising(false)}
               />
             )}

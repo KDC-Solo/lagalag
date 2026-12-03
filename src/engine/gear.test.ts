@@ -41,6 +41,10 @@ describe('protection totals', () => {
   it('sums load across weapons and armour', () => {
     expect(totalLoad([sword, longSword], [mail, helm])).toBe(2 + 3 + 9 + 4);
   });
+
+  it('halves worn armour and helms, rounding up, but not shields, when a blessing says so', () => {
+    expect(totalLoad([sword], [mail, helm, shield], true)).toBe(2 + 5 + 2 + shield.load);
+  });
 });
 
 describe('injuryOptions', () => {

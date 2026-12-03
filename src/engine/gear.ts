@@ -163,10 +163,11 @@ export function shieldParry(pieces: Armour[]): number {
   return pieces.filter((p) => p.slot === 'shield').reduce((best, p) => Math.max(best, p.parry), 0);
 }
 
-export function totalLoad(weapons: Weapon[], armour: Armour[]): number {
-  return (
-    weapons.reduce((s, w) => s + w.load, 0) + armour.reduce((s, a) => s + a.load, 0)
-  );
+/** What the hero carries. `halveArmour`: a blessing that halves worn armour
+ * and helms, rounding up, but not shields. */
+export function totalLoad(weapons: Weapon[], armour: Armour[], halveArmour = false): number {
+  const piece = (a: Armour) => (halveArmour && a.slot !== 'shield' ? Math.ceil(a.load / 2) : a.load);
+  return weapons.reduce((s, w) => s + w.load, 0) + armour.reduce((s, a) => s + piece(a), 0);
 }
 
 /** The book gives some Injury ratings per grip; when the player must
