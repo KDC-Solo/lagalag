@@ -82,6 +82,8 @@ interface Props {
   pictures?: WorldMap[];
   /** The culture library, for a hero's picture of their folk. */
   cultures?: Culture[];
+  /** Opens a practice fight with a coach, for learning how fights work. */
+  onPractice?: () => void;
 }
 
 /**
@@ -90,8 +92,8 @@ interface Props {
  * the choices — and, playing alone, decides for the foes where the book
  * says the Loremaster would (Strider Mode p.15).
  */
-export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss, onOpenPlaces, returnTo, pictures = [], cultures = [] }: Props) {
-  if (!combat) return <BattleSetup chronicle={chronicle} bestiary={bestiary} onBegin={onBegin} onOpenPlaces={onOpenPlaces} />;
+export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss, onOpenPlaces, returnTo, pictures = [], cultures = [], onPractice }: Props) {
+  if (!combat) return <BattleSetup chronicle={chronicle} bestiary={bestiary} onBegin={onBegin} onOpenPlaces={onOpenPlaces} onPractice={onPractice} />;
 
   const heroOf = (id: string) => chronicle.company.find((h) => h.id === id);
   const decided = combat.status === 'in-progress' ? combatDecided(combat) : null;
@@ -118,6 +120,11 @@ export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, on
       <header className="battle-head">
         <p className="place-meta">Battle · {describePosition(combat)}</p>
         <h2>{combat.name}</h2>
+        {onPractice && (
+          <button className="ghost practice-link" onClick={onPractice}>
+            New to fights? Practise with a coach
+          </button>
+        )}
       </header>
 
       <div className="battlefield">
@@ -1296,11 +1303,13 @@ function BattleSetup({
   bestiary,
   onBegin,
   onOpenPlaces,
+  onPractice,
 }: {
   chronicle: Chronicle;
   bestiary: AdversaryTemplate[];
   onBegin: (c: Combat) => void;
   onOpenPlaces?: () => void;
+  onPractice?: () => void;
 }) {
   const [name, setName] = useState('');
   const [foes, setFoes] = useState<Foe[]>([]);
@@ -1322,6 +1331,17 @@ function BattleSetup({
           fights your own story brings.
         </p>
       </header>
+      {onPractice && (
+        <div className="fight-banner practice-banner">
+          <span>
+            <b>New to fights?</b> Learn how one works in a practice fight against a weak bandit, with a coach explaining each
+            step. Nothing is saved.
+          </span>
+          <button className="primary" onClick={onPractice}>
+            Practise with a coach
+          </button>
+        </div>
+      )}
       {(chronicle.landmarkVisits ?? []).some((v) => v.status === 'active' && v.queue[0]?.step.type === 'combat') && (
         <div className="fight-banner" role="status">
           <span>

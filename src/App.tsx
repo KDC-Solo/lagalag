@@ -77,6 +77,7 @@ import { StepTemplateEditor } from './ui/StepTemplateEditor.tsx';
 import { FellowshipPlanner } from './ui/FellowshipPlanner.tsx';
 import { FellowshipRunner } from './ui/FellowshipRunner.tsx';
 import { Battle } from './ui/Battle.tsx';
+import { PracticeFight } from './ui/PracticeFight.tsx';
 import { ChroniclePanel } from './ui/ChroniclePanel.tsx';
 import { LorePanel } from './ui/LorePanel.tsx';
 import { DicePackEditor } from './ui/DicePackEditor.tsx';
@@ -138,6 +139,7 @@ export default function App() {
   const [loreTables, setLoreTables] = useState<LoreTable[]>([]);
   const [dicePacks, setDicePacks] = useState<DicePack[]>([]);
   const [cultures, setCultures] = useState<Culture[]>([]);
+  const [practising, setPractising] = useState(false);
   const [callings, setCallings] = useState<Calling[]>([]);
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [armour, setArmour] = useState<Armour[]>([]);
@@ -990,7 +992,17 @@ export default function App() {
                 />
               ))}
 
-            {tab === 'combat' && (
+            {tab === 'combat' && practising && activeHero && (
+              <PracticeFight
+                chronicle={chronicle}
+                hero={activeHero}
+                dicePack={activeDicePack}
+                pictures={maps}
+                cultures={cultures}
+                onClose={() => setPractising(false)}
+              />
+            )}
+            {tab === 'combat' && !practising && (
               <Battle
                 chronicle={chronicle}
                 combat={activeCombat}
@@ -1008,6 +1020,7 @@ export default function App() {
                 onOpenPlaces={() => setTab('places')}
                 pictures={maps}
                 cultures={cultures}
+                onPractice={activeHero ? () => setPractising(true) : undefined}
               />
             )}
 
