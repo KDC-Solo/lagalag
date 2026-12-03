@@ -63,11 +63,14 @@ test('a landmark fight: waiting in Battle, begun from Places, under way back in 
   // Wandering off to Battle before pressing To arms! points back to Places.
   await openTab(page, 'Combat');
   await expect(page.getByText(/A fight is waiting in/)).toBeVisible();
-  await page.getByRole('button', { name: 'Go to Places' }).click();
+  // The world band names the phase on every page, and points the same way.
+  await expect(page.locator('.world-phase')).toContainText('Adventuring Phase · Exploring The Invented Bridge');
+  await page.locator('.fight-banner').getByRole('button', { name: 'Go to Places' }).click();
 
   await expect(page.getByText(/starts the fight and takes you to the Battle tab/)).toBeVisible();
   await page.getByRole('button', { name: 'To arms!' }).click();
   await expect(page.getByText('Invented Bridge-thing').first()).toBeVisible();
+  await expect(page.locator('.world-phase')).toContainText('In a fight');
 
   // Back in Places, the story goes on, and the way back to the fight is there.
   await openTab(page, 'Places');

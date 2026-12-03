@@ -6,7 +6,7 @@ interface TabDef {
   icon: string;
 }
 
-const TABS: TabDef[] = [
+export const TABS: TabDef[] = [
   { id: 'company', label: 'The Company', icon: '🧑‍🤝‍🧑' },
   { id: 'places', label: 'Places', icon: '🏞️' },
   { id: 'oracle', label: 'The Oracle', icon: '🔮' },

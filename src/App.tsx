@@ -85,6 +85,7 @@ import { Welcome } from './ui/Welcome.tsx';
 import { BuildInfo } from './ui/BuildInfo.tsx';
 import { TextSizeControl } from './ui/TextSizeControl.tsx';
 import { WorldBand } from './ui/WorldBand.tsx';
+import { storyPhase } from './engine/storyPhase.ts';
 import { Toast, type ToastMessage } from './ui/Toast.tsx';
 import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
@@ -743,7 +744,19 @@ export default function App() {
         <TextSizeControl />
       </header>
       {hasCompany && (
-        <WorldBand chronicle={chronicle} onChange={(patch) => void persist({ ...chronicle, ...patch })} />
+        <WorldBand
+          chronicle={chronicle}
+          onChange={(patch) => void persist({ ...chronicle, ...patch })}
+          phase={storyPhase({
+            visits: chronicle.landmarkVisits,
+            landmarks,
+            combat: activeCombat,
+            journey: activeJourney,
+            fellowship: activeFellowshipPhase,
+          })}
+          tab={tab}
+          onGo={setTab}
+        />
       )}
       {/* Shadow gathers at the edges of the world as it nears Hope:
           atmosphere only, the sheet still says "Miserable" in words. */}

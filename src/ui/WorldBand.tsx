@@ -1,9 +1,16 @@
 import { useState } from 'react';
+import type { StoryPhase } from '../engine/storyPhase.ts';
 import type { Chronicle, Season } from '../engine/types.ts';
+import { TABS, type TabId } from './Nav.tsx';
 
 interface Props {
   chronicle: Chronicle;
   onChange: (patch: Partial<Pick<Chronicle, 'currentYear' | 'season' | 'currentLocation'>>) => void;
+  /** Which phase of the game the company is in, and what it is doing. */
+  phase: StoryPhase;
+  /** The tab on screen, so "Go there" only shows when it's somewhere else. */
+  tab: TabId;
+  onGo: (tab: TabId) => void;
 }
 
 const SEASONS: { id: Season; label: string; phrase: string }[] = [
@@ -19,7 +26,7 @@ const SEASONS: { id: Season; label: string; phrase: string }[] = [
  * the hills are original line art (no licensed maps or illustrations).
  * Tapping it lets the player set the year, season and place.
  */
-export function WorldBand({ chronicle, onChange }: Props) {
+export function WorldBand({ chronicle, onChange, phase, tab, onGo }: Props) {
   const [editing, setEditing] = useState(false);
   const season = SEASONS.find((s) => s.id === chronicle.season) ?? SEASONS[0];
   const year = chronicle.currentYear > 0 ? `${season.phrase} of ${chronicle.currentYear}, Third Age` : `${season.phrase}, in the Third Age`;
@@ -88,6 +95,47 @@ export function WorldBand({ chronicle, onChange }: Props) {
           </span>
         </button>
       )}
+      <PhaseLine phase={phase} tab={tab} onGo={onGo} />
+    </div>
+  );
+}
+
+/**
+ * The game's two phases, named on every page so the player always knows
+ * which one they are in, with what the company is doing and where that is.
+ */
+function PhaseLine({ phase, tab, onGo }: { phase: StoryPhase; tab: TabId; onGo: (tab: TabId) => void }) {
+  const where = TABS.find((t) => t.id === phase.tab)?.label ?? '';
+  return (
+    <div className="world-phase">
+      <p>
+        <span className="phase-name">{phase.phase === 'fellowship' ? 'Fellowship Phase' : 'Adventuring Phase'}</span>
+        <span className="phase-doing"> · {phase.doing}</span>
+        {tab !== phase.tab && (
+          <button type="button" className="ghost" onClick={() => onGo(phase.tab)}>
+            Go to {where}
+          </button>
+        )}
+      </p>
+      <details>
+        <summary>What's a phase?</summary>
+        <p>
+          The game takes turns between two phases. In the <b>Adventuring Phase</b> the company is out in the world:
+          travelling, exploring places, talking, fighting. It lasts until the adventure is over, whether you reached
+          your goal or turned back.
+        </p>
+        <p>
+          Then comes the <b>Fellowship Phase</b>: the company rests somewhere safe, heals, sheds Shadow and spends the
+          experience it earned. Time passes, often a season or more, and then a new adventure begins.
+        </p>
+        <p>
+          {phase.phase === 'fellowship'
+            ? 'You are resting now.'
+            : phase.doing === 'Between places'
+              ? 'You are adventuring, between places. Choose where to go next in Places, or ask the Oracle what happens on the way.'
+              : 'You are adventuring now. When this adventure ends, you rest.'}
+        </p>
+      </details>
     </div>
   );
 }

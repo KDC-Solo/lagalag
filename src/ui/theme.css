@@ -3073,6 +3073,16 @@ h1, h2, h3, .sheet-name, .make-title, .make-tablet-name {
   border-bottom: 1px solid var(--rule);
   background: linear-gradient(180deg, var(--sky) 0%, var(--bg) 100%);
 }
+.world-band { flex-direction: column; gap: var(--space-1); }
+.world-phase { position: relative; text-align: center; max-width: 40rem; }
+.world-phase > p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-2); }
+.world-phase .phase-name { font-family: var(--font-display); font-size: 1rem; color: var(--gold-text); }
+.world-phase .phase-doing { font-family: var(--font-serif); font-size: 1rem; color: var(--fg); }
+.world-phase > p > button { min-height: 2rem; padding-block: 0; }
+.world-phase details { font-size: 0.9rem; color: var(--fg-muted); }
+.world-phase details[open] { text-align: left; background: var(--bg-elevated); border: 1px solid var(--rule); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); margin-top: var(--space-1); }
+.world-phase details p { margin: var(--space-1) 0; }
+.world-phase summary { cursor: pointer; text-align: center; }
 .world-band.season-spring { --sky: var(--sky-spring); }
 .world-band.season-summer { --sky: var(--sky-summer); }
 .world-band.season-autumn { --sky: var(--sky-autumn); }
