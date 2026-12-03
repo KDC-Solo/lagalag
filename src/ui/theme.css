@@ -3852,3 +3852,4 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .xp-row button { min-height: 2.25rem; padding: 0 var(--space-3); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .xp-row.blocked .xp-name { color: var(--fg-muted); }
 .xp-why { grid-column: 1 / -1; font-size: 0.85rem; color: var(--fg-muted); font-style: italic; }
+.xp-name .xp-why { display: block; grid-column: auto; font-size: 0.8rem; }

@@ -747,7 +747,12 @@ function StepView({
         ) : state === 'open' ? null : (
           <button
             className="primary"
-            onClick={() => void save(completeStep(landmark, visit, state === 'won' ? step.success : step.failure))}
+            onClick={() =>
+              void save(completeStep(landmark, visit, state === 'won' ? step.success : step.failure), [
+                // Marked, so the Fellowship Phase can count it as a Council (Strider p.21).
+                { ...prose(visit, state === 'won' ? `The council is won: ${step.prompt}` : `The council fails: ${step.prompt}`), payload: { council: state } },
+              ])
+            }
           >
             {state === 'won' ? 'They are won over. Continue' : 'They will not be moved. Continue'}
           </button>
@@ -758,7 +763,9 @@ function StepView({
           <button
             className="ghost"
             onClick={() =>
-              void save(completeStep(landmark, visit, step.failure), [prose(visit, `${step.prompt} — you stop trying.`)])
+              void save(completeStep(landmark, visit, step.failure), [
+                { ...prose(visit, `${step.prompt} — you stop trying.`), payload: { council: 'lost' } },
+              ])
             }
           >
             Stop trying (counts as failing)

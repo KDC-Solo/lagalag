@@ -87,6 +87,7 @@ import { BuildInfo } from './ui/BuildInfo.tsx';
 import { TextSizeControl } from './ui/TextSizeControl.tsx';
 import { WorldBand } from './ui/WorldBand.tsx';
 import { storyPhase } from './engine/storyPhase.ts';
+import { milestoneLimits } from './engine/milestoneEvidence.ts';
 import { Toast, type ToastMessage } from './ui/Toast.tsx';
 import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
@@ -1016,6 +1017,16 @@ export default function App() {
                   oracleTables={oracleTables}
                   log={log.filter((e) => e.journeyId === activeFellowshipPhase.id)}
                   proficiencies={creationRules?.proficiencies ?? []}
+                  limits={milestoneLimits({
+                    // Since the rest before this one began.
+                    since: fellowshipPhases
+                      .filter((p) => p.id !== activeFellowshipPhase.id && p.createdAt < activeFellowshipPhase.createdAt)
+                      .reduce<string | null>((a, p) => (!a || p.createdAt > a ? p.createdAt : a), null),
+                    combats,
+                    visits: chronicle.landmarkVisits,
+                    landmarks,
+                    log,
+                  })}
                   onApply={handleFellowshipApply}
                   onDismiss={() => setActiveFellowshipPhaseId(null)}
                 />

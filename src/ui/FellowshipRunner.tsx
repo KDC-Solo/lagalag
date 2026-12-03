@@ -9,6 +9,7 @@ import {
 } from '../engine/actions.ts';
 import { advancementOptions, EXPERIENCE_MILESTONES, type AdvancementOption, type ExperienceTarget } from '../engine/experience.ts';
 import { SKILL_COLUMNS } from '../data/skills.ts';
+import type { MilestoneLimit } from '../engine/milestoneEvidence.ts';
 import {
   completeHeroTurn,
   setPatronErrand,
@@ -37,6 +38,8 @@ interface Props {
   log: LogEntry[];
   /** The Combat Proficiencies a hero can learn (from the culture pack's rules). */
   proficiencies: readonly string[];
+  /** How often each milestone may be claimed this rest, from the record. */
+  limits: Record<string, MilestoneLimit>;
   onApply: (params: ApplyParams) => void;
   onDismiss: () => void;
 }
@@ -47,7 +50,7 @@ interface Props {
 // Milestone awards and experience spends aren't template steps (F4.2/F4.4)
 // — they're always-available actions during a hero's turn.
 
-export function FellowshipRunner({ chronicle, phase, template, oracleTables, log, proficiencies, onApply, onDismiss }: Props) {
+export function FellowshipRunner({ chronicle, phase, template, oracleTables, log, proficiencies, limits, onApply, onDismiss }: Props) {
   if (phase.status === 'completed') {
     return <PatronErrandView chronicle={chronicle} phase={phase} onApply={onApply} onDismiss={onDismiss} />;
   }
@@ -73,7 +76,7 @@ export function FellowshipRunner({ chronicle, phase, template, oracleTables, log
         <button className="primary" onClick={() => onApply({ chronicle, phase: completeHeroTurn(workingPhase), logEntries: [] })}>
           {workingPhase.currentHeroIndex + 1 >= workingPhase.heroOrder.length ? 'Finish phase' : 'Next hero'}
         </button>
-        <ExperiencePanel chronicle={chronicle} phase={workingPhase} hero={hero} log={log} proficiencies={proficiencies} onApply={onApply} />
+        <ExperiencePanel key={hero.id} chronicle={chronicle} phase={workingPhase} hero={hero} log={log} proficiencies={proficiencies} limits={limits} onApply={onApply} />
       </section>
     );
   }
@@ -98,7 +101,7 @@ export function FellowshipRunner({ chronicle, phase, template, oracleTables, log
         onApply={onApply}
       />
 
-      <ExperiencePanel chronicle={chronicle} phase={workingPhase} hero={hero} log={log} proficiencies={proficiencies} onApply={onApply} />
+      <ExperiencePanel key={hero.id} chronicle={chronicle} phase={workingPhase} hero={hero} log={log} proficiencies={proficiencies} limits={limits} onApply={onApply} />
     </section>
   );
 }
@@ -212,6 +215,7 @@ function ExperiencePanel({
   hero,
   log,
   proficiencies,
+  limits,
   onApply,
 }: {
   chronicle: Chronicle;
@@ -219,9 +223,13 @@ function ExperiencePanel({
   hero: Hero;
   log: LogEntry[];
   proficiencies: readonly string[];
+  limits: Record<string, MilestoneLimit>;
   onApply: (params: ApplyParams) => void;
 }) {
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  // What the record shows is counted already; the player adjusts within the limits.
+  const [counts, setCounts] = useState<Record<string, number>>(() =>
+    Object.fromEntries(Object.entries(limits).map(([name, l]) => [name, l.recorded ?? 0])),
+  );
   const [newRankNote, setNewRankNote] = useState<string | null>(null);
 
   // What happened this rest is read back from the log, so it survives a reload.
@@ -294,37 +302,50 @@ function ExperiencePanel({
       </p>
 
       <h5>1. What did {hero.name} do on this adventure?</h5>
-      <p className="hint">
-        Count how many times each happened. If one moment fits two lines (a fight that was also a Noteworthy
-        Encounter), count it once (Strider Mode p.21).
-      </p>
-      <ul className="xp-milestones">
-        {EXPERIENCE_MILESTONES.map((m) => {
-          const n = counts[m.name] ?? 0;
-          const set = (v: number) => setCounts((c) => ({ ...c, [m.name]: Math.max(0, v) }));
-          return (
-            <li key={m.name} className={n > 0 ? 'xp-milestone on' : 'xp-milestone'}>
-              <span className="xp-name">{m.name}</span>
-              <span className="xp-reward">
-                {[m.skillPoints && `+${m.skillPoints} Skill`, m.adventurePoints && `+${m.adventurePoints} Adventure`].filter(Boolean).join(', ')}
-              </span>
-              <span className="xp-count">
-                <button type="button" aria-label={`One fewer: ${m.name}`} onClick={() => set(n - 1)} disabled={n === 0}>
-                  −
-                </button>
-                <b aria-label={`${m.name}: ${n}`}>{n}</b>
-                <button type="button" aria-label={`One more: ${m.name}`} onClick={() => set(n + 1)}>
-                  +
-                </button>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <button type="button" className="primary" disabled={!picked.length} onClick={award}>
-        {picked.length ? `Add ${gainSP} Skill and ${gainAP} Adventure points` : 'Count what happened above'}
-      </button>
-      {awarded.length > 0 && <p className="hint">Already added this rest: {awarded.join('; ')}.</p>}
+      {awarded.length > 0 ? (
+        <p className="hint">
+          Added this rest: {summariseNames(awarded)}. Points are added once a rest; the next adventure brings more.
+        </p>
+      ) : (
+        <>
+          <p className="hint">
+            What your chronicle shows is counted for you, and can't go higher than what happened. The rest only you can
+            judge: claim each once, and only if it happened. If one moment fits two lines (a fight that was also a
+            Noteworthy Encounter), count it once (Strider Mode p.21).
+          </p>
+          <ul className="xp-milestones">
+            {EXPERIENCE_MILESTONES.map((m) => {
+              const n = counts[m.name] ?? 0;
+              const limit = limits[m.name];
+              const max = limit?.max ?? 0;
+              const set = (v: number) => setCounts((c) => ({ ...c, [m.name]: Math.min(max, Math.max(0, v)) }));
+              return (
+                <li key={m.name} className={n > 0 ? 'xp-milestone on' : 'xp-milestone'}>
+                  <span className="xp-name">
+                    {m.name}
+                    {limit && <span className="xp-why">{limit.why}</span>}
+                  </span>
+                  <span className="xp-reward">
+                    {[m.skillPoints && `+${m.skillPoints} Skill`, m.adventurePoints && `+${m.adventurePoints} Adventure`].filter(Boolean).join(', ')}
+                  </span>
+                  <span className="xp-count">
+                    <button type="button" aria-label={`One fewer: ${m.name}`} onClick={() => set(n - 1)} disabled={n === 0}>
+                      −
+                    </button>
+                    <b aria-label={`${m.name}: ${n}`}>{n}</b>
+                    <button type="button" aria-label={`One more: ${m.name}`} onClick={() => set(n + 1)} disabled={n >= max}>
+                      +
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <button type="button" className="primary" disabled={!picked.length} onClick={award}>
+            {picked.length ? `Add ${gainSP} Skill and ${gainAP} Adventure points` : 'Nothing to add yet'}
+          </button>
+        </>
+      )}
 
       <h5>2. Spend points</h5>
       <p className="hint">
@@ -381,4 +402,11 @@ function PatronErrandView({
       </button>
     </section>
   );
+}
+
+/** "Survive a dangerous combat ×3; Participate in a Council" */
+function summariseNames(names: string[]): string {
+  const counts = new Map<string, number>();
+  for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
+  return [...counts].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n)).join('; ');
 }
