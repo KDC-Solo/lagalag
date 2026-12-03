@@ -36,6 +36,15 @@ const PACK = JSON.stringify({
           steps: [
             { type: 'narrate', text: 'Something climbs up out of the water.' },
             { type: 'combat', name: 'At the bridge', foes: [{ adversary: 'troll-ish', count: 1 }] },
+            {
+              type: 'council',
+              prompt: 'Talk the thing down while you fight.',
+              resistance: 9,
+              skills: ['Persuade'],
+              attempts: 0,
+              success: [{ type: 'narrate', text: 'It slinks away.' }],
+              failure: [],
+            },
             { type: 'narrate', text: 'The water goes still.' },
           ],
         },
@@ -65,4 +74,39 @@ test('a landmark fight: waiting in Battle, begun from Places, under way back in 
   await expect(page.getByText(/At the bridge.*is under way/)).toBeVisible();
   await page.getByRole('button', { name: 'Go to the battle' }).click();
   await expect(page.getByText('Invented Bridge-thing').first()).toBeVisible();
+});
+
+test('a scene tied to a fight never traps the player once the fight is lost', async ({ page }) => {
+  await createHero(page, 'Idis');
+  await openTab(page, 'Places');
+  await page.getByLabel('Load a landmark pack').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
+  await page.getByRole('button', { name: 'Go to The Invented Bridge' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'To arms!' }).click();
+
+  // The fight goes badly and is ended by hand.
+  await page.getByText('End the fight another way').click();
+  await page.getByLabel('How did it end?').fill('the Company has fallen');
+  await page.locator('.battle').getByRole('button', { name: /^End/ }).click();
+
+  // Back in Places, the talking scene says the fight is over and can be let go.
+  await openTab(page, 'Places');
+  await expect(page.getByText(/is over: the Company has fallen/)).toBeVisible();
+  await expect(page.getByText(/ask it/)).toBeVisible();
+  await page.getByRole('button', { name: 'Let the moment pass' }).click();
+  await expect(page.getByText('Talk the thing down')).toHaveCount(0);
+  await expect(page.getByText('The water goes still.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Make camp here/ })).toBeVisible();
+});
+
+test('an endless council can always be given up', async ({ page }) => {
+  await createHero(page, 'Idis');
+  await openTab(page, 'Places');
+  await page.getByLabel('Load a landmark pack').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
+  await page.getByRole('button', { name: 'Go to The Invented Bridge' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'To arms!' }).click();
+  await openTab(page, 'Places');
+  await page.getByRole('button', { name: /Stop trying/ }).click();
+  await expect(page.getByText('The water goes still.')).toBeVisible();
 });

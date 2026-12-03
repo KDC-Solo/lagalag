@@ -32,6 +32,13 @@ export function LandmarkSketch({ landmark, visit, canGoTo, onGo, background }: P
   const at = (n: { x: number; y: number }) => ({ x: pad + n.x * (W - 2 * pad), y: pad + n.y * (H - 2 * pad) });
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const fogId = `fog-${landmark.id}`;
+  const labels = placeLabels(
+    nodes.filter((n) => n.name).map((n) => ({ id: n.id, text: n.name!, here: n.state === 'here', ...at(n) })),
+    nodes.map((n) => at(n)),
+    W,
+    H,
+    onMap ? 10 : 12,
+  );
 
   return (
     <figure className={`landmark-sketch${onMap ? ' on-map' : ''}`}>
@@ -68,7 +75,7 @@ export function LandmarkSketch({ landmark, visit, canGoTo, onGo, background }: P
           const p = at(n);
           const go = n.state === 'glimpsed' && canGoTo(n.id);
           const label = n.name ?? '?';
-          const anchor = n.x > 0.75 ? 'end' : n.x < 0.25 ? 'start' : 'middle';
+          const spot = labels.get(n.id) ?? { dx: 0, dy: -13, anchor: 'middle' as const };
           return (
             <g
               key={n.id}
@@ -85,9 +92,7 @@ export function LandmarkSketch({ landmark, visit, canGoTo, onGo, background }: P
                   ?
                 </text>
               ) : (
-                // Labels sit above their place (below only at the very top), so they
-                // stay clear of the paths and places drawn beneath.
-                <text y={n.y < 0.06 ? 22 : -13} textAnchor={anchor} x={anchor === 'start' ? -8 : anchor === 'end' ? 8 : 0}>
+                <text x={spot.dx} y={spot.dy} textAnchor={spot.anchor}>
                   {label}
                 </text>
               )}
@@ -100,4 +105,55 @@ export function LandmarkSketch({ landmark, visit, canGoTo, onGo, background }: P
       </figcaption>
     </figure>
   );
+}
+
+type Spot = { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' };
+type Box = { x1: number; y1: number; x2: number; y2: number };
+
+/**
+ * Where each place's name goes: above it if that's clear, otherwise below,
+ * right or left — whichever first misses the other names and markers. The
+ * company's own place is placed first, so its name never gives way.
+ */
+function placeLabels(
+  items: { id: string; text: string; here: boolean; x: number; y: number }[],
+  markers: { x: number; y: number }[],
+  w: number,
+  h: number,
+  size: number,
+): Map<string, Spot> {
+  const taken: Box[] = markers.map((m) => ({ x1: m.x - 9, y1: m.y - 9, x2: m.x + 9, y2: m.y + 9 }));
+  const out = new Map<string, Spot>();
+  const overlap = (a: Box, b: Box) =>
+    Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+  const candidates: Spot[] = [
+    { dx: 0, dy: -13, anchor: 'middle' },
+    { dx: 0, dy: 13 + size, anchor: 'middle' },
+    { dx: 12, dy: size / 3, anchor: 'start' },
+    { dx: -12, dy: size / 3, anchor: 'end' },
+  ];
+  for (const it of [...items].sort((a, b) => Number(b.here) - Number(a.here))) {
+    const width = it.text.length * size * 0.55;
+    const boxOf = (c: Spot): Box => {
+      const x = it.x + c.dx;
+      const x1 = c.anchor === 'middle' ? x - width / 2 : c.anchor === 'end' ? x - width : x;
+      const y2 = it.y + c.dy + size * 0.25;
+      return { x1, y1: y2 - size * 1.1, x2: x1 + width, y2 };
+    };
+    let best = candidates[0];
+    let bestCost = Infinity;
+    for (const c of candidates) {
+      const b = boxOf(c);
+      const outside = (b.x1 < 0 ? -b.x1 : 0) + (b.x2 > w ? b.x2 - w : 0) + (b.y1 < 0 ? -b.y1 : 0) + (b.y2 > h ? b.y2 - h : 0);
+      const cost = taken.reduce((sum, t) => sum + overlap(b, t), 0) + outside * size * 4;
+      if (cost < bestCost) {
+        best = c;
+        bestCost = cost;
+        if (cost === 0) break;
+      }
+    }
+    taken.push(boxOf(best));
+    out.set(it.id, best);
+  }
+  return out;
 }

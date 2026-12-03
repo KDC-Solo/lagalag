@@ -10,6 +10,8 @@ import {
   completeStep,
   councilAttempt,
   councilState,
+  currentSituationId,
+  setAsideSituation,
   currentStep,
   enterLocation,
   foeCount,
@@ -41,6 +43,8 @@ interface Props {
   onImportPack: (file: File) => void;
   /** A fight is in progress on the Battle tab. */
   fightUnderWay?: string | null;
+  /** Every fight, so a visit can tell when the one it began is over. */
+  combats?: Combat[];
   onOpenBattle?: () => void;
 }
 
@@ -58,7 +62,7 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [] }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
@@ -204,6 +208,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
 
   return (
     <VisitView
+      combats={combats}
       fightUnderWay={fightUnderWay ?? null}
       onOpenBattle={onOpenBattle}
       maps={maps}
@@ -222,6 +227,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
 }
 
 function VisitView({
+  combats,
   fightUnderWay,
   onOpenBattle,
   maps,
@@ -235,6 +241,7 @@ function VisitView({
   prose,
   onBeginCombat,
 }: {
+  combats: Combat[];
   fightUnderWay: string | null;
   onOpenBattle?: () => void;
   maps: WorldMap[];
@@ -275,6 +282,30 @@ function VisitView({
         </p>
         <h2>{here?.name ?? landmark.name}</h2>
       </header>
+
+      {(() => {
+        const fought = visit.fight ? combats.find((c) => c.id === visit.fight!.combatId) : null;
+        if (!fought || fought.status !== 'ended' || currentSituationId(visit) !== visit.fight!.situationId) return null;
+        const fell = /fallen/i.test(fought.outcome ?? '');
+        return (
+          <div className="fight-banner over" role="status">
+            <span>
+              <b>{fought.name}</b> is over: {fought.outcome}.{' '}
+              {fell
+                ? 'What becomes of you now is for the Oracle: ask it (are you left for dead? taken? found?). A hero at 0 Endurance wakes after about an hour with 1 (core p.70); a Wounded one heals as page 101 says.'
+                : 'What was meant for the fight may have passed.'}
+            </span>
+            <button
+              className="primary"
+              onClick={() =>
+                void save(setAsideSituation(landmark, visit), [prose(visit, `With the fight over, the moment passes.`)])
+              }
+            >
+              Let the moment pass
+            </button>
+          </div>
+        );
+      })()}
 
       {fightUnderWay && (
         <div className="fight-banner" role="status">
@@ -601,6 +632,18 @@ function StepView({
             {state === 'won' ? 'They are won over. Continue' : 'They will not be moved. Continue'}
           </button>
         )}
+        {/* Never a dead end: the player may always give up, which is
+            failing to persuade. */}
+        {state === 'open' && !pending && (
+          <button
+            className="ghost"
+            onClick={() =>
+              void save(completeStep(landmark, visit, step.failure), [prose(visit, `${step.prompt} — you stop trying.`)])
+            }
+          >
+            Stop trying (counts as failing)
+          </button>
+        )}
       </>,
     );
   }
@@ -627,7 +670,10 @@ function StepView({
               heroIds: chronicle.company.map((h) => h.id),
               foes: foes.map((f) => foeFromTemplate(f)),
             });
-            void save(completeStep(landmark, visit), [prose(visit, `${step.name}: ${summarise(foes.map((f) => f.name))}.`)]);
+            const situationId = visit.queue[0]?.situationId ?? '';
+            void save({ ...completeStep(landmark, visit), fight: { combatId: combat.id, situationId } }, [
+              prose(visit, `${step.name}: ${summarise(foes.map((f) => f.name))}.`),
+            ]);
             onBeginCombat(combat);
           }}
         >

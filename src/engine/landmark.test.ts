@@ -15,6 +15,7 @@ import {
   LandmarkError,
   rest,
   shadowGain,
+  setAsideSituation,
   startVisit,
   validateLandmark,
   type Step,
@@ -127,5 +128,23 @@ describe('validation', () => {
     const raw = JSON.parse(examplePackRaw).landmarks[0];
     raw.situations[0].steps[0] = { type: 'dance' };
     expect(() => validateLandmark(raw)).toThrow(/not a step type/);
+  });
+});
+
+describe('setting a situation aside', () => {
+  it('drops only the current situation, and nothing else that was queued', () => {
+    const v = startVisit(landmark);
+    const queued = {
+      ...v,
+      queue: [
+        { situationId: 'a', step: { type: 'narrate', text: 'one' } as Step },
+        { situationId: 'a', step: { type: 'narrate', text: 'two' } as Step },
+        { situationId: 'b', step: { type: 'narrate', text: 'three' } as Step },
+      ],
+      fight: { combatId: 'c', situationId: 'a' },
+    };
+    const next = setAsideSituation(landmark, queued);
+    expect(next.queue.map((q) => q.situationId)).toEqual(['b']);
+    expect(next.fight).toBeUndefined();
   });
 });

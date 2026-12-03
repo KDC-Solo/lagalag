@@ -915,6 +915,7 @@ export default function App() {
                 onImportPack={handleImportPack}
                 fightUnderWay={activeCombat?.status === 'in-progress' ? activeCombat.name : null}
                 onOpenBattle={() => setTab('combat')}
+                combats={combats}
               />
             )}
 

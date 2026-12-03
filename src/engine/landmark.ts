@@ -153,6 +153,8 @@ export interface LandmarkVisit {
   queue: QueuedStep[];
   /** Successes so far on the council at the head of the queue. */
   councilProgress: { successes: number; attempts: number } | null;
+  /** The fight a situation here began, so the scene can be let go once it ends. */
+  fight?: { combatId: string; situationId: string };
 }
 
 export class LandmarkError extends Error {}
@@ -317,6 +319,27 @@ export function settle(landmark: Landmark, visit: LandmarkVisit): LandmarkVisit 
 }
 
 /** A council attempt: 1 success plus one per Success icon (core p.106). */
+/** The situation at the head of the queue, if any. */
+export function currentSituationId(visit: LandmarkVisit): string | null {
+  return visit.queue[0]?.situationId ?? null;
+}
+
+/**
+ * Let the current situation go: drop the rest of its steps (a scene whose
+ * moment has passed, such as words spoken during a fight that is now over).
+ * Other situations already queued still come.
+ */
+export function setAsideSituation(landmark: Landmark, visit: LandmarkVisit): LandmarkVisit {
+  const id = currentSituationId(visit);
+  if (!id) return visit;
+  return settle(landmark, {
+    ...visit,
+    queue: visit.queue.filter((q) => q.situationId !== id),
+    councilProgress: null,
+    fight: visit.fight?.situationId === id ? undefined : visit.fight,
+  });
+}
+
 export function councilAttempt(visit: LandmarkVisit, success: boolean, icons: number): LandmarkVisit {
   const p = visit.councilProgress ?? { successes: 0, attempts: 0 };
   return {
