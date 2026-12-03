@@ -15,7 +15,9 @@ function FaceButton({
   label,
   ariaLabel,
   onClick,
+  kind,
 }: {
+  kind: 'feat' | 'success';
   pack: DicePack | null;
   faceKey: ReturnType<typeof featFaceKey>;
   label: string;
@@ -24,7 +26,7 @@ function FaceButton({
 }) {
   const art = faceArt(pack, faceKey);
   return (
-    <button onClick={onClick} aria-label={ariaLabel} className={art ? 'die-face art' : 'die-face'}>
+    <button onClick={onClick} aria-label={ariaLabel} className={`die-face ${kind}${art ? ' art' : ''}`}>
       {art && <img src={art} alt="" aria-hidden="true" />}
       <span>{label}</span>
     </button>
@@ -48,6 +50,7 @@ export function FeatDiePicker({
         {numbers.map((n) => (
           <FaceButton
             key={n}
+            kind="feat"
             pack={dicePack}
             faceKey={featFaceKey(n as number)}
             label={String(n)}
@@ -56,6 +59,7 @@ export function FeatDiePicker({
           />
         ))}
         <FaceButton
+          kind="feat"
           pack={dicePack}
           faceKey={featFaceKey('eye')}
           label="Eye"
@@ -63,6 +67,7 @@ export function FeatDiePicker({
           onClick={() => onSelect('eye')}
         />
         <FaceButton
+          kind="feat"
           pack={dicePack}
           faceKey={featFaceKey('rune')}
           label="Rune"
@@ -91,6 +96,7 @@ export function SuccessDiePicker({
         {faces.map((f) => (
           <FaceButton
             key={f}
+            kind="success"
             pack={dicePack}
             faceKey={successFaceKey(f)}
             label={String(f)}

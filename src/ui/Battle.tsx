@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DiceGroup, FeatChip, SuccessChip } from './DieChips.tsx';
 import { changeResource, recordCombatEvent, recordSkillRoll, setResource, spendHopeIfUsed } from '../engine/actions.ts';
 import {
   activeFoes,
@@ -697,14 +698,16 @@ function RolledDice({ result }: { result: SkillRollResult }) {
   return (
     <div className="rolled">
       <div className="roll-dice" aria-label="Your dice">
-        <span className={`die-chip feat${feat === 'rune' ? ' rune' : ''}${feat === 'eye' ? ' eye' : ''}`}>
-          <span>{feat === 'eye' ? 'Eye' : feat === 'rune' ? 'Rune' : feat}</span>
-        </span>
-        {result.successDiceRolled.map((d, i) => (
-          <span key={i} className={`die-chip success${d === 6 ? ' six' : ''}${result.effectiveSuccessValues[i] === 0 ? ' negated' : ''}`}>
-            <span>{d}</span>
-          </span>
-        ))}
+        <DiceGroup label="Feat die (d12)">
+          <FeatChip face={feat} />
+        </DiceGroup>
+        {result.successDiceRolled.length > 0 && (
+          <DiceGroup label="Success dice (d6)">
+            {result.successDiceRolled.map((d, i) => (
+              <SuccessChip key={i} face={d} negated={result.effectiveSuccessValues[i] === 0} />
+            ))}
+          </DiceGroup>
+        )}
       </div>
       <p className="roll-math">
         {result.total} against TN {result.targetNumber}
@@ -1197,14 +1200,16 @@ function FoeTurn({
 function FoeDice({ raw, result }: { raw: ReturnType<typeof rollFeatDie>; result: SkillRollResult }) {
   return (
     <div className="roll-dice" aria-label="The foe's dice">
-      <span className="die-chip feat">
-        <span>{raw === 'eye' ? 'Eye' : raw === 'rune' ? 'Rune' : raw}</span>
-      </span>
-      {result.successDiceRolled.map((d, i) => (
-        <span key={i} className={`die-chip success${d === 6 ? ' six' : ''}${result.effectiveSuccessValues[i] === 0 ? ' negated' : ''}`}>
-          <span>{d}</span>
-        </span>
-      ))}
+      <DiceGroup label="Feat die (d12)">
+        <FeatChip face={raw} foe />
+      </DiceGroup>
+      {result.successDiceRolled.length > 0 && (
+        <DiceGroup label="Success dice (d6)">
+          {result.successDiceRolled.map((d, i) => (
+            <SuccessChip key={i} face={d} negated={result.effectiveSuccessValues[i] === 0} />
+          ))}
+        </DiceGroup>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DiceGroup, FeatChip, SuccessChip } from './DieChips.tsx';
 import {
   describeRollRequirement,
   successChance,
@@ -390,28 +391,27 @@ function RollResult({
   onReset?: () => void;
 }) {
   const verdict = result.success ? DEGREE_LABEL[result.degreeOfSuccess] ?? 'Success' : 'Failure';
-  const featLabel =
-    result.featDieUsed === 'eye' ? 'Eye' : result.featDieUsed === 'rune' ? 'Rune' : String(result.featDieUsed);
   const featArt = faceArt(dicePack, featFaceKey(result.featDieUsed));
 
   return (
     <div className={`roll-result ${result.success ? 'is-success' : 'is-failure'}`} role="status">
       <div className="roll-dice">
-        <span className={`die-chip feat${result.rune ? ' rune' : ''}${result.eye ? ' eye' : ''}`}>
-          {featArt && <img src={featArt} alt="" aria-hidden="true" />}
-          <span>{featLabel}</span>
-        </span>
-        {result.successDiceRolled.map((face, i) => {
-          const art = faceArt(dicePack, successFaceKey(face));
-          // Weary turns 1-3 into zeros (F1.15) — show which dice were lost.
-          const negated = result.effectiveSuccessValues[i] === 0;
-          return (
-            <span key={i} className={`die-chip success${negated ? ' negated' : ''}${face === 6 ? ' six' : ''}`}>
-              {art && <img src={art} alt="" aria-hidden="true" />}
-              <span>{face}</span>
-            </span>
-          );
-        })}
+        <DiceGroup label="Feat die (d12)">
+          <FeatChip face={result.featDieUsed} art={featArt} />
+        </DiceGroup>
+        {result.successDiceRolled.length > 0 && (
+          <DiceGroup label={result.successDiceRolled.length === 1 ? 'Success die (d6)' : 'Success dice (d6)'}>
+            {result.successDiceRolled.map((face, i) => (
+              // Weary turns 1-3 into zeros (F1.15) — show which dice were lost.
+              <SuccessChip
+                key={i}
+                face={face}
+                negated={result.effectiveSuccessValues[i] === 0}
+                art={faceArt(dicePack, successFaceKey(face))}
+              />
+            ))}
+          </DiceGroup>
+        )}
       </div>
 
       <p className="roll-verdict">{verdict}</p>

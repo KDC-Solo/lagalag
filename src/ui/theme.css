@@ -3610,3 +3610,70 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--danger) 10%, var(--bg-elevated));
 }
+
+/* ---------- the two kinds of dice ----------
+   Feat die (d12): a dark pentagon, the face of a d12, numbered.
+   Success dice (d6): pale squares with pips. Shape, colour and marking all
+   differ, so the two never read alike, even at a glance or in grey. */
+.roll-dice { align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; }
+.dice-group { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.dice-group-dice { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.dice-group-label {
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--bone) 80%, transparent);
+}
+.roll-dice .die-chip.feat {
+  width: 3.6rem;
+  height: 3.6rem;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--bone);
+  font-size: 1.35rem;
+}
+.die-chip.feat .die-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.die-chip.feat .die-shape polygon {
+  fill: #2b2623;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.roll-dice .die-chip.feat > span { transform: translateY(0.12rem); }
+.roll-dice .die-chip.feat.word { font-size: 0.85rem; letter-spacing: 0.02em; }
+.roll-dice .die-chip.feat.rune { color: #2b2623; }
+.die-chip.feat.rune .die-shape polygon { fill: #e9c46a; stroke: #fff7e0; }
+.roll-dice .die-chip.feat.eye { color: #fbe9e6; }
+.die-chip.feat.eye .die-shape polygon { fill: var(--danger); stroke: #fbe9e6; }
+.roll-dice .die-chip.success {
+  width: 2.6rem;
+  height: 2.6rem;
+  min-width: 0;
+  padding: 0;
+  border-radius: 0.45rem;
+  background: var(--bone);
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  color: #2b2623;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+}
+.die-chip.success .die-pips { width: 82%; height: 82%; }
+.die-chip.success .die-pips circle { fill: #2b2623; }
+.roll-dice .die-chip.success.six { background: var(--accent); color: var(--accent-fg); }
+.die-chip.success.six .die-pips circle { fill: var(--accent-fg); }
+.roll-dice .die-chip.success.negated { opacity: 0.35; text-decoration: none; }
+.die-chip.success.negated::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 50%;
+  border-top: 2px solid #2b2623;
+  transform: rotate(-35deg);
+}
+
+/* Tap-selection pickers: the same colours, so the buttons match the dice. */
+.die-grid .die-face.feat { background: #2b2623; color: var(--bone); border-color: var(--accent); }
+.die-grid .die-face.success { background: var(--bone); color: #2b2623; border-color: rgba(0, 0, 0, 0.35); border-radius: 0.45rem; }
