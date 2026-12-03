@@ -92,8 +92,10 @@ test('a scene tied to a fight never traps the player once the fight is lost', as
   await page.getByLabel('How did it end?').fill('the Company has fallen');
   await page.locator('.battle').getByRole('button', { name: /^End/ }).click();
 
+  // The end of the fight leads back to the place it broke out in.
+  await page.getByRole('button', { name: 'Back to The Invented Bridge' }).click();
   // Back in Places, the talking scene says the fight is over and can be let go.
-  await openTab(page, 'Places');
+  await expect(page.locator('.places-head')).toBeVisible();
   await expect(page.getByText(/is over: the Company has fallen/)).toBeVisible();
   await expect(page.getByText(/ask it/)).toBeVisible();
   await page.getByRole('button', { name: 'Let the moment pass' }).click();

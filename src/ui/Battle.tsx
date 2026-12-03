@@ -71,6 +71,8 @@ interface Props {
   onBegin: (combat: Combat) => void;
   onApply: (params: BattleApply) => void;
   onDismiss: () => void;
+  /** The place the fight broke out in, to go back to once it's over. */
+  returnTo?: string | null;
   /** Opens the Places tab, where a landmark's fight is started. */
   onOpenPlaces?: () => void;
 }
@@ -81,7 +83,7 @@ interface Props {
  * the choices — and, playing alone, decides for the foes where the book
  * says the Loremaster would (Strider Mode p.15).
  */
-export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss, onOpenPlaces }: Props) {
+export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, onApply, onDismiss, onOpenPlaces, returnTo }: Props) {
   if (!combat) return <BattleSetup chronicle={chronicle} bestiary={bestiary} onBegin={onBegin} onOpenPlaces={onOpenPlaces} />;
 
   const heroOf = (id: string) => chronicle.company.find((h) => h.id === id);
@@ -131,8 +133,9 @@ export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, on
       {combat.status === 'ended' ? (
         <div className="battle-panel">
           <p className="visit-narration">The fight is over: {combat.outcome}.</p>
+          {returnTo && <p className="make-teach">The story goes on in {returnTo}.</p>}
           <button className="primary" onClick={onDismiss}>
-            Done
+            {returnTo ? `Back to ${returnTo}` : 'Done'}
           </button>
         </div>
       ) : decided ? (

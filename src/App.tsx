@@ -703,6 +703,8 @@ export default function App() {
     ? (stepTemplates.find((t) => t.id === activeFellowshipPhase.stepTemplateId) ?? null)
     : null;
   const activeCombat = combats.find((c) => c.id === activeCombatId) ?? null;
+  const activeVisit = chronicle?.landmarkVisits.find((v) => v.status === 'active');
+  const activeVisitPlace = activeVisit ? (landmarks.find((l) => l.id === activeVisit.landmarkId)?.name ?? null) : null;
   const phase = chronicle
     ? storyPhase({
         visits: chronicle.landmarkVisits,
@@ -995,7 +997,12 @@ export default function App() {
                 dicePack={activeDicePack}
                 onBegin={handleBeginCombat}
                 onApply={({ chronicle: c, combat, entries }) => void handleCombatApply({ chronicle: c, combat, logEntries: entries })}
-                onDismiss={() => setActiveCombatId(null)}
+                onDismiss={() => {
+                  setActiveCombatId(null);
+                  // A fight at a landmark is part of the visit: carry on there.
+                  if (activeVisitPlace) setTab('places');
+                }}
+                returnTo={activeVisitPlace}
                 onOpenPlaces={() => setTab('places')}
               />
             )}
