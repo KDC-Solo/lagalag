@@ -299,14 +299,14 @@ function VisitView({
   const fresh = (on: boolean | undefined) => (on ? ' fresh' : '');
   // Folded away once read; anything new opens them again.
   const [peopleOpen, setPeopleOpen] = useState(true);
-  const [learnedOpen, setLearnedOpen] = useState(true);
+  const [flippedLore, setFlippedLore] = useState<Set<string>>(() => new Set());
   const [openPeople, setOpenPeople] = useState<Set<string>>(() => new Set());
   useEffect(() => {
+    if (diff?.learned.size) setFlippedLore(new Set());
     if (diff?.met.size) {
       setPeopleOpen(true);
       setOpenPeople((o) => new Set([...o, ...diff.met]));
     }
-    if (diff?.learned.size) setLearnedOpen(true);
   }, [diff]);
   const here = landmark.locations.find((l) => l.id === visit.location);
   const step = currentStep(visit);
@@ -496,9 +496,7 @@ function VisitView({
         </div>
       )}
 
-      </div>
 
-      <aside className="visit-side" aria-label="Map, people and what you know">
       <section className="visit-where" aria-label="Where you are">
         <LandmarkSketch
           background={landmark.sketchMap ? (maps.find((m) => m.id === landmark.sketchMap) ?? null) : null}
@@ -524,6 +522,9 @@ function VisitView({
           </details>
         )}
       </section>
+      </div>
+
+      <aside className="visit-side" aria-label="People and what you know">
 
       {people.length > 0 && (
         <details className="visit-people" open={peopleOpen} onToggle={(e) => setPeopleOpen(e.currentTarget.open)}>
@@ -563,16 +564,33 @@ function VisitView({
       )}
 
       {learned.length > 0 && (
-        <details className="visit-learned" open={learnedOpen} onToggle={(e) => setLearnedOpen(e.currentTarget.open)}>
-          <summary>
+        <section className="visit-learned" aria-label="What you have learned">
+          <h3>
             What you have learned <span className="count-note">({learned.length})</span>
-          </summary>
-          {[...learned].reverse().map((r) => (
-            <p key={r.id} className={fresh(diff?.learned.has(r.id)).trim() || undefined}>
-              {r.text}
-            </p>
+          </h3>
+          {/* Newest first and open; earlier ones fold to their first line
+              until tapped, so the list stays short. */}
+          {[...learned].reverse().map((r, i) => (
+            <details
+              key={r.id}
+              className={`learned-item${fresh(diff?.learned.has(r.id))}`}
+              open={(i === 0) !== flippedLore.has(r.id)}
+              onToggle={(e) => {
+                // Remember only what the player changed from the default.
+                const flipped = e.currentTarget.open !== (i === 0);
+                setFlippedLore((o) => {
+                  if (flipped === o.has(r.id)) return o;
+                  const n = new Set(o);
+                  if (flipped) n.add(r.id);
+                  else n.delete(r.id);
+                  return n;
+                });
+              }}
+            >
+              <summary>{r.text}</summary>
+            </details>
           ))}
-        </details>
+        </section>
       )}
       </aside>
     </section>

@@ -3786,3 +3786,38 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 .visit-side .visit-learned p { font-size: 1.05rem; }
 .visit-side .visit-learned p:last-child { margin-bottom: 0; }
 .stance-picked { margin: var(--space-2) 0 0; font-family: var(--font-serif); font-size: 1rem; color: var(--fg); }
+
+/* ---------- a slimmer world band ----------
+   One line on a wide screen (when and where, then the phase), two short
+   ones on a phone, so the story and its map get the height. */
+.world-band { min-height: 0; padding: var(--space-1) var(--space-4); gap: 0 var(--space-5); }
+button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 var(--space-3); min-height: 2.25rem; padding: 0 var(--space-2); }
+.world-when { font-size: 1.1rem; }
+.world-phase { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-3); }
+.world-phase > p > button { min-height: 1.75rem; }
+.world-phase details[open] { flex-basis: 100%; max-width: 40rem; }
+@media (min-width: 48rem) {
+  .world-band { flex-direction: row; flex-wrap: wrap; }
+}
+
+/* What you have learned: the newest open, earlier ones one line each. */
+.visit-side .visit-learned { padding: var(--space-3) var(--space-4); }
+.visit-side .visit-learned h3 { margin: 0 0 var(--space-2); font-size: 1.1rem; color: var(--gold-text); }
+.learned-item { margin: 0 0 var(--space-2); padding-left: var(--space-3); border-left: 2px solid var(--rule); }
+.learned-item:last-child { margin-bottom: 0; }
+.learned-item > summary {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--gold-text);
+}
+.learned-item > summary::-webkit-details-marker { display: none; }
+.learned-item:not([open]) > summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--fg-muted); }
+.learned-item:not([open]):hover > summary { color: var(--fg); }
+
+/* The map under the story, as wide as the story column. */
+.visit-main .landmark-sketch.on-map svg { max-width: none; }
+.world-hills .pines { display: none; }
