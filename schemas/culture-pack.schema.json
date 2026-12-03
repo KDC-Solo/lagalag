@@ -103,6 +103,10 @@
         "characteristics": {
           "type": "string"
         },
+        "picture": {
+          "type": "string",
+          "description": "The id of a picture in the pack's maps."
+        },
         "adventuringAge": {
           "type": "object",
           "properties": {

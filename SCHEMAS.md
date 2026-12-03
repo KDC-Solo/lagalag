@@ -158,7 +158,8 @@ them (asking for damage and Injury by hand) and fills those in once they exist.
 maps: `{ id, name, image, width, height }`, an embedded `data:` URL, never a link). Battle
 shows it on the foe's card; a tap shows it whole. Many entries can share one picture,
 which is stored once, so a book's single illustration of a family of creatures can serve
-every entry in it.
+every entry in it. A culture may name a `picture` the same way (see `CULTURE_PACKS.md`):
+its heroes show it on their sheet and battle card.
 
 `injury` is free text because the book gives some weapons a grip-dependent rating
 ("16 (1h)/18 (2h)"). Total Protection is the best `armour` piece plus every `helm`; a

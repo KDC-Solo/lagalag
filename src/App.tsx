@@ -97,7 +97,7 @@ import type { CreationRules, HeroVariant } from './engine/creation.ts';
 import type { Landmark } from './engine/landmark.ts';
 import { Places } from './ui/Places.tsx';
 import { CharacterCreation } from './ui/CharacterCreation.tsx';
-import type { Calling, Culture } from './engine/culture.ts';
+import { culturePicture, type Calling, type Culture } from './engine/culture.ts';
 import type { AdversaryTemplate, Armour, Weapon } from './engine/gear.ts';
 import {
   createEyeAwareness,
@@ -888,6 +888,7 @@ export default function App() {
                         onResourceDelta={(field, delta) => handleResourceDelta(activeHero.id, field, delta)}
                         weaponLibrary={weapons}
                         armourLibrary={armour}
+                        picture={culturePicture(activeHero.culture, cultures, maps)}
                         onChange={handleUpdateHero}
                       />
                     </div>
@@ -1006,6 +1007,7 @@ export default function App() {
                 returnTo={activeVisitPlace}
                 onOpenPlaces={() => setTab('places')}
                 pictures={maps}
+                cultures={cultures}
               />
             )}
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeroFromChoices, finalAttributes } from './hero.ts';
-import { CultureError, deriveEndurance, deriveHope, deriveParry, validateCalling, validateCulture } from './culture.ts';
+import { CultureError, culturePicture, deriveEndurance, deriveHope, deriveParry, validateCalling, validateCulture } from './culture.ts';
 import type { Calling, Culture } from './culture.ts';
 import { validateCreationRules, validateHeroVariant } from './creation.ts';
 import { validateArmour, validateWeapon } from './gear.ts';
@@ -173,6 +173,20 @@ describe('validation is the import boundary', () => {
     expect(c.traits).toEqual([]);
     expect(c.names).toEqual([]);
     expect(c.adventuringAge).toEqual({});
+  });
+
+  it('keeps a named picture and drops a blank one', () => {
+    expect(validateCulture({ ...culture, picture: 'folk-art' }).picture).toBe('folk-art');
+    expect('picture' in validateCulture({ ...culture, picture: '  ' })).toBe(false);
+  });
+
+  it("finds a hero's picture through their culture's name", () => {
+    const art = { id: 'folk-art', name: 'Invented folk' };
+    const withArt = { ...culture, picture: 'folk-art' };
+    expect(culturePicture(` ${culture.name.toUpperCase()} `, [withArt], [art])).toBe(art);
+    expect(culturePicture(culture.name, [culture], [art])).toBeUndefined();
+    expect(culturePicture(culture.name, [withArt], [])).toBeUndefined();
+    expect(culturePicture('Someone else', [withArt], [art])).toBeUndefined();
   });
 
   it('rejects a culture with no attribute sets or malformed ones', () => {

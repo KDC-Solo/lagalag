@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { BookPicture } from './BookPicture.tsx';
+import type { WorldMap } from '../engine/worldMap.ts';
 import type { Hero } from '../engine/types.ts';
 import { shieldParry, totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
 import { deriveHeroStates } from '../engine/hero.ts';
@@ -17,6 +19,8 @@ interface Props {
    * own, in which case the gear section simply doesn't appear. */
   weaponLibrary: Weapon[];
   armourLibrary: Armour[];
+  /** A picture of the hero's folk, from the player's own book. */
+  picture?: WorldMap;
   onChange: (hero: Hero) => void;
   /** For the Target Numbers printed under each Attribute (solo play
    * lowers them). */
@@ -47,6 +51,7 @@ export function HeroSheet({
   hero,
   onResourceDelta,
   weaponLibrary,
+  picture,
   armourLibrary,
   onChange,
   companySize,
@@ -115,6 +120,7 @@ export function HeroSheet({
 
   return (
     <section className="sheet sheet-book">
+      {picture && <BookPicture picture={picture} name={hero.name} className="sheet-picture" />}
       <header className="sheet-top">
         <div className="sheet-ident">
           {editing ? (

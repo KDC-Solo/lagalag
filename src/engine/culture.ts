@@ -79,6 +79,9 @@ export interface Culture {
   summary: string;
   /** The book's introduction to the folk. */
   description: string;
+  /** The id of a picture of the folk in the maps store (the player's own
+   * book art); a hero of this culture shows it on the sheet and in battle. */
+  picture?: string;
   /** Appearance, temperament, how they fight. */
   characteristics: string;
   adventuringAge: AgeRange;
@@ -256,6 +259,7 @@ export function validateCulture(value: unknown): Culture {
     sourceReference: str(who, 'sourceReference', c.sourceReference),
     summary: str(who, 'summary', c.summary),
     description: str(who, 'description', c.description),
+    ...(typeof c.picture === 'string' && c.picture.trim() ? { picture: c.picture } : {}),
     characteristics: str(who, 'characteristics', c.characteristics),
     adventuringAge: isObj(age)
       ? {
@@ -293,6 +297,13 @@ export function validateCulture(value: unknown): Culture {
     }),
     culturalVirtues: validateVirtueRules(who, 'culturalVirtues', c.culturalVirtues),
   };
+}
+
+/** The picture of a hero's folk: their culture's, matched by name, when that picture is loaded. */
+export function culturePicture<P extends { id: string }>(cultureName: string, cultures: Culture[], pictures: P[]): P | undefined {
+  const name = cultureName.trim().toLowerCase();
+  const id = cultures.find((c) => c.name.toLowerCase() === name)?.picture;
+  return id ? pictures.find((p) => p.id === id) : undefined;
 }
 
 export function validateCalling(value: unknown): Calling {

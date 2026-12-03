@@ -130,7 +130,7 @@ test("a foe shows its bestiary picture on its card, whole on a tap", async ({ pa
   await page.getByRole('button', { name: 'To arms!' }).click();
 
   const card = page.locator('.combatant.foe-side').first();
-  await expect(card.locator('.foe-picture summary img')).toBeVisible();
+  await expect(card.locator('.book-picture summary img')).toBeVisible();
   await card.getByLabel(/Picture of Invented Bridge-thing/).click();
   await expect(card.getByRole('img', { name: 'Invented Bridge-thing: Things under bridges' })).toBeVisible();
 });
