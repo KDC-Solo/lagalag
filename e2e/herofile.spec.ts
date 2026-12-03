@@ -20,6 +20,11 @@ test('a character exports to a file and joins a fresh campaign', async ({ page, 
   await expect(other.getByText('Aldred has joined the company.')).toBeVisible();
   await expect(other.locator('.sheet .sheet-name')).toHaveText('Aldred');
 
+  // Once a company exists, the Company tab loads more.
+  await expect(other.getByRole('button', { name: 'Load a character…' })).toBeVisible();
+  await other.getByLabel('Load a character').setInputFiles({ name: 'aldred.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await expect(other.locator('.roster-name')).toHaveCount(2);
+
   // The footer's Import takes it too: a second copy joins, with its own id.
   await page.locator('footer input[type="file"]').setInputFiles({ name: 'aldred.json', mimeType: 'application/json', buffer: Buffer.from(text) });
   await expect(page.getByText('Aldred has joined the company.')).toBeVisible();

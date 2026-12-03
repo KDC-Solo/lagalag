@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { deriveHeroStates } from '../engine/hero.ts';
 import type { Chronicle, DiceInputMode } from '../engine/types.ts';
 
@@ -10,6 +11,8 @@ interface Props {
   canUndo: boolean;
   onDiceModeChange: (mode: DiceInputMode) => void;
   onAddHero: () => void;
+  /** Brings in a character saved with Export character. */
+  onLoadHero: (file: File) => void;
 }
 
 export function CompanyOverview({
@@ -20,7 +23,9 @@ export function CompanyOverview({
   canUndo,
   onDiceModeChange,
   onAddHero,
+  onLoadHero,
 }: Props) {
+  const fileInput = useRef<HTMLInputElement>(null);
   const soloAdjustment = chronicle.company.length === 1;
   const multiple = chronicle.company.length > 1;
 
@@ -78,7 +83,24 @@ export function CompanyOverview({
         <button className="ghost" onClick={onUndo} disabled={!canUndo}>
           ↩ Undo
         </button>
-        {chronicle.company.length < 4 && <button onClick={onAddHero}>+ Add hero</button>}
+        {chronicle.company.length < 4 && (
+          <>
+            <button onClick={onAddHero}>+ Add hero</button>
+            <button onClick={() => fileInput.current?.click()}>Load a character…</button>
+            <input
+              ref={fileInput}
+              hidden
+              type="file"
+              accept="application/json,.json"
+              aria-label="Load a character"
+              onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onLoadHero(file);
+                e.target.value = '';
+              }}
+            />
+          </>
+        )}
       </div>
     </section>
   );

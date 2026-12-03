@@ -952,6 +952,7 @@ export default function App() {
                   canUndo={lastResourceChange !== null}
                   onDiceModeChange={handleDiceModeChange}
                   onAddHero={() => setShowHeroForm(true)}
+                  onLoadHero={(file) => void file.text().then(handleImportHero)}
                 />
                 {/* Its usual home is the Setup tab, which focus mode hides.
                     Early on, starting over is how you get back to the
