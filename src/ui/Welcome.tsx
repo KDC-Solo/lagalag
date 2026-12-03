@@ -108,7 +108,12 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportP
           <button type="button" className="linklike" onClick={onFullSheet}>
             enter your character sheet now
           </button>{' '}
-          if you've already made one on paper.
+          if you've already made one on paper. Saved a character from Lagalag before?{' '}
+          <label className="linklike">
+            Load a character
+            <PackInput onImportPack={onImportPack} label="Load a character" />
+          </label>
+          .
         </p>
       </form>
 
@@ -148,12 +153,12 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportP
   );
 }
 
-function PackInput({ onImportPack }: { onImportPack: (file: File) => void }) {
+function PackInput({ onImportPack, label = 'Load a culture pack' }: { onImportPack: (file: File) => void; label?: string }) {
   return (
     <input
       type="file"
       accept="application/json,.json"
-      aria-label="Load a culture pack"
+      aria-label={label}
       onChange={(e) => {
         const file = e.target.files?.[0];
         if (file) onImportPack(file);

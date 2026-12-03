@@ -21,6 +21,8 @@ interface Props {
   armourLibrary: Armour[];
   /** A picture of the hero's folk, from the player's own book. */
   picture?: WorldMap;
+  /** Saves this character alone to a file, to bring into another campaign. */
+  onExport?: () => void;
   onChange: (hero: Hero) => void;
   /** For the Target Numbers printed under each Attribute (solo play
    * lowers them). */
@@ -52,6 +54,7 @@ export function HeroSheet({
   onResourceDelta,
   weaponLibrary,
   picture,
+  onExport,
   armourLibrary,
   onChange,
   companySize,
@@ -163,6 +166,11 @@ export function HeroSheet({
           {states.miserable && <span className="badge">Miserable</span>}
           {hero.wounded && <span className="badge">{hero.woundTreated ? 'Wounded · treated' : 'Wounded'}</span>}
           <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>
+          {onExport && !editing && (
+            <button className="ghost" onClick={onExport} title="Save this character alone to a file, to bring into another campaign or browser">
+              Export character
+            </button>
+          )}
           {onClose && (
             <button className="ghost" onClick={onClose}>
               Close

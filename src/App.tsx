@@ -76,6 +76,7 @@ import { JourneyRunner } from './ui/JourneyRunner.tsx';
 import { StepTemplateEditor } from './ui/StepTemplateEditor.tsx';
 import { FellowshipPlanner } from './ui/FellowshipPlanner.tsx';
 import { FellowshipRunner } from './ui/FellowshipRunner.tsx';
+import { heroFileName, isHeroFile, parseHeroFile, serializeHero } from './engine/heroFile.ts';
 import { Battle } from './ui/Battle.tsx';
 import { PracticeFight } from './ui/PracticeFight.tsx';
 import { ChroniclePanel } from './ui/ChroniclePanel.tsx';
@@ -644,9 +645,38 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
 
-  async function handleImportPack(file: File) {
+  function handleExportHero(hero: Hero) {
+    const blob = new Blob([serializeHero(hero)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = heroFileName(hero);
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function handleImportHero(text: string) {
     try {
-      const r = await importContentPack(await file.text());
+      const hero = parseHeroFile(text);
+      await handleAddHero(hero);
+      setCreating(false);
+      setTab('company');
+      setStatus({ tone: 'success', text: `${hero.name} has joined the company. Saved to this browser.` });
+    } catch (err) {
+      setStatus({ tone: 'error', text: `Import failed: ${err instanceof Error ? err.message : String(err)}` });
+    }
+  }
+
+  async function handleImportPack(file: File) {
+    // Every Load/Import button also takes a single character's file.
+    const text = await file.text();
+    try {
+      if (isHeroFile(JSON.parse(text))) return handleImportHero(text);
+    } catch {
+      // Not JSON: the pack import below says so.
+    }
+    try {
+      const r = await importContentPack(text);
       await refresh();
       // Loading cultures before any hero exists means "I want to make
       // one now" — take them straight into creation.
@@ -891,6 +921,7 @@ export default function App() {
                         weaponLibrary={weapons}
                         armourLibrary={armour}
                         picture={culturePicture(activeHero.culture, cultures, maps)}
+                        onExport={() => handleExportHero(activeHero)}
                         onChange={handleUpdateHero}
                       />
                     </div>

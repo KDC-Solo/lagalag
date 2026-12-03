@@ -227,6 +227,20 @@ practical envelope is `oracleTables` + `stepTemplates`; the other collections ma
 — but note that importing an envelope replaces those too, so distribute content packs as
 tables/templates JSON for now and expect a dedicated pack-import path in a future version.
 
+## Character file
+
+One hero on their own, from **Export character** on the hero sheet (`heroFile.ts`):
+
+```jsonc
+{ "format": "lagalag", "schemaVersion": 16, "hero": { /* a Hero, as the sheet stores it */ } }
+```
+
+The hero is stored whole: gear, Virtues and Rewards with their text, blessing and Shadow Path.
+Any Load or Import button takes the file (the welcome screen has **Load a character**) and
+adds the hero to the company with a fresh `id`, so one file can join a company twice. Only a
+name, numeric Strength/Heart/Wits, Endurance and Hope, rank maps for `skills` and
+`combatProficiencies`, and lists for `virtues`, `rewards` and `gear` are checked.
+
 ## Dice texture pack
 
 A pack is the player's own face art (F7.4). It is a standalone JSON document — the editor
