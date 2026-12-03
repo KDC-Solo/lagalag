@@ -19,6 +19,8 @@ import {
   setAsideSituation,
   startVisit,
   validateLandmark,
+  landmarkSource,
+  landmarksByBook,
   type Step,
 } from './landmark.ts';
 
@@ -214,5 +216,27 @@ describe('a chance step', () => {
     const raw2 = JSON.parse(examplePackRaw).landmarks[0];
     raw2.situations[0].steps.unshift({ ...chance, outcomes: [{ faces: ['eye'], label: 'x', steps: [{ type: 'goto', location: 'nowhere' }] }] });
     expect(() => validateLandmark(raw2)).toThrow(/unknown "nowhere"/);
+  });
+});
+
+describe('the Places shelves', () => {
+  const at = (name: string, sourceReference: string) => ({ ...landmark, id: name, name, sourceReference });
+
+  it('reads the book and first page from the source', () => {
+    expect(landmarkSource(at('a', 'Ruins of the Lost Realm, p.85-89'))).toEqual({ book: 'Ruins of the Lost Realm', page: 85 });
+    expect(landmarkSource(at('b', 'The One Ring core rules, p.223-230'))).toEqual({ book: 'The One Ring core rules', page: 223 });
+    expect(landmarkSource(at('c', '')).book).toBe('Other places');
+  });
+
+  it('groups by book in page order, the core book first', () => {
+    const shelves = landmarksByBook([
+      at('Mount', 'Ruins of the Lost Realm, p.101-108'),
+      at('Isle', 'Realms of the Three Rings, p.115-118'),
+      at('Fields', 'Ruins of the Lost Realm, p.85-89'),
+      at('Star', 'The One Ring core rules, p.223-230'),
+      at('Homebrew', ''),
+    ]);
+    expect(shelves.map((s) => s.book)).toEqual(['The One Ring core rules', 'Realms of the Three Rings', 'Ruins of the Lost Realm', 'Other places']);
+    expect(shelves[2].landmarks.map((l) => l.name)).toEqual(['Fields', 'Mount']);
   });
 });

@@ -970,6 +970,7 @@ export default function App() {
                 chronicle={chronicle}
                 landmarks={landmarks}
                 maps={maps}
+                pictureIds={[...bestiary.flatMap((b) => (b.picture ? [b.picture] : [])), ...cultures.flatMap((c) => (c.picture ? [c.picture] : []))]}
                 dicePack={activeDicePack}
                 onApply={handleLandmarkApply}
                 onBeginCombat={(c) => void handleBeginCombat(c)}

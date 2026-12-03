@@ -3298,7 +3298,24 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
   box-shadow: 0 18px 40px rgba(60, 42, 20, 0.12);
 }
 .place-card h3 { margin: 0; font-size: 1.4rem; }
-.place-card .primary { align-self: flex-start; }
+.place-card .primary { align-self: flex-start; margin-top: auto; } /* cards in a row share a height: line the buttons up at the bottom */
+.places-shelf { margin-bottom: var(--space-2); }
+.places-shelf[open] { margin-bottom: var(--space-5); }
+.places-shelf > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-strong);
+  cursor: pointer;
+  list-style: none;
+}
+.places-shelf > summary::-webkit-details-marker { display: none; }
+.places-shelf > summary::before { content: '▸'; color: var(--gold-text); transition: transform 0.15s ease; }
+.places-shelf[open] > summary::before { transform: rotate(90deg); }
+.places-shelf[open] > summary { margin-bottom: var(--space-4); }
+.places-shelf-title { font-family: var(--font-display); font-size: 1.35rem; }
+.places-shelf-count { font-size: 0.9rem; color: var(--fg-muted); }
 .place-rumour { margin: 0; padding: var(--space-3); background: var(--bg-sunken); border-radius: var(--radius-md); border: 0; }
 .place-rumour p { margin: var(--space-1) 0 0; font-family: var(--font-voice); font-style: italic; font-size: 1.05rem; line-height: 1.5; }
 

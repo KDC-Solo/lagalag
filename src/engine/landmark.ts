@@ -567,6 +567,40 @@ function sketchPosition(where: string, v: unknown): { x: number; y: number } {
   return { x: v.x as number, y: v.y as number };
 }
 
+/** One book's landmarks, in the order the book prints them. */
+export interface LandmarkShelf {
+  book: string;
+  landmarks: Landmark[];
+}
+
+/** The book and first page a `sourceReference` like "Ruins of the Lost Realm, p.85-89" names. */
+export function landmarkSource(l: Landmark): { book: string; page: number } {
+  const ref = l.sourceReference.trim();
+  const m = ref.match(/^(.*?)[,;]?\s*pp?\.\s*(\d+)/i);
+  if (m && m[1].trim()) return { book: m[1].trim(), page: Number(m[2]) };
+  return { book: ref || 'Other places', page: Number.POSITIVE_INFINITY };
+}
+
+/**
+ * Landmarks grouped by the book they come from, each in page order. The
+ * core rulebook comes first, then the other books by title; places with no
+ * book last.
+ */
+export function landmarksByBook(landmarks: Landmark[]): LandmarkShelf[] {
+  const shelves = new Map<string, Landmark[]>();
+  for (const l of landmarks) {
+    const { book } = landmarkSource(l);
+    shelves.set(book, [...(shelves.get(book) ?? []), l]);
+  }
+  const rank = (book: string) => (/core rules/i.test(book) ? 0 : book === 'Other places' ? 2 : 1);
+  return [...shelves.entries()]
+    .map(([book, ls]) => ({
+      book,
+      landmarks: [...ls].sort((a, b) => landmarkSource(a).page - landmarkSource(b).page || a.name.localeCompare(b.name)),
+    }))
+    .sort((a, b) => rank(a.book) - rank(b.book) || a.book.localeCompare(b.book));
+}
+
 export function validateLandmark(value: unknown): Landmark {
   if (!isObj(value)) fail('Landmark is not an object.');
   const name = str('Landmark name', value.name);

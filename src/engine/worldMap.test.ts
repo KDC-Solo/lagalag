@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import examplePackRaw from '../../examples/landmark-pack.example.json?raw';
 import { landmarkSketch, startVisit, validateLandmark } from './landmark.ts';
-import { clampPoint, validateMapPoint, validateWorldMap } from './worldMap.ts';
+import { chooseWorldMap, clampPoint, validateMapPoint, validateWorldMap } from './worldMap.ts';
 
 const raw = () => JSON.parse(examplePackRaw).landmarks[0];
 const landmark = validateLandmark(raw());
@@ -76,5 +76,23 @@ describe('landmark sketch', () => {
     expect(landmarkSketch(l, startVisit(l)).nodes[0]).toMatchObject({ x: 0.2, y: 0.9 });
     r.locations[0].position = { x: 3, y: 0 };
     expect(() => validateLandmark(r)).toThrow(/between 0 and 1/);
+  });
+});
+
+describe('chooseWorldMap', () => {
+  const maps = [{ id: 'some-art' }, { id: 'a-sketch' }, { id: 'region' }, { id: 'other-region' }];
+  const none = { pinnedTo: [], notWorld: new Set<string>() };
+
+  it('prefers the map the company is marked on', () => {
+    expect(chooseWorldMap(maps, { ...none, markerMap: 'other-region', pinnedTo: ['region'] })?.id).toBe('other-region');
+  });
+
+  it('then the map landmarks are pinned to', () => {
+    expect(chooseWorldMap(maps, { ...none, pinnedTo: ['region'] })?.id).toBe('region');
+  });
+
+  it('never a sketch or a picture', () => {
+    expect(chooseWorldMap(maps, { ...none, notWorld: new Set(['some-art', 'a-sketch']) })?.id).toBe('region');
+    expect(chooseWorldMap(maps.slice(0, 2), { ...none, notWorld: new Set(['some-art', 'a-sketch']) })).toBeNull();
   });
 });

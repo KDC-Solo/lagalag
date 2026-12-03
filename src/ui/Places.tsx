@@ -23,6 +23,7 @@ import {
   type LandmarkVisit,
   type Reveal,
   type Step,
+  landmarksByBook,
 } from '../engine/landmark.ts';
 import { createLogEntry } from '../engine/log.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
@@ -31,7 +32,7 @@ import { RollPanel } from './RollPanel.tsx';
 import { FeatChip } from './DieChips.tsx';
 import { rollFeatDie, type FeatDieFace } from '../engine/dice.ts';
 import { faceArt, featFaceKey } from '../engine/dicePack.ts';
-import type { WorldMap } from '../engine/worldMap.ts';
+import { chooseWorldMap, type WorldMap } from '../engine/worldMap.ts';
 import { WorldMapView } from './WorldMapView.tsx';
 import { LandmarkSketch } from './LandmarkSketch.tsx';
 import { actionKeys, visitChanges, type VisitChanges } from '../engine/visitChanges.ts';
@@ -41,6 +42,8 @@ interface Props {
   landmarks: Landmark[];
   /** World maps from the player's own map (content packs). */
   maps: WorldMap[];
+  /** Ids of maps that are pictures (of foes, of folk), never the world map. */
+  pictureIds?: string[];
   dicePack: DicePack | null;
   /** Save the chronicle (visits live on it) and append these entries. */
   onApply: (chronicle: Chronicle, entries: LogEntry[]) => Promise<void> | void;
@@ -67,7 +70,7 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [] }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [] }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
@@ -86,7 +89,11 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
     return { ...chronicle, currentLocation: l.name, mapMarker: l.mapPosition ?? chronicle.mapMarker };
   }
 
-  const worldMap = maps.find((m) => m.id === chronicle.mapMarker?.map) ?? maps[0] ?? null;
+  const worldMap = chooseWorldMap(maps, {
+    markerMap: chronicle.mapMarker?.map,
+    pinnedTo: landmarks.flatMap((l) => (l.mapPosition ? [l.mapPosition.map] : [])),
+    notWorld: new Set([...landmarks.flatMap((l) => (l.sketchMap ? [l.sketchMap] : [])), ...pictureIds]),
+  });
   const mapLoader = (
     <label className="pack-picker subtle">
       <span>Load a map pack…</span>
@@ -167,47 +174,62 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
           </p>
         </header>
         {worldPanel}
-        <div className="places-list">
-          {landmarks.map((l) => {
-            const past = visits.find((v) => v.landmarkId === l.id);
-            return (
-              <article key={l.id} className="place-card">
-                <h3>{l.name}</h3>
-                <p className="place-meta">
-                  {l.region && <>{l.region} · </>}
-                  <span title={DANGER[l.landDanger].what}>{DANGER[l.landDanger].label}</span>
-                </p>
-                {l.sourceReference && <p className="place-source">From {l.sourceReference}</p>}
-                {l.rumour && (
-                  <blockquote className="place-rumour">
-                    <span className="label-caps">What folk say</span>
-                    <p>{l.rumour}</p>
-                  </blockquote>
-                )}
-                <p className="make-hint">{DANGER[l.landDanger].what}</p>
-                {past ? (
-                  <button
-                    className="primary"
-                    onClick={() => void saveVisit({ ...past, status: 'active' }, [prose(past, `The company returns to ${l.name}.`)], arriveAt(l))}
-                  >
-                    Return to {l.name}
-                  </button>
-                ) : (
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      const v = startVisit(l);
-                      const here = l.locations.find((x) => x.id === v.location);
-                      void saveVisit(v, [prose(v, `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim())], arriveAt(l));
-                    }}
-                  >
-                    Go to {l.name}
-                  </button>
-                )}
-              </article>
-            );
-          })}
-        </div>
+        {landmarksByBook(landmarks).map((shelf, _i, shelves) => (
+          <details
+            key={shelf.book}
+            className="places-shelf"
+            // One book: just show it. Several: open the ones you have already been to.
+            open={shelves.length === 1 || shelf.landmarks.some((l) => visits.some((v) => v.landmarkId === l.id))}
+          >
+            <summary>
+              <span className="places-shelf-title">{shelf.book}</span>
+              <span className="places-shelf-count">
+                {shelf.landmarks.length} {shelf.landmarks.length === 1 ? 'place' : 'places'}
+              </span>
+            </summary>
+            <div className="places-list">
+              {shelf.landmarks.map((l) => {
+                const past = visits.find((v) => v.landmarkId === l.id);
+                return (
+                  <article key={l.id} className="place-card">
+                    <h3>{l.name}</h3>
+                    <p className="place-meta">
+                      {l.region && <>{l.region} · </>}
+                      <span title={DANGER[l.landDanger].what}>{DANGER[l.landDanger].label}</span>
+                    </p>
+                    {l.sourceReference && <p className="place-source">From {l.sourceReference}</p>}
+                    {l.rumour && (
+                      <blockquote className="place-rumour">
+                        <span className="label-caps">What folk say</span>
+                        <p>{l.rumour}</p>
+                      </blockquote>
+                    )}
+                    <p className="make-hint">{DANGER[l.landDanger].what}</p>
+                    {past ? (
+                      <button
+                        className="primary"
+                        onClick={() => void saveVisit({ ...past, status: 'active' }, [prose(past, `The company returns to ${l.name}.`)], arriveAt(l))}
+                      >
+                        Return to {l.name}
+                      </button>
+                    ) : (
+                      <button
+                        className="primary"
+                        onClick={() => {
+                          const v = startVisit(l);
+                          const here = l.locations.find((x) => x.id === v.location);
+                          void saveVisit(v, [prose(v, `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim())], arriveAt(l));
+                        }}
+                      >
+                        Go to {l.name}
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </details>
+        ))}
       </section>
     );
   }

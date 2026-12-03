@@ -68,3 +68,21 @@ export function clampPoint(map: string, x: number, y: number): MapPoint {
   const c = (v: number) => Math.min(1, Math.max(0, v));
   return { map, x: c(x), y: c(y) };
 }
+
+/**
+ * Which map is the world map. Landmark sketches and pictures of foes and folk
+ * share the maps store, so it is not just the first one: the map the company
+ * is marked on, else the one landmarks are pinned to, else any map that is
+ * not a landmark's sketch or a picture.
+ */
+export function chooseWorldMap<M extends { id: string }>(
+  maps: M[],
+  opts: { markerMap?: string; pinnedTo: string[]; notWorld: Set<string> },
+): M | null {
+  return (
+    maps.find((m) => m.id === opts.markerMap) ??
+    maps.find((m) => opts.pinnedTo.includes(m.id)) ??
+    maps.find((m) => !opts.notWorld.has(m.id)) ??
+    null
+  );
+}
