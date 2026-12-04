@@ -96,3 +96,13 @@ describe('chooseWorldMap', () => {
     expect(chooseWorldMap(maps.slice(0, 2), { ...none, notWorld: new Set(['some-art', 'a-sketch']) })).toBeNull();
   });
 });
+
+describe('havens on a map', () => {
+  const base = { id: 'm', name: 'M', image: 'data:image/png;base64,AAAA', width: 2, height: 1 };
+  it('keeps named havens and refuses one off the map', () => {
+    const m = validateWorldMap({ ...base, havens: [{ name: 'Invented Inn', x: 0.5, y: 0.5, recommended: true }] });
+    expect(m.havens).toEqual([{ name: 'Invented Inn', x: 0.5, y: 0.5, recommended: true }]);
+    expect(() => validateWorldMap({ ...base, havens: [{ name: 'Nowhere', x: 2, y: 0 }] })).toThrow();
+    expect(() => validateWorldMap({ ...base, havens: [{ x: 0.1, y: 0.1 }] })).toThrow(/needs a name/);
+  });
+});

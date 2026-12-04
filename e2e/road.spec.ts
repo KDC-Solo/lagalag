@@ -89,3 +89,17 @@ test('going to a far landmark asks how: a journey, one Travel roll, or just go',
   await page.getByRole('button', { name: /Just go/ }).click();
   await expect(page.locator('.places-head h2')).toContainText('The Foot of the Tower');
 });
+
+test('a new company is asked where its story begins: its safe haven', async ({ page }) => {
+  const pack = JSON.parse(PACK);
+  pack.maps[0].havens = [{ name: 'Invented Inn', x: 0.15, y: 0.25, recommended: true, note: 'Where the invented roads cross.' }];
+  await createHero(page, 'Idis');
+  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
+  await expect(page.getByText(/Imported/)).toBeVisible();
+  await openTab(page, 'Places');
+  await expect(page.getByRole('heading', { name: 'Where does your story begin?' })).toBeVisible();
+  await page.getByRole('button', { name: /Invented Inn/ }).click();
+  await expect(page.getByRole('heading', { name: 'Where does your story begin?' })).toHaveCount(0);
+  await expect(page.locator('.place-card .place-meta')).toContainText('hexes away');
+  await expect(page.locator('.world-band')).toContainText('Invented Inn');
+});

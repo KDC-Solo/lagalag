@@ -16,6 +16,7 @@ import type { Chronicle, Hero, LogEntry, Season } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
 import type { WorldMap } from '../engine/worldMap.ts';
 import { FeatChip, SuccessChip } from './DieChips.tsx';
+import { SafeHavenPrompt } from './SafeHaven.tsx';
 import { RollPanel } from './RollPanel.tsx';
 import { WorldMapView } from './WorldMapView.tsx';
 
@@ -158,6 +159,18 @@ function Planner({ chronicle, map, grid, landmarks, onApply, target }: { chronic
         </p>
       </header>
 
+      <SafeHavenPrompt
+        chronicle={chronicle}
+        map={map}
+        onApply={(next) => {
+          const h = hexAt(grid, next.mapMarker!.x, next.mapMarker!.y, aspect);
+          if (h) {
+            setStart(h);
+            setMode('dest');
+          }
+          onApply(next, [createLogEntry({ type: 'prose', prose: `The story begins at ${next.safeHaven!.name}, the company's safe haven.` })]);
+        }}
+      />
       <WorldMapView map={map} landmarks={landmarks} visits={chronicle.landmarkVisits} here={marker} overlay={overlay} onTap={tap} onPin={pin} />
 
       <div className="road-panel">

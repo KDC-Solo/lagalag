@@ -28,6 +28,7 @@ import {
 import { createLogEntry } from '../engine/log.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
+import { SafeHavenPrompt } from './SafeHaven.tsx';
 import { RollPanel } from './RollPanel.tsx';
 import { FeatChip } from './DieChips.tsx';
 import { rollFeatDie, type FeatDieFace } from '../engine/dice.ts';
@@ -212,6 +213,13 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
             Mode does.
           </p>
         </header>
+        {worldMap && (
+          <SafeHavenPrompt
+            chronicle={chronicle}
+            map={worldMap}
+            onApply={(next) => void onApply(next, [createLogEntry({ type: 'prose', prose: `The story begins at ${next.safeHaven!.name}, the company's safe haven.` })])}
+          />
+        )}
         {worldPanel}
         {landmarksByBook(landmarks).map((shelf, _i, shelves) => (
           <details

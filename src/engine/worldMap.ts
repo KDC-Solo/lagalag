@@ -19,6 +19,19 @@ export interface WorldMap {
   sourceReference?: string;
   /** The journey hex grid laid over this map (core rules p.109-113), if the pack carries one. */
   hexGrid?: HexGrid;
+  /** Places a company can call home and start from (core rules p.53). */
+  havens?: Haven[];
+}
+
+/** A safe haven on a map: the company's base, and its refuge for the Fellowship Phase. */
+export interface Haven {
+  name: string;
+  x: number;
+  y: number;
+  /** Why choose it, in a few words. */
+  note?: string;
+  /** The book's own suggestion for a first haven. */
+  recommended?: boolean;
 }
 
 /** A point on a map, as fractions of its width and height. */
@@ -52,6 +65,15 @@ export function validateWorldMap(raw: unknown): WorldMap {
     height: m.height!,
     sourceReference: typeof m.sourceReference === 'string' ? m.sourceReference : undefined,
     ...(m.hexGrid !== undefined ? { hexGrid: validateHexGrid(m.hexGrid, who) } : {}),
+    ...(Array.isArray(m.havens)
+      ? {
+          havens: m.havens.map((h, i) => {
+            const p = validateMapPoint({ map: m.id, x: h?.x, y: h?.y }, `${who}: havens[${i}]`);
+            if (typeof h?.name !== 'string' || !h.name) throw new MapError(`${who}: havens[${i}] needs a name.`);
+            return { name: h.name, x: p.x, y: p.y, ...(typeof h.note === 'string' ? { note: h.note } : {}), ...(h.recommended ? { recommended: true } : {}) };
+          }),
+        }
+      : {}),
   };
 }
 

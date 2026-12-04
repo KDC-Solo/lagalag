@@ -138,6 +138,10 @@ p.109-113), laid over the map image:
 }
 ```
 
+A map may also list **safe havens** (core rules p.53), offered to a new company as the place
+its story begins: `"havens": [{ "name": "…", "x": 0.65, "y": 0.42, "note": "…", "recommended": true }]`
+(positions as fractions of the map; `recommended` marks the book's own first choice).
+
 The Road finds paths through `b`, `w` and `d` hexes only. Entering a perilous area stops the
 march and costs `rating` events. Landmark `mapPosition`s on the same map give their hex.
 
