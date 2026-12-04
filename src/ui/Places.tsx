@@ -217,14 +217,33 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
           <SafeHavenPrompt
             chronicle={chronicle}
             map={worldMap}
-            onApply={(next) => void onApply(next, [createLogEntry({ type: 'prose', prose: `The story begins at ${next.safeHaven!.name}, the company's safe haven.` })])}
+            onApply={(next) =>
+              void onApply(next, [
+                createLogEntry({
+                  type: 'prose',
+                  prose: chronicle.mapMarker
+                    ? `${next.safeHaven!.name} becomes the company's home.`
+                    : `The story begins at ${next.safeHaven!.name}, the company's safe haven.`,
+                }),
+              ])
+            }
           />
         )}
         {worldMap && (
           <HomeLine
             chronicle={chronicle}
             map={worldMap}
-            onApply={(next) => void onApply(next, [createLogEntry({ type: 'prose', prose: `The company goes home to ${next.currentLocation}.` })])}
+            onApply={(next) =>
+              void onApply(next, [
+                createLogEntry({
+                  type: 'prose',
+                  prose:
+                    next.safeHaven?.name !== chronicle.safeHaven?.name
+                      ? `${next.safeHaven!.name} becomes the company's home.`
+                      : `The company goes home to ${next.currentLocation}.`,
+                }),
+              ])
+            }
             onJourneyHome={onJourney ? () => onJourney('home') : undefined}
           />
         )}

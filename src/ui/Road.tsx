@@ -174,7 +174,14 @@ function Planner({ chronicle, map, grid, landmarks, onApply, target }: { chronic
             setStart(h);
             setMode('dest');
           }
-          onApply(next, [createLogEntry({ type: 'prose', prose: `The story begins at ${next.safeHaven!.name}, the company's safe haven.` })]);
+          onApply(next, [
+            createLogEntry({
+              type: 'prose',
+              prose: chronicle.mapMarker
+                ? `${next.safeHaven!.name} becomes the company's home.`
+                : `The story begins at ${next.safeHaven!.name}, the company's safe haven.`,
+            }),
+          ]);
         }}
       />
       <WorldMapView map={map} landmarks={landmarks} visits={chronicle.landmarkVisits} here={marker} overlay={overlay} onTap={tap} onPin={pin} />

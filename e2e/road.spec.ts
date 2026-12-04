@@ -113,3 +113,28 @@ test('a new company is asked where its story begins: its safe haven', async ({ p
   await page.getByRole('button', { name: 'Just go home' }).click();
   await expect(page.locator('.world-band')).toContainText('Invented Inn (home)');
 });
+
+test('a company already on the map is still asked where home is, and can change it', async ({ page }) => {
+  const pack = JSON.parse(PACK);
+  pack.maps[0].havens = [
+    { name: 'Invented Inn', x: 0.15, y: 0.25, recommended: true },
+    { name: 'Second Hall', x: 0.5, y: 0.5 },
+  ];
+  await createHero(page, 'Idis');
+  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
+  await expect(page.getByText(/Imported/)).toBeVisible();
+  await openTab(page, 'Places');
+  // Going somewhere first puts the company on the map before it has a home.
+  await page.getByRole('button', { name: 'Go to The Far Tower' }).click();
+  await page.getByRole('button', { name: /Leave The Far Tower/ }).click();
+  await openTab(page, 'Places');
+
+  await expect(page.getByRole('heading', { name: 'Where is home?' })).toBeVisible();
+  await page.getByRole('button', { name: /Invented Inn/ }).click();
+  await expect(page.locator('.world-band')).toContainText('home Invented Inn'); // chosen, but not moved
+
+  await page.getByRole('button', { name: 'Change home…' }).click();
+  await page.getByRole('button', { name: /Second Hall/ }).click();
+  await expect(page.locator('.home-line')).toContainText('Home: Second Hall');
+  await expect(page.locator('.world-band')).toContainText('home Second Hall');
+});

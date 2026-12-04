@@ -1,11 +1,13 @@
+import { useState } from 'react';
 import { hexAt, shortestPath } from '../engine/hexGrid.ts';
 import type { Chronicle } from '../engine/types.ts';
 import type { WorldMap } from '../engine/worldMap.ts';
 
 /**
  * Where the company begins (core rules p.53): its safe haven, the base it
- * sets out from and comes back to for the Fellowship Phase. Asked once, when
- * the company has no place on the map yet.
+ * sets out from and comes back to for the Fellowship Phase. Asked whenever
+ * the company has no home yet. A company that has never been anywhere starts
+ * there; one already on the map stays where it is and only learns where home is.
  */
 export function SafeHavenPrompt({ chronicle, map, onApply }: {
   chronicle: Chronicle;
@@ -13,31 +15,44 @@ export function SafeHavenPrompt({ chronicle, map, onApply }: {
   onApply: (next: Chronicle) => void;
 }) {
   const havens = map.havens ?? [];
-  if (chronicle.safeHaven || chronicle.mapMarker || havens.length === 0) return null;
+  if (chronicle.safeHaven || havens.length === 0) return null;
   const solo = chronicle.company.length === 1;
+  const placed = !!chronicle.mapMarker;
   return (
     <div className="road-panel safe-haven">
-      <h3>Where does your story begin?</h3>
+      <h3>{placed ? 'Where is home?' : 'Where does your story begin?'}</h3>
       <p className="make-teach">
         Every company has a <b>safe haven</b>: the place {solo ? 'your hero sets out from and comes home to' : 'the heroes first met, their base,'} and
         where {solo ? 'you' : 'they'} rest between adventures. In Eriador the book's first choice is <b>Bree</b>: it stands where the
         great roads cross, and everyone on the road stops at its inn. {solo ? 'For a lone hero, the haven is home: think about why it is yours.' : ''}
+        {placed && ' Choosing one does not move you: you stay where you are, and the way home is shown from here.'}
       </p>
-      <div className="visit-actions">
-        {havens.map((h) => (
-          <button
-            key={h.name}
-            className={`choice${h.recommended ? ' primary-choice' : ''}`}
-            onClick={() =>
-              onApply({ ...chronicle, safeHaven: { map: map.id, x: h.x, y: h.y, name: h.name }, mapMarker: { map: map.id, x: h.x, y: h.y }, currentLocation: h.name })
-            }
-          >
-            <span className="choice-name">{h.name}{h.recommended ? ' (the book’s choice)' : ''}</span>
-            {h.note && <span className="choice-blurb">{h.note}</span>}
-          </button>
-        ))}
-      </div>
-      <p className="make-hint">Somewhere else? Use <b>Move us</b> on the map to mark where you are.</p>
+      <HavenChoices chronicle={chronicle} map={map} onApply={onApply} />
+      {!placed && <p className="make-hint">Somewhere else? Use <b>Move us</b> on the map to mark where you are.</p>}
+    </div>
+  );
+}
+
+/** The map's havens as choices. Sets home; moves the company there only if it is nowhere yet. */
+function HavenChoices({ chronicle, map, onApply }: { chronicle: Chronicle; map: WorldMap; onApply: (next: Chronicle) => void }) {
+  return (
+    <div className="visit-actions">
+      {(map.havens ?? []).map((h) => (
+        <button
+          key={h.name}
+          className={`choice${h.recommended ? ' primary-choice' : ''}${chronicle.safeHaven?.name === h.name ? ' is-chosen' : ''}`}
+          onClick={() =>
+            onApply({
+              ...chronicle,
+              safeHaven: { map: map.id, x: h.x, y: h.y, name: h.name },
+              ...(chronicle.mapMarker ? {} : { mapMarker: { map: map.id, x: h.x, y: h.y }, currentLocation: h.name }),
+            })
+          }
+        >
+          <span className="choice-name">{h.name}{h.recommended ? ' (the book’s choice)' : ''}</span>
+          {h.note && <span className="choice-blurb">{h.note}</span>}
+        </button>
+      ))}
     </div>
   );
 }
@@ -62,25 +77,38 @@ export function HomeLine({ chronicle, map, onApply, onJourneyHome }: {
   onApply: (next: Chronicle) => void;
   onJourneyHome?: () => void;
 }) {
+  const [changing, setChanging] = useState(false);
   const home = chronicle.safeHaven;
   if (!home) return null;
   const hexes = hexesHome(chronicle, map);
-  if (hexes === 0 || chronicle.currentLocation === home.name) return null;
+  const atHome = hexes === 0 || chronicle.currentLocation === home.name;
+  const canChange = (map.havens ?? []).length > 1;
   return (
     <div className="home-line">
       <span>
         <b>Home:</b> {home.name}
-        {hexes !== null && <> · {hexes} {hexes === 1 ? 'hex' : 'hexes'} away</>}
+        {atHome ? <> · you are here</> : hexes !== null && <> · {hexes} {hexes === 1 ? 'hex' : 'hexes'} away</>}
       </span>
-      <span className="make-hint">The way home needs no rolls, unless you want the road to matter.</span>
+      {!atHome && <span className="make-hint">The way home needs no rolls, unless you want the road to matter.</span>}
       <div className="toolbar subtle">
-        <button
+        {canChange && (
+          <button className="ghost" aria-expanded={changing} onClick={() => setChanging((c) => !c)}>
+            {changing ? 'Keep this home' : 'Change home…'}
+          </button>
+        )}
+        {!atHome && <button
           onClick={() => onApply({ ...chronicle, mapMarker: { map: home.map, x: home.x, y: home.y }, currentLocation: home.name })}
         >
           Just go home
-        </button>
-        {onJourneyHome && hexes !== null && <button className="ghost" onClick={onJourneyHome}>Journey home</button>}
+        </button>}
+        {!atHome && onJourneyHome && hexes !== null && <button className="ghost" onClick={onJourneyHome}>Journey home</button>}
       </div>
+      {changing && (
+        <div className="home-change">
+          <p className="make-hint">A company can move its base. Choosing a new home does not move you; it changes where you rest and where the way home leads.</p>
+          <HavenChoices chronicle={chronicle} map={map} onApply={(next) => { setChanging(false); onApply(next); }} />
+        </div>
+      )}
     </div>
   );
 }
