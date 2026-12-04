@@ -3994,3 +3994,5 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .road-fatigue { font-size: 0.9rem; color: var(--fg-muted); }
 .how-to-go { display: flex; flex-direction: column; gap: var(--space-3); margin-top: auto; }
 .how-to-go > .ghost { align-self: flex-start; }
+.home-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); }
+.fellowship-where { display: flex; flex-direction: column; gap: var(--space-2); border: 0; padding: 0; }

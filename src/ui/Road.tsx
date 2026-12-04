@@ -86,10 +86,16 @@ function Planner({ chronicle, map, grid, landmarks, onApply, target }: { chronic
   const marker = chronicle.mapMarker?.map === map.id ? chronicle.mapMarker : null;
   const [start, setStart] = useState<Hex | null>(marker ? hexAt(grid, marker.x, marker.y, aspect) : null);
   const [dest, setDest] = useState<{ hex: Hex; name: string; landmarkId?: string } | null>(() => {
+    if (target === 'home') return homeDest();
     const l = landmarks.find((x) => x.id === target);
     const h = l?.mapPosition?.map === map.id ? hexAt(grid, l.mapPosition.x, l.mapPosition.y, aspect) : null;
     return l && h ? { hex: h, name: l.name, landmarkId: l.id } : null;
   });
+  function homeDest() {
+    const home = chronicle.safeHaven;
+    const h = home?.map === map.id ? hexAt(grid, home.x, home.y, aspect) : null;
+    return home && h ? { hex: h, name: home.name } : null;
+  }
   const [via, setVia] = useState<Hex[]>([]);
   const [mode, setMode] = useState<'start' | 'dest' | 'via'>(start ? 'dest' : 'start');
   const [season, setSeason] = useState<Season>(chronicle.season);
@@ -184,6 +190,11 @@ function Planner({ chronicle, map, grid, landmarks, onApply, target }: { chronic
           <button className={mode === 'via' ? 'primary' : ''} onClick={() => setMode('via')} disabled={!dest}>
             Bend the route through a hex
           </button>
+          {chronicle.safeHaven && (
+            <button className="ghost" disabled={!start} onClick={() => setDest(homeDest())}>
+              Head home to {chronicle.safeHaven.name}
+            </button>
+          )}
           {via.length > 0 && (
             <button className="ghost" onClick={() => setVia([])}>
               Straighten it again

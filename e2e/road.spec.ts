@@ -101,5 +101,15 @@ test('a new company is asked where its story begins: its safe haven', async ({ p
   await page.getByRole('button', { name: /Invented Inn/ }).click();
   await expect(page.getByRole('heading', { name: 'Where does your story begin?' })).toHaveCount(0);
   await expect(page.locator('.place-card .place-meta')).toContainText('hexes away');
-  await expect(page.locator('.world-band')).toContainText('Invented Inn');
+  await expect(page.locator('.world-band')).toContainText('Invented Inn (home)');
+
+  // Away from home, Places says where home is, and the way back needs no rolls.
+  await page.getByRole('button', { name: 'Go to The Far Tower' }).click();
+  await page.getByRole('button', { name: /Just go/ }).click();
+  await page.getByRole('button', { name: /Leave/ }).first().click().catch(() => {});
+  await openTab(page, 'Places');
+  await expect(page.locator('.world-band')).toContainText('home Invented Inn');
+  await expect(page.locator('.home-line')).toContainText('hexes away');
+  await page.getByRole('button', { name: 'Just go home' }).click();
+  await expect(page.locator('.world-band')).toContainText('Invented Inn (home)');
 });

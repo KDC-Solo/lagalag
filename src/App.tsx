@@ -521,9 +521,11 @@ export default function App() {
     }
   }
 
-  async function handleBeginFellowshipPhase(stepTemplateId: string) {
+  async function handleBeginFellowshipPhase(stepTemplateId: string, restAtHome = false) {
     if (!chronicle) return;
-    const advanced = advanceYear(chronicle);
+    const home = chronicle.safeHaven;
+    const located = restAtHome && home ? { ...chronicle, mapMarker: { map: home.map, x: home.x, y: home.y }, currentLocation: home.name } : chronicle;
+    const advanced = advanceYear(located);
     const phase = createFellowshipPhase({
       year: advanced.currentYear,
       location: advanced.currentLocation,
@@ -1048,7 +1050,9 @@ export default function App() {
                   companySize={chronicle.company.length}
                   canRest={!!phase?.canRest}
                   stepTemplates={stepTemplates}
-                  onBegin={handleBeginFellowshipPhase}
+                  onBegin={(id, atHome) => void handleBeginFellowshipPhase(id, atHome)}
+                  haven={chronicle.safeHaven?.name ?? null}
+                  here={chronicle.currentLocation}
                 />
               ))}
 

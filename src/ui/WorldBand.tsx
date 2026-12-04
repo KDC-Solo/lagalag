@@ -89,7 +89,13 @@ export function WorldBand({ chronicle, onChange, phase, tab, onGo }: Props) {
         <button type="button" className="world-line" onClick={() => setEditing(true)} aria-label={`${year}. Change the year, season or place`}>
           <span className="world-when">{year}</span>
           <span className="world-where">
-            {[chronicle.currentLocation || 'Set where you are', sessions > 0 ? `Session ${sessions}` : null]
+            {[
+              chronicle.safeHaven && chronicle.currentLocation === chronicle.safeHaven.name
+                ? `${chronicle.currentLocation} (home)`
+                : chronicle.currentLocation || 'Set where you are',
+              chronicle.safeHaven && chronicle.currentLocation !== chronicle.safeHaven.name ? `home ${chronicle.safeHaven.name}` : null,
+              sessions > 0 ? `Session ${sessions}` : null,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </span>
