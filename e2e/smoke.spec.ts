@@ -47,26 +47,6 @@ test('oracle: Telling Table answers and the Lore Table falls back on blanks', as
   await shot(page, '03-oracle', testInfo.project.name);
 });
 
-test('journey: plan, run a leg step, pause survives reload (N4)', async ({ page }, testInfo) => {
-  await createHero(page);
-  await openTab(page, 'Journey');
-
-  await page.getByLabel('Origin').fill('Bree');
-  await page.getByLabel('Destination').fill('Rivendell');
-  await page.getByRole('button', { name: 'Add waypoint' }).click();
-  await page.getByPlaceholder('Name').fill('Weathertop');
-  await shot(page, '04-journey-plan', testInfo.project.name);
-  await page.getByRole('button', { name: '🗺️ Begin journey' }).click();
-
-  await expect(page.getByRole('heading', { name: /Journey: Bree → Rivendell/ })).toBeVisible();
-  await shot(page, '05-journey-running', testInfo.project.name);
-
-  // Mid-journey session resumption: reload and land back on the same leg.
-  await page.reload();
-  await openTab(page, 'Journey');
-  await expect(page.getByRole('heading', { name: /Journey: Bree → Rivendell/ })).toBeVisible();
-});
-
 test('chronicle: session, prose, filter', async ({ page }, testInfo) => {
   await createHero(page);
   await openTab(page, 'Chronicle');

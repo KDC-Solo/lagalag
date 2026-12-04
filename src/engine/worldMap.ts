@@ -6,6 +6,8 @@
 // Positions are fractions of the image (0 = left/top, 1 = right/bottom), so
 // they survive the image being re-rendered at another resolution.
 
+import { validateHexGrid, type HexGrid } from './hexGrid.ts';
+
 export interface WorldMap {
   id: string;
   name: string;
@@ -15,6 +17,8 @@ export interface WorldMap {
   width: number;
   height: number;
   sourceReference?: string;
+  /** The journey hex grid laid over this map (core rules p.109-113), if the pack carries one. */
+  hexGrid?: HexGrid;
 }
 
 /** A point on a map, as fractions of its width and height. */
@@ -47,6 +51,7 @@ export function validateWorldMap(raw: unknown): WorldMap {
     width: m.width!,
     height: m.height!,
     sourceReference: typeof m.sourceReference === 'string' ? m.sourceReference : undefined,
+    ...(m.hexGrid !== undefined ? { hexGrid: validateHexGrid(m.hexGrid, who) } : {}),
   };
 }
 

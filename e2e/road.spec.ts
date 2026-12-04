@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { createHero, openTab } from './helpers.ts';
+
+// A journey over an invented map and hex grid: the real grid comes from the
+// player's own Loremaster map and never enters the repo.
+const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const PACK = JSON.stringify({
+  format: 'lagalag',
+  schemaVersion: 16,
+  maps: [{
+    id: 'invented-land', name: 'Invented Land', image: DOT, width: 1600, height: 400,
+    hexGrid: {
+      hexWidth: 0.1, originX: 0.05, originY: 0.1, cols: 10, rows: 3, mileage: 20,
+      land: ['bbbbbwwwdd', 'bbbbbwwwdd', 'bbbbbwwwdd'],
+      perilous: [{ name: 'Invented Wood', rating: 1, hexes: [[6, 1]] }],
+    },
+  }],
+  landmarks: [{
+    id: 'far-tower', name: 'The Far Tower', landDanger: 'dark', rumour: 'A tower, far away.', startLocation: 'foot',
+    mapPosition: { map: 'invented-land', x: 0.95, y: 0.1 + 1.5 * 0.1 / Math.sqrt(3) * 4 },
+    locations: [{ id: 'foot', name: 'The Foot of the Tower', arrival: 'Stones.', exits: [] }],
+  }],
+});
+
+test('a journey: plan it on the hex map, march, meet events, arrive', async ({ page }) => {
+  test.setTimeout(120_000);
+  await createHero(page, 'Idis');
+  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
+  await expect(page.getByText(/Imported/)).toBeVisible();
+  await openTab(page, 'Journey');
+  await expect(page.getByRole('heading', { name: 'The Road' })).toBeVisible();
+
+  // Start in the far west of the middle row, then pick the tower's pin.
+  const map = page.locator('.world-map');
+  const box = (await map.boundingBox())!;
+  await map.click({ position: { x: box.width * 0.1, y: box.height * 0.5 } });
+  await page.getByRole('button', { name: 'The Far Tower' }).click();
+  await expect(page.getByRole('heading', { name: 'To The Far Tower' })).toBeVisible();
+  await expect(page.getByText(/Invented Wood \(peril 1\)/)).toBeVisible();
+  await page.getByRole('button', { name: 'Set out for The Far Tower' }).click();
+  await expect(page.locator('.world-phase')).toContainText('On the road to The Far Tower');
+
+  // March, events and Shadow tests until the road ends.
+  for (let i = 0; i < 40; i++) {
+    if (await page.getByRole('heading', { name: "Journey's end" }).isVisible()) break;
+    const event = page.getByRole('button', { name: 'Roll for the event' });
+    const well = page.getByRole('button', { name: 'It went well' });
+    if (await event.isVisible()) await event.click();
+    else if (await well.isVisible()) await well.click();
+    else await page.locator('.roll-cta').first().click();
+    await page.waitForTimeout(150);
+  }
+  await expect(page.getByRole('heading', { name: "Journey's end" })).toBeVisible();
+  await page.locator('.roll-cta').first().click();
+  await page.getByRole('button', { name: /Arrive, and go on at The Far Tower/ }).click();
+
+  // The company stands at the tower, and Places takes it from there.
+  await expect(page.getByRole('button', { name: 'Go to The Far Tower' })).toBeVisible();
+  await openTab(page, 'Journey');
+  await expect(page.getByRole('button', { name: /Set out for/ })).toHaveCount(0);
+});

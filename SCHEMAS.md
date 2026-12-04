@@ -121,6 +121,26 @@ in play); see CULTURE_PACKS.md.
 All of these are rejected on import, with the offending field named, if a required field is
 missing or any field is malformed.
 
+## Map hex grid (journeys)
+
+A world map in a pack's `maps` may carry the journey grid the Road plans on (core rules
+p.109-113), laid over the map image:
+
+```jsonc
+"hexGrid": {
+  "hexWidth": 0.0171,  // a hex's width, as a fraction of the map's width
+  "originX": 0.003, "originY": 0.0077,  // centre of hex (0, 0), as fractions of the map
+  "cols": 59, "rows": 44,  // pointy-topped hexes; odd rows shift right by half a hex
+  "land": ["--sbbww…", …],  // one letter per hex: b(order) w(ild) d(ark) x (impassable) s(ea) - (off the map)
+  "perilous": [{ "name": "…", "rating": 2, "hexes": [[34, 19], [35, 19]] }],
+  "mileage": 20,           // miles across a hex
+  "sourceReference": "…"
+}
+```
+
+The Road finds paths through `b`, `w` and `d` hexes only. Entering a perilous area stops the
+march and costs `rating` events. Landmark `mapPosition`s on the same map give their hex.
+
 ## Landmarks
 
 Places from the player's sourcebooks, run as the Loremaster on the **Places** tab: what the

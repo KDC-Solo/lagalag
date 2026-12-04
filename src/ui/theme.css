@@ -3968,3 +3968,27 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .practice-banner { border-color: var(--accent); }
 .practice-link { margin-top: var(--space-2); align-self: flex-start; }
 .practice-banner { background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated)); }
+
+/* ── The Road: journeys over the hex grid ── */
+.world-map-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.world-map-overlay .hex { vector-effect: non-scaling-stroke; stroke-width: 1; }
+.world-map-overlay .hex.path { fill: rgba(176, 132, 52, 0.28); stroke: rgba(120, 84, 24, 0.7); }
+.world-map-overlay .hex.walked { fill: rgba(70, 90, 60, 0.32); stroke: rgba(50, 70, 40, 0.7); }
+.world-map-overlay .hex.end { fill: rgba(176, 52, 40, 0.35); stroke: rgba(150, 40, 30, 0.9); stroke-width: 2; }
+.world-map-overlay .hex.start { fill: rgba(60, 80, 140, 0.3); stroke: rgba(40, 60, 120, 0.9); stroke-width: 2; }
+.world-map-overlay .hex.via { stroke: rgba(40, 60, 120, 0.9); stroke-width: 2; stroke-dasharray: 4 3; fill: none; }
+.world-map-overlay .hex.peril { fill: none; stroke: rgba(150, 30, 30, 0.95); stroke-width: 2.5; }
+.road { display: flex; flex-direction: column; gap: var(--space-4); }
+.road-panel {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-5) var(--space-6);
+  background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.road-facts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; list-style: none; font-size: 0.95rem; }
+.road-facts b { font-weight: 600; }
+.road-options { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); align-items: flex-end; }
+.road-roles { border-collapse: collapse; }
+.road-roles th, .road-roles td { padding: var(--space-1) var(--space-3); text-align: center; }
+.road-roles th:first-child, .road-roles td:first-child { text-align: left; }
+.road-event-dice { display: flex; gap: var(--space-2); align-items: center; }
+.road-fatigue { font-size: 0.9rem; color: var(--fg-muted); }

@@ -1,3 +1,4 @@
+import type { RoadJourney } from './road.ts';
 // Which part of the game the company is in, said in plain words on every
 // page. The One Ring alternates two phases: the Adventuring Phase (the road,
 // places, fights, talk) and the Fellowship Phase (rest between adventures).
@@ -29,11 +30,13 @@ export function storyPhase(args: {
   landmarks: Landmark[];
   combat: Combat | null;
   journey: Journey | null;
+  /** A journey under way on the Road. */
+  road?: RoadJourney | null;
   fellowship: FellowshipPhase | null;
   /** When the most recent Fellowship Phase began, if there has been one. */
   lastRestAt?: string | null;
 }): StoryPhase {
-  const { visits, landmarks, combat, journey, fellowship, lastRestAt } = args;
+  const { visits, landmarks, combat, journey, road, fellowship, lastRestAt } = args;
   if (fellowship?.status === 'in-progress') {
     return { phase: 'fellowship', doing: 'Resting between adventures', tab: 'fellowship', canRest: true };
   }
@@ -44,6 +47,9 @@ export function storyPhase(args: {
   if (visit) {
     const name = landmarks.find((l) => l.id === visit.landmarkId)?.name ?? 'a place';
     return { phase: 'adventuring', doing: `Exploring ${name}`, tab: 'places', canRest: false };
+  }
+  if (road) {
+    return { phase: 'adventuring', doing: `On the road to ${road.destination}`, tab: 'journey', canRest: false };
   }
   if (journey?.status === 'in-progress') {
     return { phase: 'adventuring', doing: 'On the road', tab: 'journey', canRest: false };

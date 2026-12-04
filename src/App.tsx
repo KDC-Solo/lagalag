@@ -40,25 +40,22 @@ import {
   getAllDicePacks,
   getAllLoreTables,
   getAllOracleTables,
-  getAllRoutes,
   getAllStepTemplates,
   getChronicle,
   putChronicle,
   putCombat,
   putFellowshipPhase,
-  putJourney,
   deleteDicePack,
   putDicePack,
   putLoreTable,
   putOracleTable,
-  putRoute,
   putStepTemplate,
 } from './engine/persistence.ts';
 import { exportState, importContentPack, importState, serializeState } from './engine/export.ts';
 import type { SkillRollResult } from './engine/dice.ts';
 import type { TellingTableResult } from './engine/tellingTable.ts';
 import type { OracleTable } from './engine/oracleTable.ts';
-import type { Journey, Route } from './engine/journey.ts';
+import type { Journey } from './engine/journey.ts';
 import type { StepTemplate } from './engine/stepTemplate.ts';
 import type { ResourceField } from './engine/resources.ts';
 import type { Chronicle, DiceInputMode, Hero, LogEntry } from './engine/types.ts';
@@ -71,12 +68,11 @@ import { RollPanel } from './ui/RollPanel.tsx';
 import { OraclePanel } from './ui/OraclePanel.tsx';
 import { TableRoller } from './ui/TableRoller.tsx';
 import { TableEditor } from './ui/TableEditor.tsx';
-import { JourneyPlanner } from './ui/JourneyPlanner.tsx';
-import { JourneyRunner } from './ui/JourneyRunner.tsx';
 import { StepTemplateEditor } from './ui/StepTemplateEditor.tsx';
 import { FellowshipPlanner } from './ui/FellowshipPlanner.tsx';
 import { FellowshipRunner } from './ui/FellowshipRunner.tsx';
 import { heroFileName, isHeroFile, parseHeroFile, serializeHero } from './engine/heroFile.ts';
+import { Road } from './ui/Road.tsx';
 import { Battle } from './ui/Battle.tsx';
 import { PracticeFight } from './ui/PracticeFight.tsx';
 import { ChroniclePanel } from './ui/ChroniclePanel.tsx';
@@ -157,7 +153,6 @@ export default function App() {
   );
   const [stepTemplates, setStepTemplates] = useState<StepTemplate[]>([]);
   const [journeys, setJourneys] = useState<Journey[]>([]);
-  const [routes, setRoutes] = useState<Route[]>([]);
   const [activeJourneyId, setActiveJourneyId] = useState<string | null>(null);
   const [fellowshipPhases, setFellowshipPhases] = useState<FellowshipPhase[]>([]);
   const [activeFellowshipPhaseId, setActiveFellowshipPhaseId] = useState<string | null>(null);
@@ -226,7 +221,6 @@ export default function App() {
     setActiveJourneyId(
       loadedJourneys.find((j) => j.status === 'in-progress' || j.status === 'paused')?.id ?? null,
     );
-    setRoutes(await getAllRoutes());
 
     const loadedFellowshipPhases = await getAllFellowshipPhases();
     setFellowshipPhases(loadedFellowshipPhases);
@@ -484,32 +478,6 @@ export default function App() {
     setStepTemplates((t) => t.filter((template) => template.id !== id));
   }
 
-  async function handleBeginJourney(journey: Journey) {
-    await putJourney(journey);
-    setJourneys((j) => [...j, journey]);
-    setActiveJourneyId(journey.id);
-    setTab('journey');
-  }
-
-  async function handleJourneyApply(params: { chronicle: Chronicle; journey: Journey; logEntries: LogEntry[] }) {
-    await putChronicle(params.chronicle);
-    await putJourney(params.journey);
-    const stamped = params.logEntries.map((e) => stampSession(e, params.chronicle));
-    for (const entry of stamped) {
-      await appendLogEntry(entry);
-    }
-    setChronicle(params.chronicle);
-    setJourneys((j) => j.map((existing) => (existing.id === params.journey.id ? params.journey : existing)));
-    if (stamped.length > 0) {
-      setLog((l) => [...l, ...stamped]);
-    }
-  }
-
-  async function handleSaveRoute(route: Route) {
-    await putRoute(route);
-    setRoutes((r) => [...r, route]);
-  }
-
   /** Landmark visits live on the chronicle; their log entries follow. */
   async function handleLandmarkApply(next: Chronicle, entries: LogEntry[]) {
     await putChronicle(next);
@@ -728,9 +696,6 @@ export default function App() {
 
   const activeHero = getActiveHero(chronicle);
   const activeJourney = journeys.find((j) => j.id === activeJourneyId) ?? null;
-  const activeJourneyTemplate = activeJourney
-    ? (stepTemplates.find((t) => t.id === activeJourney.stepTemplateId) ?? null)
-    : null;
   const activeFellowshipPhase = fellowshipPhases.find((p) => p.id === activeFellowshipPhaseId) ?? null;
   const activeFellowshipTemplate = activeFellowshipPhase
     ? (stepTemplates.find((t) => t.id === activeFellowshipPhase.stepTemplateId) ?? null)
@@ -744,6 +709,7 @@ export default function App() {
         landmarks,
         combat: activeCombat,
         journey: activeJourney,
+        road: chronicle.road ?? null,
         fellowship: activeFellowshipPhase,
         lastRestAt: fellowshipPhases.reduce<string | null>((a, p) => (!a || p.createdAt > a ? p.createdAt : a), null),
       })
@@ -786,7 +752,7 @@ export default function App() {
           <Nav
             active={tab}
             onChange={setTab}
-            liveJourney={activeJourney?.status === 'in-progress'}
+            liveJourney={!!chronicle.road}
             liveCombat={activeCombat?.status === 'in-progress'}
             liveFellowship={activeFellowshipPhase?.status === 'in-progress'}
             restAvailable={!!phase?.canRest}
@@ -1004,27 +970,17 @@ export default function App() {
               </>
             )}
 
-            {!FOCUS_ON_CREATION && tab === 'journey' &&
-              (activeJourney && activeJourneyTemplate ? (
-                <JourneyRunner
-                  chronicle={chronicle}
-                  journey={activeJourney}
-                  template={activeJourneyTemplate}
-                  oracleTables={oracleTables}
-                  log={log}
-                  onApply={handleJourneyApply}
-                  onSaveRoute={handleSaveRoute}
-                  onDismiss={() => setActiveJourneyId(null)}
-                />
-              ) : (
-                <JourneyPlanner
-                  company={chronicle.company}
-                  stepTemplates={stepTemplates}
-                  routes={routes}
-                  onBegin={handleBeginJourney}
-                />
-              ))}
-
+            {tab === 'journey' && (
+              <Road
+                chronicle={chronicle}
+                landmarks={landmarks}
+                maps={maps}
+                oracleTables={oracleTables}
+                dicePack={activeDicePack}
+                onApply={(next, entries) => void handleLandmarkApply(next, entries)}
+                onGoToPlaces={() => setTab('places')}
+              />
+            )}
             {tab === 'combat' && practising && activeHero && (
               <PracticeFight
                 chronicle={chronicle}

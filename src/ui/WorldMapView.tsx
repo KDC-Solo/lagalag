@@ -12,6 +12,14 @@ interface Props {
   hereLabel?: string;
   /** Lets the player move the company's marker; absent while the place decides it (a visit). */
   onMove?: (point: MapPoint) => void;
+  /** Drawn over the map in its own coordinates (0-1 on both axes), e.g. a journey's hexes. */
+  overlay?: React.ReactNode;
+  /** A tap on the map itself (not a pin), as fractions of the map. */
+  onTap?: (point: { x: number; y: number }) => void;
+  /** A tap on a landmark's pin. */
+  onPin?: (landmarkId: string) => void;
+  /** Opens centred here, if given, instead of on the company. */
+  focusOn?: { x: number; y: number } | null;
 }
 
 const MAX_ZOOM = 8;
@@ -21,7 +29,7 @@ const MAX_ZOOM = 8;
  * with a pin for each landmark placed on it and a marker for the company.
  * Pins and marker keep their size at any zoom.
  */
-export function WorldMapView({ map, landmarks, visits, here, hereLabel, onMove }: Props) {
+export function WorldMapView({ map, landmarks, visits, here, hereLabel, onMove, overlay, onTap, onPin, focusOn }: Props) {
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [view, setView] = useState({ s: 1, x: 0, y: 0 });
@@ -54,7 +62,8 @@ export function WorldMapView({ map, landmarks, visits, here, hereLabel, onMove }
   useEffect(() => {
     if (!width || centred.current) return;
     centred.current = true;
-    if (here) setView(focus(here, 3));
+    if (focusOn) setView(focus(focusOn, 2));
+    else if (here) setView(focus(here, 3));
     else setView(fit({ s: 1, x: 0, y: 0 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width]);
@@ -136,9 +145,15 @@ export function WorldMapView({ map, landmarks, visits, here, hereLabel, onMove }
           const pin = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.map-pin');
           if (pin && !moving) {
             setPicked((cur) => (cur === pin.dataset.id ? null : (pin.dataset.id ?? null)));
+            if (onPin && pin.dataset.id) onPin(pin.dataset.id);
             return;
           }
           setPicked(null);
+          if (!moving && onTap) {
+            const p = local(e);
+            onTap({ x: (p.x - view.x) / (width * view.s), y: (p.y - view.y) / (baseH * view.s) });
+            return;
+          }
           if (moving && onMove) {
             const p = local(e);
             onMove(clampPoint(map.id, (p.x - view.x) / (width * view.s), (p.y - view.y) / (baseH * view.s)));
@@ -157,6 +172,11 @@ export function WorldMapView({ map, landmarks, visits, here, hereLabel, onMove }
           }}
         >
           {src && <img src={src} alt={map.name} draggable={false} />}
+          {overlay && (
+            <svg className="world-map-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">
+              {overlay}
+            </svg>
+          )}
           {pins.map(({ l, been }) => (
             <button
               key={l.id}
