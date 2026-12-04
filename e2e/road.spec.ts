@@ -59,3 +59,33 @@ test('a journey: plan it on the hex map, march, meet events, arrive', async ({ p
   await openTab(page, 'Journey');
   await expect(page.getByRole('button', { name: /Set out for/ })).toHaveCount(0);
 });
+
+test('going to a far landmark asks how: a journey, one Travel roll, or just go', async ({ page }) => {
+  await createHero(page, 'Idis');
+  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
+  await expect(page.getByText(/Imported/)).toBeVisible();
+  await openTab(page, 'Places');
+
+  // Mark the company in the far west.
+  await page.getByRole('button', { name: /Mark where we are|Move us/ }).click();
+  const map = page.locator('.world-map');
+  const box = (await map.boundingBox())!;
+  await map.click({ position: { x: box.width * 0.1, y: box.height * 0.5 } });
+  await expect(page.locator('.place-card .place-meta')).toContainText('hexes away');
+
+  // Far away: the book's three ways to get there.
+  await page.getByRole('button', { name: 'Go to The Far Tower' }).click();
+  await expect(page.getByRole('button', { name: /Journey there/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /One Travel roll/ })).toBeVisible();
+
+  // A journey opens the Road with the way already planned.
+  await page.getByRole('button', { name: /Journey there/ }).click();
+  await expect(page.getByRole('heading', { name: 'To The Far Tower' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Set out for The Far Tower' })).toBeVisible();
+
+  // Or just go.
+  await openTab(page, 'Places');
+  await page.getByRole('button', { name: 'Go to The Far Tower' }).click();
+  await page.getByRole('button', { name: /Just go/ }).click();
+  await expect(page.locator('.places-head h2')).toContainText('The Foot of the Tower');
+});

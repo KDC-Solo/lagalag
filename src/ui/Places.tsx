@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { changeResource, recordSkillRoll, spendHopeIfUsed } from '../engine/actions.ts';
 import { createCombat, foeFromTemplate, type Combat } from '../engine/combat.ts';
 import {
@@ -33,6 +33,7 @@ import { FeatChip } from './DieChips.tsx';
 import { rollFeatDie, type FeatDieFace } from '../engine/dice.ts';
 import { faceArt, featFaceKey } from '../engine/dicePack.ts';
 import { chooseWorldMap, type WorldMap } from '../engine/worldMap.ts';
+import { hexAt, shortestPath } from '../engine/hexGrid.ts';
 import { WorldMapView } from './WorldMapView.tsx';
 import { LandmarkSketch } from './LandmarkSketch.tsx';
 import { actionKeys, visitChanges, type VisitChanges } from '../engine/visitChanges.ts';
@@ -42,6 +43,8 @@ interface Props {
   landmarks: Landmark[];
   /** World maps from the player's own map (content packs). */
   maps: WorldMap[];
+  /** Opens the Road with a journey planned to this landmark. */
+  onJourney?: (landmarkId: string) => void;
   /** Ids of maps that are pictures (of foes, of folk), never the world map. */
   pictureIds?: string[];
   dicePack: DicePack | null;
@@ -70,7 +73,7 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [] }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [], onJourney }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
@@ -80,14 +83,50 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
     return onApply({ ...base, landmarkVisits: [...others, visit] }, entries);
   }
 
+  // How far each landmark is, in hexes along a walkable path, from where the company stands.
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const [rollingFor, setRollingFor] = useState<string | null>(null);
+  const distances = useMemo(() => {
+    const map = maps.find((m) => m.hexGrid && m.id === chronicle.mapMarker?.map);
+    const grid = map?.hexGrid;
+    const marker = chronicle.mapMarker;
+    const out = new Map<string, number | null>();
+    if (!map || !grid || !marker) return out;
+    const aspect = map.width / map.height;
+    const from = hexAt(grid, marker.x, marker.y, aspect);
+    if (!from) return out;
+    for (const l of landmarks) {
+      if (l.mapPosition?.map !== map.id) continue;
+      const to = hexAt(grid, l.mapPosition.x, l.mapPosition.y, aspect);
+      if (!to) continue;
+      out.set(l.id, shortestPath(grid, from, to)?.length ?? null);
+    }
+    return out;
+  }, [maps, landmarks, chronicle.mapMarker]);
+
+  /** Arrive at a landmark: a new visit, or back to an old one. */
+  function enter(l: Landmark, past: LandmarkVisit | undefined, entries: LogEntry[] = [], base: Chronicle = chronicle) {
+    setChoosing(null);
+    setRollingFor(null);
+    const at = { ...base, currentLocation: l.name, mapMarker: l.mapPosition ?? base.mapMarker };
+    if (past) return void saveVisit({ ...past, status: 'active' }, [...entries, prose(past, `The company returns to ${l.name}.`)], at);
+    const v = startVisit(l);
+    const here = l.locations.find((x) => x.id === v.location);
+    void saveVisit(v, [...entries, prose(v, `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim())], at);
+  }
+
+  /** Going somewhere beyond the company's hex asks how, as Strider Mode p.16 does. */
+  function goTo(l: Landmark, past: LandmarkVisit | undefined) {
+    const d = distances.get(l.id);
+    if (d === undefined || d === 0) enter(l, past);
+    else setChoosing(l.id);
+  }
+
   function prose(visit: LandmarkVisit, text: string): LogEntry {
     return createLogEntry({ type: 'prose', prose: text, journeyId: visit.id, heroId: chronicle.activeHeroId ?? undefined });
   }
 
-  /** Going to a landmark moves the company there, on the world map and in the world band. */
-  function arriveAt(l: Landmark): Chronicle {
-    return { ...chronicle, currentLocation: l.name, mapMarker: l.mapPosition ?? chronicle.mapMarker };
-  }
+
 
   const worldMap = chooseWorldMap(maps, {
     markerMap: chronicle.mapMarker?.map,
@@ -196,6 +235,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
                     <p className="place-meta">
                       {l.region && <>{l.region} · </>}
                       <span title={DANGER[l.landDanger].what}>{DANGER[l.landDanger].label}</span>
+                      {distances.has(l.id) && <> · {distanceWords(distances.get(l.id)!)}</>}
                     </p>
                     {l.sourceReference && <p className="place-source">From {l.sourceReference}</p>}
                     {l.rumour && (
@@ -205,23 +245,21 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
                       </blockquote>
                     )}
                     <p className="make-hint">{DANGER[l.landDanger].what}</p>
-                    {past ? (
-                      <button
-                        className="primary"
-                        onClick={() => void saveVisit({ ...past, status: 'active' }, [prose(past, `The company returns to ${l.name}.`)], arriveAt(l))}
-                      >
-                        Return to {l.name}
-                      </button>
+                    {choosing === l.id ? (
+                      <HowToGo
+                        landmark={l}
+                        hexes={distances.get(l.id) ?? null}
+                        chronicle={chronicle}
+                        dicePack={dicePack}
+                        rolling={rollingFor === l.id}
+                        onJourney={onJourney ? () => onJourney(l.id) : undefined}
+                        onRoll={() => setRollingFor(l.id)}
+                        onArrive={(entries, base) => enter(l, past, entries, base)}
+                        onCancel={() => setChoosing(null)}
+                      />
                     ) : (
-                      <button
-                        className="primary"
-                        onClick={() => {
-                          const v = startVisit(l);
-                          const here = l.locations.find((x) => x.id === v.location);
-                          void saveVisit(v, [prose(v, `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim())], arriveAt(l));
-                        }}
-                      >
-                        Go to {l.name}
+                      <button className="primary" onClick={() => goTo(l, past)}>
+                        {past ? 'Return to' : 'Go to'} {l.name}
                       </button>
                     )}
                   </article>
@@ -1021,4 +1059,82 @@ function summarise(names: string[]): string {
   const counts = new Map<string, number>();
   for (const n of names) counts.set(n, (counts.get(n) ?? 0) + 1);
   return [...counts].map(([n, c]) => (c > 1 ? `${c} × ${n}` : n)).join(', ') || 'nobody';
+}
+
+function distanceWords(hexes: number | null): string {
+  if (hexes === null) return 'no way there on foot';
+  if (hexes === 0) return 'you are here';
+  return `${hexes} ${hexes === 1 ? 'hex' : 'hexes'} away`;
+}
+
+/**
+ * How to get somewhere (Strider Mode p.16): a full journey across dangerous
+ * lands, a single Travel roll when there is some risk but not enough for a
+ * journey, or no rolls at all through safe country or on the way home.
+ */
+function HowToGo({ landmark: l, hexes, chronicle, dicePack, rolling, onJourney, onRoll, onArrive, onCancel }: {
+  landmark: Landmark; hexes: number | null; chronicle: Chronicle; dicePack: DicePack | null; rolling: boolean;
+  onJourney?: () => void; onRoll: () => void; onArrive: (entries: LogEntry[], base?: Chronicle) => void; onCancel: () => void;
+}) {
+  const hero = chronicle.company.find((h) => h.id === chronicle.activeHeroId) ?? chronicle.company[0];
+  if (rolling && hero) {
+    return (
+      <div className="how-to-go">
+        <p className="make-teach">
+          <b>{hero.name}</b> rolls <b>Travel</b> for the way there. On a failure the road takes its toll: everyone gains
+          <b> 1 Fatigue</b>. (The book leaves the cost of a failure to you; Lagalag uses 1 Fatigue.)
+        </p>
+        <RollPanel
+          hero={hero}
+          companySize={chronicle.company.length}
+          diceInputMode={chronicle.diceInputMode}
+          dicePack={dicePack}
+          skillOptions={{ Travel: hero.skills.Travel ?? 0 }}
+          initialSkillName="Travel"
+          oneShot
+          onResolved={({ skillName, result, inputMode }) => {
+            const hope = spendHopeIfUsed(chronicle, hero.id, result, undefined);
+            let c = hope.chronicle;
+            const entries: LogEntry[] = [recordSkillRoll(hero.id, skillName, result, inputMode), ...hope.entries];
+            if (!result.success) {
+              for (const h of c.company) {
+                const r = changeResource(c, h.id, 'fatigue', 1, c.diceInputMode);
+                c = r.chronicle;
+                entries.push(r.logEntry);
+              }
+            }
+            onArrive(entries, c);
+          }}
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="how-to-go">
+      <p className="make-teach">
+        {hexes === null
+          ? <>{l.name} cannot be reached on foot from where you are on the map. </>
+          : <>{l.name} is <b>{hexes} {hexes === 1 ? 'hex' : 'hexes'}</b> away, about {hexes * 20} miles. </>}
+        How do you get there? The books leave it to you: a <b>journey</b> for a trek across dangerous lands; <b>one Travel roll</b>
+        when there is some risk but no more; <b>no rolls</b> through safe country, or going home the way you came.
+      </p>
+      <div className="visit-actions">
+        {onJourney && hexes !== null && (
+          <button className="choice primary-choice" onClick={onJourney}>
+            <span className="choice-name">Journey there</span>
+            <span className="choice-blurb">Plan it on the Road: marching rolls, events, Fatigue.</span>
+          </button>
+        )}
+        <button className="choice" onClick={onRoll}>
+          <span className="choice-name">One Travel roll</span>
+          <span className="choice-blurb">Some risk on the way, not a whole journey.</span>
+        </button>
+        <button className="choice" onClick={() => onArrive([])}>
+          <span className="choice-name">Just go</span>
+          <span className="choice-blurb">Safe country, or the way home.</span>
+        </button>
+      </div>
+      <button className="ghost" onClick={onCancel}>Not yet</button>
+    </div>
+  );
 }

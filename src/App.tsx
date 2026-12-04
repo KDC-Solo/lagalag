@@ -137,6 +137,8 @@ export default function App() {
   const [dicePacks, setDicePacks] = useState<DicePack[]>([]);
   const [cultures, setCultures] = useState<Culture[]>([]);
   const [practising, setPractising] = useState(false);
+  /** A landmark Places asked the Road to plan a journey to. */
+  const [roadTarget, setRoadTarget] = useState<string | null>(null);
   const [callings, setCallings] = useState<Calling[]>([]);
   const [weapons, setWeapons] = useState<Weapon[]>([]);
   const [armour, setArmour] = useState<Armour[]>([]);
@@ -936,6 +938,10 @@ export default function App() {
                 chronicle={chronicle}
                 landmarks={landmarks}
                 maps={maps}
+                onJourney={(id) => {
+                  setRoadTarget(id);
+                  setTab('journey');
+                }}
                 pictureIds={[...bestiary.flatMap((b) => (b.picture ? [b.picture] : [])), ...cultures.flatMap((c) => (c.picture ? [c.picture] : []))]}
                 dicePack={activeDicePack}
                 onApply={handleLandmarkApply}
@@ -979,6 +985,7 @@ export default function App() {
                 dicePack={activeDicePack}
                 onApply={(next, entries) => void handleLandmarkApply(next, entries)}
                 onGoToPlaces={() => setTab('places')}
+                target={roadTarget}
               />
             )}
             {tab === 'combat' && practising && activeHero && (

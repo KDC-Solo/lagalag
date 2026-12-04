@@ -3992,3 +3992,5 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .road-roles th:first-child, .road-roles td:first-child { text-align: left; }
 .road-event-dice { display: flex; gap: var(--space-2); align-items: center; }
 .road-fatigue { font-size: 0.9rem; color: var(--fg-muted); }
+.how-to-go { display: flex; flex-direction: column; gap: var(--space-3); margin-top: auto; }
+.how-to-go > .ghost { align-self: flex-start; }

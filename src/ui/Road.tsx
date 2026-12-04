@@ -27,6 +27,8 @@ interface Props {
   dicePack: DicePack | null;
   onApply: (next: Chronicle, entries: LogEntry[]) => void;
   onGoToPlaces: () => void;
+  /** A landmark to plan the journey to (from Places' "Journey there"). */
+  target?: string | null;
 }
 
 const LAND_WORDS: Record<Land, string> = {
@@ -52,7 +54,7 @@ function loremasterFeat(mode: FavourMode): FeatDieFace {
  * a path over the map's hex grid, then march it, meeting events as the
  * Guide's Travel rolls decide, and count the cost at the end.
  */
-export function Road({ chronicle, landmarks, maps, oracleTables, dicePack, onApply, onGoToPlaces }: Props) {
+export function Road({ chronicle, landmarks, maps, oracleTables, dicePack, onApply, onGoToPlaces, target }: Props) {
   const world = maps.find((m) => m.hexGrid && m.id === chronicle.mapMarker?.map) ?? maps.find((m) => m.hexGrid) ?? null;
   if (!world || !world.hexGrid) {
     return (
@@ -72,17 +74,21 @@ export function Road({ chronicle, landmarks, maps, oracleTables, dicePack, onApp
   return j ? (
     <Journey chronicle={chronicle} journey={j} map={world} grid={world.hexGrid} landmarks={landmarks} oracleTables={oracleTables} dicePack={dicePack} onApply={onApply} onGoToPlaces={onGoToPlaces} />
   ) : (
-    <Planner chronicle={chronicle} map={world} grid={world.hexGrid} landmarks={landmarks} onApply={onApply} />
+    <Planner key={target ?? 'free'} chronicle={chronicle} map={world} grid={world.hexGrid} landmarks={landmarks} onApply={onApply} target={target ?? null} />
   );
 }
 
 // ── Planning ───────────────────────────────────────────────────────────
 
-function Planner({ chronicle, map, grid, landmarks, onApply }: { chronicle: Chronicle; map: WorldMap; grid: HexGrid; landmarks: Landmark[]; onApply: Props['onApply'] }) {
+function Planner({ chronicle, map, grid, landmarks, onApply, target }: { chronicle: Chronicle; map: WorldMap; grid: HexGrid; landmarks: Landmark[]; onApply: Props['onApply']; target: string | null }) {
   const aspect = map.width / map.height;
   const marker = chronicle.mapMarker?.map === map.id ? chronicle.mapMarker : null;
   const [start, setStart] = useState<Hex | null>(marker ? hexAt(grid, marker.x, marker.y, aspect) : null);
-  const [dest, setDest] = useState<{ hex: Hex; name: string; landmarkId?: string } | null>(null);
+  const [dest, setDest] = useState<{ hex: Hex; name: string; landmarkId?: string } | null>(() => {
+    const l = landmarks.find((x) => x.id === target);
+    const h = l?.mapPosition?.map === map.id ? hexAt(grid, l.mapPosition.x, l.mapPosition.y, aspect) : null;
+    return l && h ? { hex: h, name: l.name, landmarkId: l.id } : null;
+  });
   const [via, setVia] = useState<Hex[]>([]);
   const [mode, setMode] = useState<'start' | 'dest' | 'via'>(start ? 'dest' : 'start');
   const [season, setSeason] = useState<Season>(chronicle.season);
