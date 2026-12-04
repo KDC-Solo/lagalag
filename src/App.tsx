@@ -762,11 +762,6 @@ export default function App() {
             restAvailable={!!phase?.canRest}
           />
         )}
-        {hasCompany && (
-          <button className={`ghost setup-link${tab === 'templates' ? ' active' : ''}`} aria-label="Setup" title="Setup: dice, optional rules, starting over" onClick={() => setTab('templates')}>
-            ⚙
-          </button>
-        )}
         <TextSizeControl />
       </header>
       {hasCompany && phase && (

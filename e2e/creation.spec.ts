@@ -182,8 +182,8 @@ test('starting a new campaign returns to the welcome screen with cultures kept',
   await page.getByRole('button', { name: 'Start playing →' }).click();
   await expect(page.locator('.sheet')).toBeVisible();
 
-  // Starting over lives in Setup, behind the ⚙ in the header.
-  await page.getByRole('button', { name: 'Setup' }).click();
+  // Starting over lives in Setup, in its own tab.
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Setup' }).click();
   await page.getByRole('button', { name: 'Start a new campaign…' }).click();
   await page.getByRole('button', { name: 'Clear campaign, keep my content' }).click();
 

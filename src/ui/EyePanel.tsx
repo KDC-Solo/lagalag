@@ -23,10 +23,15 @@ interface Props {
 export function EyePanel({ state, onChange, onRevelation }: Props) {
   if (!state.enabled) {
     return (
-      <div className="toolbar subtle">
-        <span>Eye of Mordor tracking is off (optional rules, Strider Mode p.13).</span>
+      <section className="roll-panel eye-panel is-off">
+        <h3>The Eye of Mordor</h3>
+        <p className="make-hint">
+          An optional rule for playing alone (Strider Mode p.13): a score of how aware the Enemy is of your company. It
+          rises when the Feat die shows the Eye, and when it reaches a threshold something finds you. Off, nothing
+          watches; turn it on for a darker, tenser game.
+        </p>
         <button onClick={() => onChange({ ...state, enabled: true })}>Turn on</button>
-      </div>
+      </section>
     );
   }
 

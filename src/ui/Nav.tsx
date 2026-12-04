@@ -28,7 +28,7 @@ export const FOCUS_ON_CREATION = true;
 
 // Landmarks run as the Loremaster, so they need the Oracle (for what the
 // book doesn't cover) and Battle (for what waits there).
-const FOCUSED_TABS: readonly TabId[] = ['company', 'places', 'journey', 'oracle', 'combat'];
+const FOCUSED_TABS: readonly TabId[] = ['company', 'places', 'journey', 'oracle', 'combat', 'templates'];
 
 interface Props {
   active: TabId;

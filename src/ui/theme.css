@@ -4000,8 +4000,6 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
 }
 .dice-drawer-close { align-self: flex-end; }
 
-button.setup-link { margin-left: auto; font-size: 1.3rem; min-height: 0; padding: var(--space-1) var(--space-2); }
-button.setup-link.active { color: var(--gold-text); }
 .world-eye { margin-left: var(--space-3); min-height: 0; padding: 0 var(--space-2); font-size: 0.85rem; background: transparent; border: 1px solid var(--border-strong); border-radius: 999px; }
 .world-eye.is-due { border-color: var(--danger); color: var(--danger); }
 .setup-dice { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
@@ -4014,3 +4012,4 @@ button.setup-link.active { color: var(--gold-text); }
   .book-picture.sheet-picture summary img { width: 4.5rem; height: 4.5rem; }
   .sheet-top .sheet-ident { flex: 1 1 10rem; }
 }
+.eye-panel.is-off { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-4); }
