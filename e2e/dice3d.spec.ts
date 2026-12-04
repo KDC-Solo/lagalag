@@ -51,6 +51,7 @@ test('no 3D assets are fetched until 3D is switched on (F7.2 — lazy)', async (
   });
 
   await createHero(page);
+  await openDice(page);
   await page.getByRole('button', { name: '🎲 Roll' }).click();
   await expect(page.getByText(/total \d+ vs TN/)).toBeVisible();
 

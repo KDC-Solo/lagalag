@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { FOCUS_ON_CREATION } from './helpers.ts';
 
 // The beginner's path: load a culture pack from the welcome screen, then
 // make a hero in the book's order. Uses the invented example pack — real
@@ -176,7 +175,6 @@ test('the quick start still gets a player rolling without a pack', async ({ page
 });
 
 test('starting a new campaign returns to the welcome screen with cultures kept', async ({ page }) => {
-  test.skip(!FOCUS_ON_CREATION, 'The Company-page button only exists while focus mode hides the Setup tab.');
   await page.goto('/');
   await page.getByLabel('Load a culture pack').setInputFiles(EXAMPLE_PACK);
   await page.locator('.make').getByRole('button', { name: 'Back' }).click();
@@ -184,7 +182,8 @@ test('starting a new campaign returns to the welcome screen with cultures kept',
   await page.getByRole('button', { name: 'Start playing →' }).click();
   await expect(page.locator('.sheet')).toBeVisible();
 
-  // Reachable from the Company page while the other tabs are gated.
+  // Starting over lives in Setup, behind the ⚙ in the header.
+  await page.getByRole('button', { name: 'Setup' }).click();
   await page.getByRole('button', { name: 'Start a new campaign…' }).click();
   await page.getByRole('button', { name: 'Clear campaign, keep my content' }).click();
 

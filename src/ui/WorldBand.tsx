@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { StoryPhase } from '../engine/storyPhase.ts';
+import { huntThreshold, revelationDue } from '../engine/eyeAwareness.ts';
 import type { Chronicle, Season } from '../engine/types.ts';
 import { TABS, type TabId } from './Nav.tsx';
 
@@ -102,6 +103,17 @@ export function WorldBand({ chronicle, onChange, phase, tab, onGo }: Props) {
         </button>
       )}
       <PhaseLine phase={phase} tab={tab} onGo={onGo} />
+      {chronicle.eyeAwareness?.enabled && (
+        <button
+          type="button"
+          className={`world-eye${revelationDue(chronicle.eyeAwareness) ? ' is-due' : ''}`}
+          title="The Eye of Mordor: how aware the Enemy is of you (Strider Mode p.13). Open Setup to change it."
+          onClick={() => onGo('templates')}
+        >
+          Eye {chronicle.eyeAwareness.score} / {huntThreshold(chronicle.eyeAwareness)}
+          {revelationDue(chronicle.eyeAwareness) && ' · Revelation due'}
+        </button>
+      )}
     </div>
   );
 }

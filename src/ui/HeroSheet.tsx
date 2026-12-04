@@ -123,8 +123,8 @@ export function HeroSheet({
 
   return (
     <section className="sheet sheet-book">
-      {picture && <BookPicture picture={picture} name={hero.name} className="sheet-picture" />}
       <header className="sheet-top">
+        {picture && <BookPicture picture={picture} name={hero.name} className="sheet-picture" />}
         <div className="sheet-ident">
           {editing ? (
             <input

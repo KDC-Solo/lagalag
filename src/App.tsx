@@ -762,6 +762,11 @@ export default function App() {
             restAvailable={!!phase?.canRest}
           />
         )}
+        {hasCompany && (
+          <button className={`ghost setup-link${tab === 'templates' ? ' active' : ''}`} aria-label="Setup" title="Setup: dice, optional rules, starting over" onClick={() => setTab('templates')}>
+            ⚙
+          </button>
+        )}
         <TextSizeControl />
       </header>
       {hasCompany && phase && (
@@ -845,8 +850,19 @@ export default function App() {
                   )
                 ) : (
                   <>
+                {chronicle.company.length > 0 && (
+                  <CompanyOverview
+                    chronicle={chronicle}
+                    onSetActive={handleSetActive}
+                    onRemove={handleRemoveHero}
+                    onUndo={handleUndo}
+                    canUndo={lastResourceChange !== null}
+                    onAddHero={() => setShowHeroForm(true)}
+                    onLoadHero={(file) => void file.text().then(handleImportHero)}
+                />
+                )}
                 {activeHero && (
-                  <div className={`at-table${rollOpen ? ' rolling' : ''}`}>
+                  <div className="at-table">
                     <div className="at-table-sheet">
                       <HeroSheet
                         hero={activeHero}
@@ -854,12 +870,6 @@ export default function App() {
                         onRollSkill={(skill) => {
                           setRollRequest((r) => ({ skill, nonce: r.nonce + 1 }));
                           setRollOpen(true);
-                          // Narrow screens put the dice below the sheet: go to them.
-                          if (window.matchMedia('(max-width: 999px)').matches) {
-                            requestAnimationFrame(() =>
-                              document.querySelector('.at-table-aside')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                            );
-                          }
                         }}
                         onResourceDelta={(field, delta) => handleResourceDelta(activeHero.id, field, delta)}
                         weaponLibrary={weapons}
@@ -869,55 +879,38 @@ export default function App() {
                         onChange={handleUpdateHero}
                       />
                     </div>
-                    <aside className="at-table-aside">
-                      {rollOpen ? (
-                        <>
-                          <RollPanel
-                            key={`${activeHero.id}-${rollRequest.nonce}`}
-                            initialSkillName={rollRequest.skill || undefined}
-                            hero={activeHero}
-                            companySize={chronicle.company.length}
-                            diceInputMode={chronicle.diceInputMode}
-                            dicePack={activeDicePack}
-                            onResolved={handleRollResolved}
-                          />
-                          <button className="ghost roll-close" onClick={() => setRollOpen(false)}>
-                            Put the dice away
-                          </button>
-                        </>
-                      ) : (
-                        <div className="roll-open">
-                          <button className="primary" onClick={() => setRollOpen(true)}>
-                            Roll dice…
-                          </button>
-                          <span className="make-hint">Or tap a skill on the sheet to roll it.</span>
-                        </div>
-                      )}
-                      <EyePanel
-                        state={chronicle.eyeAwareness ?? createEyeAwareness()}
-                        onChange={handleEyeChange}
-                        onRevelation={handleRevelation}
-                      />
-                    </aside>
                   </div>
                 )}
-
-                <CompanyOverview
-                  chronicle={chronicle}
-                  onSetActive={handleSetActive}
-                  onRemove={handleRemoveHero}
-                  onUndo={handleUndo}
-                  canUndo={lastResourceChange !== null}
-                  onDiceModeChange={handleDiceModeChange}
-                  onAddHero={() => setShowHeroForm(true)}
-                  onLoadHero={(file) => void file.text().then(handleImportHero)}
-                />
-                {/* Its usual home is the Setup tab, which focus mode hides.
-                    Early on, starting over is how you get back to the
-                    welcome screen and a fresh hero, so keep it reachable. */}
-                {FOCUS_ON_CREATION && (
-                  <NewCampaign onExport={handleExport} onConfirm={handleNewCampaign} />
+                {/* The dice float: a button in the corner, and a drawer that
+                    slides in over the page (from the side on a wide screen,
+                    from the bottom on a phone), so the sheet keeps its room. */}
+                {activeHero && rollOpen && (
+                  <aside className="dice-drawer" aria-label="Dice">
+                    <button className="ghost dice-drawer-close" onClick={() => setRollOpen(false)}>
+                      Put the dice away
+                    </button>
+                    <RollPanel
+                      key={`${activeHero.id}-${rollRequest.nonce}`}
+                      initialSkillName={rollRequest.skill || undefined}
+                      hero={activeHero}
+                      companySize={chronicle.company.length}
+                      diceInputMode={chronicle.diceInputMode}
+                      dicePack={activeDicePack}
+                      onResolved={handleRollResolved}
+                    />
+                  </aside>
                 )}
+                {activeHero && (
+                  <button
+                    className={`dice-fab${rollOpen ? ' is-open' : ''}`}
+                    aria-label={rollOpen ? 'Put the dice away' : 'Roll dice'}
+                    aria-expanded={rollOpen}
+                    onClick={() => setRollOpen((o) => !o)}
+                  >
+                    🎲
+                  </button>
+                )}
+
                   </>
                 )}
               </>
@@ -1062,23 +1055,42 @@ export default function App() {
               </>
             )}
 
-            {!FOCUS_ON_CREATION && tab === 'templates' && (
+            {tab === 'templates' && (
               <>
                 <div className="view-intro">
                   <h2>Setup</h2>
-                  <p>
-                    The step-by-step procedures Lagalag walks you through — journeys, combats and
-                    downtime — plus your own dice art. Safe to ignore until you want to change how a
-                    procedure runs.
-                  </p>
+                  <p>How you like to play: dice, optional rules, your own dice art, and starting over.</p>
                 </div>
-                <StepTemplateEditor
-                  templates={stepTemplates}
-                  oracleTables={oracleTables}
-                  onCreate={handleCreateStepTemplate}
-                  onUpdate={handleUpdateStepTemplate}
-                  onDelete={handleDeleteStepTemplate}
+                <section className="roll-panel setup-dice">
+                  <h3>Dice</h3>
+                  <label className="make-field">
+                    <span className="label-caps">Who rolls</span>
+                    <select value={chronicle.diceInputMode} onChange={(e) => void handleDiceModeChange(e.target.value as DiceInputMode)}>
+                      <option value="app-rolls">The app rolls everything</option>
+                      <option value="player-rolls">I roll my own dice, and tap what they show</option>
+                      <option value="hybrid">Hybrid: I roll the Feat die, the app rolls the rest</option>
+                    </select>
+                  </label>
+                  <p className="make-hint">
+                    {chronicle.company.length === 1
+                      ? 'Playing alone, target numbers are 18 minus the Attribute (Strider Mode); with a company, 20 minus it.'
+                      : 'With a company, target numbers are 20 minus the Attribute; a lone hero uses 18 (Strider Mode).'}
+                  </p>
+                </section>
+                <EyePanel
+                  state={chronicle.eyeAwareness ?? createEyeAwareness()}
+                  onChange={handleEyeChange}
+                  onRevelation={handleRevelation}
                 />
+                {!FOCUS_ON_CREATION && (
+                  <StepTemplateEditor
+                    templates={stepTemplates}
+                    oracleTables={oracleTables}
+                    onCreate={handleCreateStepTemplate}
+                    onUpdate={handleUpdateStepTemplate}
+                    onDelete={handleDeleteStepTemplate}
+                  />
+                )}
                 <NewCampaign onExport={handleExport} onConfirm={handleNewCampaign} />
                 <DicePackEditor
                   packs={dicePacks}

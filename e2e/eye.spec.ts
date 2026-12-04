@@ -1,11 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { createHero } from './helpers.ts';
+import type { Page } from '@playwright/test';
+
+/** The Eye lives in Setup (the ⚙ in the header). */
+async function heroInSetup(page: Page) {
+  await createHero(page);
+  await page.getByRole('button', { name: 'Setup' }).click();
+}
 
 // Strider Mode's signature solo mechanic (p.13-14). Optional in the book,
 // so off by default; once on it must do the bookkeeping itself.
 
 test('the Eye is off by default and can be switched on', async ({ page }) => {
-  await createHero(page);
+  await heroInSetup(page);
   await expect(page.getByText(/Eye of Mordor tracking is off/)).toBeVisible();
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(page.getByRole('heading', { name: 'The Eye of Mordor' })).toBeVisible();
@@ -13,7 +20,7 @@ test('the Eye is off by default and can be switched on', async ({ page }) => {
 });
 
 test('the threshold follows the region', async ({ page }) => {
-  await createHero(page);
+  await heroInSetup(page);
   await page.getByRole('button', { name: 'Turn on' }).click();
   await page.getByLabel('Region travelled').selectOption('border');
   await expect(page.getByText('Hunt threshold 18')).toBeVisible();
@@ -22,7 +29,7 @@ test('the threshold follows the region', async ({ page }) => {
 });
 
 test('a Revelation Episode becomes due, and facing it resets to the starting score', async ({ page }) => {
-  await createHero(page);
+  await heroInSetup(page);
   await page.getByRole('button', { name: 'Turn on' }).click();
   await page.getByLabel('Starting score').fill('2');
   await page.getByLabel('Region travelled').selectOption('dark'); // threshold 14
@@ -38,7 +45,7 @@ test('a Revelation Episode becomes due, and facing it resets to the starting sco
 });
 
 test('the tracker survives a reload', async ({ page }) => {
-  await createHero(page);
+  await heroInSetup(page);
   await page.getByRole('button', { name: 'Turn on' }).click();
   await page.getByRole('button', { name: 'Increase Eye Awareness' }).click();
 
@@ -61,5 +68,8 @@ test('the tracker survives a reload', async ({ page }) => {
     .toBe(1);
 
   await page.reload();
+  // The score shows in the world band on every page, and in Setup.
+  await expect(page.locator('.world-eye')).toContainText('Eye 1');
+  await page.getByRole('button', { name: 'Setup' }).click();
   await expect(page.locator('.eye-panel .stepper b')).toHaveText('1');
 });

@@ -10,7 +10,7 @@ export const FOCUS_ON_CREATION = true;
 
 /** The roll panel folds away on the Company tab: open it if it is closed. */
 export async function openDice(page: Page) {
-  const open = page.getByRole('button', { name: 'Roll dice…' });
+  const open = page.getByRole('button', { name: 'Roll dice', exact: true });
   const panel = page.locator('.roll-panel-main');
   await expect(open.or(panel).first()).toBeVisible();
   if (await open.isVisible()) await open.click();
@@ -24,7 +24,6 @@ export async function createHero(page: Page, name = 'Idis') {
   await page.getByLabel('Name your hero').fill(name);
   await page.getByRole('button', { name: 'Start playing →' }).click();
   await expect(page.locator('.sheet')).toBeVisible();
-  await openDice(page);
 }
 
 /** The "I have my character sheet" path, for tests that need exact stats. */
@@ -37,7 +36,6 @@ export async function createHeroFromSheet(page: Page, name = 'Idis') {
   await page.getByLabel('Hope').fill('12');
   await page.getByRole('button', { name: 'Add to company' }).click();
   await expect(page.locator('.sheet')).toBeVisible();
-  await openDice(page);
 }
 
 export async function openTab(page: Page, label: string) {

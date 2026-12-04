@@ -2337,14 +2337,21 @@ button.chip {
   gap: var(--space-2);
 }
 
-/* The roster: names on a strip, not a grid of miniature sheets. */
+/* The company as tabs above the sheet: one per hero, then adding and loading. */
 .roster {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-strong);
 }
+.roster-name { padding: var(--space-2) var(--space-3) var(--space-1); border: 1px solid transparent; border-bottom: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.roster-name.is-active { background: var(--bg-elevated); border-color: var(--border-strong); margin-bottom: -1px; }
+.roster-name > button:first-child,
+.roster-name > button:first-child:hover { border: 0; background: transparent; box-shadow: none; font-family: var(--font-display); font-size: 1.15rem; letter-spacing: 0.04em; text-transform: none; padding: 0 var(--space-2) 0 0; }
+.roster-name > button.icon { border: 0; background: transparent; box-shadow: none; }
+.roster-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; padding-bottom: var(--space-1); }
 
 .roster-names {
   display: flex;
@@ -2499,7 +2506,7 @@ button.seal:hover { transform: translateY(-1px) rotate(-2deg); background: radia
 button.seal:active { transform: translateY(1px); }
 
 /* Engraved plate: pressed metal, for ordinary actions. */
-button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip) {
+button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab) {
   background: linear-gradient(180deg, var(--bg-hover), var(--bg-sunken));
   border: 1px solid var(--border-strong);
   box-shadow: 0 1px 0 rgba(255, 253, 246, 0.6) inset, 0 -1px 0 rgba(43, 38, 35, 0.14) inset;
@@ -3885,17 +3892,21 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 }
 /* On the sheet the picture heads the page, inside its margins. */
 .book-picture.sheet-picture {
-  margin: 0 0 var(--space-3);
+  margin: 0;
+  flex: 0 0 auto;
 }
-.combatant.hero-side .book-picture summary img {
-  object-position: center 12%;
-}
+/* A framed miniature beside the name; tapped, the whole picture opens below. */
 .book-picture.sheet-picture summary img {
-  height: 9rem;
-  /* A folk is drawn as a group of people: keep their faces in the strip. */
-  object-position: center 12%;
+  width: 7.5rem;
+  height: 7.5rem;
+  object-fit: cover;
+  object-position: center 15%;
   border-radius: var(--radius-md);
+  border: 3px solid var(--paper, var(--bg-elevated));
+  box-shadow: 0 0 0 1px var(--border-strong), 0 6px 16px rgba(0, 0, 0, 0.25);
 }
+.sheet-top .book-picture.sheet-picture[open] { flex-basis: 100%; order: 10; }
+.sheet-top .sheet-ident { flex: 1 1 14rem; }
 .combatant.is-out .book-picture img {
   filter: grayscale(1) opacity(0.6);
 }
@@ -3962,3 +3973,44 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .how-to-go > .ghost { align-self: flex-start; }
 .home-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); }
 .fellowship-where { display: flex; flex-direction: column; gap: var(--space-2); border: 0; padding: 0; }
+
+/* ---------- the floating dice ---------- */
+button.dice-fab {
+  position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 60;
+  width: 3.75rem; height: 3.75rem; min-height: 0; padding: 0; border-radius: 50%;
+  font-size: 1.8rem; line-height: 1; letter-spacing: 0;
+  background: var(--accent); color: var(--accent-fg); border: 2px solid var(--accent-strong);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+button.dice-fab:hover { transform: translateY(-1px); background: var(--accent-strong, var(--accent)); }
+button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); border: 1px solid var(--border-strong); }
+.dice-drawer {
+  position: fixed; z-index: 55; overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--bg); border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  /* A phone: rising from the bottom. */
+  left: 0; right: 0; bottom: 0; max-height: 80vh; border-radius: var(--radius-md) var(--radius-md) 0 0;
+  padding-bottom: calc(var(--space-6) + 3.75rem);
+}
+@media (min-width: 1000px) {
+  /* A wide screen: a column on the right. */
+  .dice-drawer { left: auto; top: var(--space-6); bottom: var(--space-6); right: var(--space-5); width: 26rem; max-height: none; border-radius: var(--radius-md); }
+}
+.dice-drawer-close { align-self: flex-end; }
+
+button.setup-link { margin-left: auto; font-size: 1.3rem; min-height: 0; padding: var(--space-1) var(--space-2); }
+button.setup-link.active { color: var(--gold-text); }
+.world-eye { margin-left: var(--space-3); min-height: 0; padding: 0 var(--space-2); font-size: 0.85rem; background: transparent; border: 1px solid var(--border-strong); border-radius: 999px; }
+.world-eye.is-due { border-color: var(--danger); color: var(--danger); }
+.setup-dice { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+@media (max-width: 640px) {
+  /* One strip of hero tabs that scrolls sideways, rather than three wrapped lines. */
+  .roster { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .roster-name, .roster-tools { flex: 0 0 auto; white-space: nowrap; }
+  .roster-tools { flex-wrap: nowrap; margin-left: var(--space-3); }
+  .sheet-top { flex-wrap: wrap; align-items: center; }
+  .book-picture.sheet-picture summary img { width: 4.5rem; height: 4.5rem; }
+  .sheet-top .sheet-ident { flex: 1 1 10rem; }
+}

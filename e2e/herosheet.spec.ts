@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHero } from './helpers.ts';
+import { createHero, openDice } from './helpers.ts';
 
 // You cannot play with your own character unless you can enter it. This
 // covers the path from quick-start placeholder to real sheet, and that
@@ -23,6 +23,8 @@ test('skill ranks and proficiencies can be entered and reach the roll', async ({
 
 
   // The roll panel offers the edited rank.
+  await sheet.getByRole('button', { name: 'Done editing' }).click().catch(() => {});
+  await openDice(page);
   const roll = page.locator('.roll-panel-main');
   await expect(roll.getByLabel('Skill')).toContainText('Battle (rank 4)');
 });
