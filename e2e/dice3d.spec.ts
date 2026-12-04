@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createHero } from './helpers.ts';
+import { createHero, openDice } from './helpers.ts';
 
 /** 3D is a preference, not part of the roll path, so it lives under the
  * roll panel's Options disclosure — open it the way a player would. */
 async function openRollOptions(page: Page) {
+  await openDice(page);
   await page.getByText('Options', { exact: true }).click();
 }
 

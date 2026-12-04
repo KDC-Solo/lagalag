@@ -126,7 +126,6 @@ function claimInitialSeed(): boolean {
 // Which pack is active is a small setting, so localStorage (PRD §9); the
 // packs themselves are user content and live in IndexedDB.
 const ACTIVE_DICE_PACK_KEY = 'lagalag.dicePack.active';
-const ORIENTED_KEY = 'lagalag.oriented';
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('company');
@@ -162,7 +161,8 @@ export default function App() {
   const [activeCombatId, setActiveCombatId] = useState<string | null>(null);
   const [status, setStatus] = useState<ToastMessage | null>(null);
   const [showHeroForm, setShowHeroForm] = useState(false);
-  const [oriented, setOriented] = useState(() => !!localStorage.getItem(ORIENTED_KEY));
+  /** The roll panel opens on demand: from Roll dice, or by tapping a skill on the sheet. */
+  const [rollOpen, setRollOpen] = useState(false);
   const [lastResourceChange, setLastResourceChange] = useState<LogEntry | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -818,33 +818,6 @@ export default function App() {
           <div className="view">
             {tab === 'company' && (
               <>
-                {/* Someone arriving from a search may never have played
-                    this game. One card, three lines, dismissed forever. */}
-                {!oriented && (
-                  <div className="orient">
-                    <div>
-                      <p>
-                        <strong>New here?</strong> The loop is small:
-                      </p>
-                      <ol>
-                        <li>Pick a skill and press Roll — Lagalag reads the dice and totals them.</li>
-                        <li>Stuck on what happens next? Ask the Oracle a yes/no question.</li>
-                        <li>Everything you do lands in the Chronicle, ready to read back.</li>
-                      </ol>
-                    </div>
-                    <button
-                      className="ghost"
-                      aria-label="Dismiss introduction"
-                      onClick={() => {
-                        localStorage.setItem(ORIENTED_KEY, '1');
-                        setOriented(true);
-                      }}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                )}
-
                 {/* The sheet IS this page. You have just named a hero;
                     the next thing you should meet is that hero, not a
                     dice roller for someone you haven't seen yet. The roll
@@ -873,13 +846,14 @@ export default function App() {
                 ) : (
                   <>
                 {activeHero && (
-                  <div className="at-table">
+                  <div className={`at-table${rollOpen ? ' rolling' : ''}`}>
                     <div className="at-table-sheet">
                       <HeroSheet
                         hero={activeHero}
                         companySize={chronicle.company.length}
                         onRollSkill={(skill) => {
                           setRollRequest((r) => ({ skill, nonce: r.nonce + 1 }));
+                          setRollOpen(true);
                           // Narrow screens put the dice below the sheet: go to them.
                           if (window.matchMedia('(max-width: 999px)').matches) {
                             requestAnimationFrame(() =>
@@ -896,15 +870,29 @@ export default function App() {
                       />
                     </div>
                     <aside className="at-table-aside">
-                      <RollPanel
-                        key={`${activeHero.id}-${rollRequest.nonce}`}
-                        initialSkillName={rollRequest.skill || undefined}
-                        hero={activeHero}
-                        companySize={chronicle.company.length}
-                        diceInputMode={chronicle.diceInputMode}
-                        dicePack={activeDicePack}
-                        onResolved={handleRollResolved}
-                      />
+                      {rollOpen ? (
+                        <>
+                          <RollPanel
+                            key={`${activeHero.id}-${rollRequest.nonce}`}
+                            initialSkillName={rollRequest.skill || undefined}
+                            hero={activeHero}
+                            companySize={chronicle.company.length}
+                            diceInputMode={chronicle.diceInputMode}
+                            dicePack={activeDicePack}
+                            onResolved={handleRollResolved}
+                          />
+                          <button className="ghost roll-close" onClick={() => setRollOpen(false)}>
+                            Put the dice away
+                          </button>
+                        </>
+                      ) : (
+                        <div className="roll-open">
+                          <button className="primary" onClick={() => setRollOpen(true)}>
+                            Roll dice…
+                          </button>
+                          <span className="make-hint">Or tap a skill on the sheet to roll it.</span>
+                        </div>
+                      )}
                       <EyePanel
                         state={chronicle.eyeAwareness ?? createEyeAwareness()}
                         onChange={handleEyeChange}
