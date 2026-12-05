@@ -93,6 +93,7 @@ import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
 import { EyePanel } from './ui/EyePanel.tsx';
 import { NewCampaign } from './ui/NewCampaign.tsx';
+import { chronicleForHeroes, heroAsTheySetOut } from './engine/freshStart.ts';
 import type { CreationRules, HeroVariant } from './engine/creation.ts';
 import type { Landmark } from './engine/landmark.ts';
 import { Places } from './ui/Places.tsx';
@@ -584,7 +585,10 @@ export default function App() {
 
   /** The flow persistence.ts has referenced since Milestone 0. Keeping
    * authored content by default is what makes a second campaign cheap. */
-  async function handleNewCampaign({ keepContent }: { keepContent: boolean }) {
+  async function handleNewCampaign({ keepContent, keepHeroes }: { keepContent: boolean; keepHeroes: boolean }) {
+    // The same heroes, as they set out: worked out from the log before it goes.
+    const carried =
+      keepHeroes && chronicle ? chronicleForHeroes(chronicle, chronicle.company.map((h) => heroAsTheySetOut(h, log).hero)) : null;
     if (keepContent) {
       await clearPlayData();
     } else {
@@ -595,6 +599,16 @@ export default function App() {
       localStorage.removeItem(ACTIVE_DICE_PACK_KEY);
       setActiveDicePackId(null);
     }
+    if (carried) {
+      await putChronicle(carried);
+      await appendLogEntry(createLogEntry({ type: 'system', prose: 'Chronicle created.' }));
+      await appendLogEntry(
+        createLogEntry({
+          type: 'system',
+          prose: `A new campaign begins. ${carried.company.map((h) => h.name).join(' and ')} set${carried.company.length === 1 ? 's' : ''} out again.`,
+        }),
+      );
+    }
     // Drop every in-memory handle to the old campaign before reloading.
     setActiveJourneyId(null);
     setActiveFellowshipPhaseId(null);
@@ -604,7 +618,9 @@ export default function App() {
     await refresh();
     setStatus({
       tone: 'success',
-      text: keepContent
+      text: carried
+        ? `New campaign started with ${carried.company.map((h) => h.name).join(' and ')}, as they first set out.`
+        : keepContent
         ? 'New campaign started — your tables and templates were kept.'
         : 'Everything cleared. Starting fresh.',
     });
@@ -1115,7 +1131,7 @@ export default function App() {
                     onDelete={handleDeleteStepTemplate}
                   />
                 )}
-                <NewCampaign onExport={handleExport} onConfirm={handleNewCampaign} />
+                <NewCampaign heroes={chronicle.company} log={log} onExport={handleExport} onConfirm={handleNewCampaign} />
                 <DicePackEditor
                   packs={dicePacks}
                   activePackId={activeDicePackId}

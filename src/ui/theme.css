@@ -4038,3 +4038,130 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
 .quest-badge { margin-left: var(--space-2); vertical-align: middle; }
 .place-card.is-quest { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .setup-data, .setup-look { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); align-items: flex-start; }
+
+/* The Attribute stones, after the official sheet: the Target Number in a
+   big diamond, the Attribute's rating in a small gold one at its point,
+   the derived rating beneath. Sized against the row (container query
+   units), so three fit on a phone and the diamonds never outgrow it. */
+.sheet-attrs {
+  container-type: inline-size;
+  gap: var(--space-2);
+  align-items: start;
+}
+.stat-stone {
+  --gem: min(5.75rem, 16cqi);
+  --gem-d: calc(var(--gem) * 1.4142);
+  --seal: calc(var(--gem) * 0.44);
+  --seal-d: calc(var(--seal) * 1.4142);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.stat-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  color: var(--fg);
+}
+.stat-gems {
+  position: relative;
+  width: calc(var(--gem-d) + var(--seal-d) * 0.55);
+  height: var(--gem-d);
+}
+.stat-tn,
+.stat-rating {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+}
+.stat-tn::before,
+.stat-rating::before {
+  content: '';
+  position: absolute;
+  inset: 14.645%;
+  transform: rotate(45deg);
+  z-index: -1;
+}
+.stat-tn {
+  right: 0;
+  top: 0;
+  width: var(--gem-d);
+  height: var(--gem-d);
+}
+/* A gilt double rule, like the frames the book draws round its numbers. */
+.stat-tn::before {
+  background: var(--paper);
+  border: 2px solid var(--accent);
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent),
+    var(--shadow-sm);
+}
+.stat-tn-label {
+  font-size: calc(var(--gem) * 0.16);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--gold-text);
+  line-height: 1;
+  margin-bottom: 0.1em;
+}
+.stat-tn b.sheet-attr-tn {
+  display: block;
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: calc(var(--gem) * 0.5);
+  line-height: 1;
+  color: var(--fg);
+}
+.stat-rating {
+  left: 0;
+  top: calc((var(--gem-d) - var(--seal-d)) / 2);
+  width: var(--seal-d);
+  height: var(--seal-d);
+  z-index: 1;
+}
+.stat-rating::before {
+  background: var(--accent-strong);
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--accent-strong), var(--shadow-sm);
+}
+.stat-rating b.sheet-attr-value {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: calc(var(--seal) * 0.6);
+  line-height: 1;
+  color: var(--accent-fg);
+  font-weight: 700;
+}
+.stat-derived {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0 var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--rule);
+  min-width: 70%;
+}
+.stat-derived b {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.2rem;
+}
+.stat-derived-note,
+.stat-derived .label-caps { color: var(--fg-muted); }
+.stat-derived-note { flex-basis: 100%; font-size: 0.72rem; text-align: center; }
+.stat-edit { display: flex; align-items: center; gap: var(--space-1); }
+.stat-edit input { width: 3.5rem; font-size: 1.1rem; padding: 2px 4px; }
+.stat-teach {
+  margin: var(--space-2) auto 0;
+  max-width: 34rem;
+  font-size: 0.82rem;
+  color: var(--fg-muted);
+  text-align: center;
+}

@@ -203,33 +203,71 @@ export function HeroSheet({
 
       <Rule />
 
+      {/* The official sheet's three stones: each Attribute's Target Number
+          in a big diamond, its rating in a small one at the diamond's
+          point, and beneath, the rating that grows from it (Endurance from
+          Strength, Hope from Heart, Parry from Wits; core p.29). */}
       <div className="sheet-attrs">
-        {(['strength', 'heart', 'wits'] as const).map((attr) => (
-          <div className="sheet-attr" key={attr}>
-            <span className="label-caps">{attr}</span>
-            {editing ? (
-              <input
-                type="number"
-                className="sheet-attr-input"
-                value={hero.attributes[attr]}
-                aria-label={attr[0].toUpperCase() + attr.slice(1)}
-                onChange={(e) =>
-                  setField('attributes', { ...hero.attributes, [attr]: clamp(Number(e.target.value)) })
-                }
-              />
-            ) : (
-              <span className="sheet-attr-value">{hero.attributes[attr]}</span>
-            )}
-            <span className="sheet-attr-tn">TN {attributeTn(attr)}</span>
-            {hero.targetNumberModifiers?.[attr] ? (
-              <span className="sheet-attr-note">
-                {hero.targetNumberModifiers[attr]! > 0 ? '+' : '−'}
-                {Math.abs(hero.targetNumberModifiers[attr]!)} from a Virtue
-              </span>
-            ) : null}
-          </div>
-        ))}
+        {(['strength', 'heart', 'wits'] as const).map((attr) => {
+          const name = ATTRIBUTE_LABEL[attr];
+          const tn = attributeTn(attr);
+          const shield = shieldParry(armour);
+          const derived =
+            attr === 'strength'
+              ? { label: 'Endurance', value: hero.resources.enduranceMax, note: null }
+              : attr === 'heart'
+                ? { label: 'Hope', value: hero.resources.hopeMax, note: null }
+                : hero.parry !== undefined
+                  ? { label: 'Parry', value: hero.parry + shield, note: shield > 0 ? `with shield +${shield}` : null }
+                  : null;
+          return (
+            <div className="stat-stone" key={attr}>
+              <span className="stat-name">{name}</span>
+              <div className="stat-gems">
+                <div className="stat-rating" title={`${name} rating`}>
+                  <b className="sheet-attr-value" aria-label={`${name} rating ${hero.attributes[attr]}`}>
+                    {hero.attributes[attr]}
+                  </b>
+                </div>
+                <div className="stat-tn" title={`${name} Target Number`}>
+                  <span className="stat-tn-label">TN</span>
+                  <b className="sheet-attr-tn" aria-label={`${name} Target Number ${tn}`}>
+                    {tn}
+                  </b>
+                </div>
+              </div>
+              {editing && (
+                <label className="stat-edit">
+                  <span className="label-caps">Rating</span>
+                  <input
+                    type="number"
+                    className="sheet-attr-input"
+                    value={hero.attributes[attr]}
+                    aria-label={name}
+                    onChange={(e) => setField('attributes', { ...hero.attributes, [attr]: clamp(Number(e.target.value)) })}
+                  />
+                </label>
+              )}
+              {hero.targetNumberModifiers?.[attr] ? (
+                <span className="sheet-attr-note">
+                  {hero.targetNumberModifiers[attr]! > 0 ? '+' : '−'}
+                  {Math.abs(hero.targetNumberModifiers[attr]!)} from a Virtue
+                </span>
+              ) : null}
+              {derived && (
+                <div className="stat-derived">
+                  <span className="label-caps">{derived.label}</span> <b>{derived.value}</b>
+                  {derived.note && <span className="stat-derived-note">{derived.note}</span>}
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
+      <p className="stat-teach">
+        The diamond is each Attribute&rsquo;s <b>Target Number</b>: when you roll a skill, your dice must reach the TN of the
+        Attribute it sits under. The small stone is the Attribute itself; beneath is what grows from it.
+      </p>
 
       <Rule thin />
 
@@ -265,12 +303,6 @@ export function HeroSheet({
       </div>
 
       <div className="sheet-derived">
-        {hero.parry !== undefined && (
-          <span>
-            Parry <b>{hero.parry + shieldParry(armour)}</b>
-            {shieldParry(armour) > 0 && <> (with shield +{shieldParry(armour)})</>}
-          </span>
-        )}
         <RankLine label="Valour" rank={hero.valour} onSet={(r) => setField('valour', r)} />
         <RankLine label="Wisdom" rank={hero.wisdom} onSet={(r) => setField('wisdom', r)} />
         <span className="rank-inline">
