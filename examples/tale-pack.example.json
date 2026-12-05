@@ -1,0 +1,82 @@
+{
+  "format": "lagalag",
+  "schemaVersion": 17,
+  "packName": "An invented tale (example)",
+  "tales": [
+    {
+      "name": "The Lamplighter's Errand",
+      "about": "A short invented tale in four chapters, to show how a tale is built. It visits the invented Drowned Mill.",
+      "sourceReference": "Invented for the Lagalag examples",
+      "chapters": [
+        {
+          "id": "the-dark-street",
+          "title": "The Dark Street",
+          "opening": "One evening the lamps of the town do not come on.\n\nOdo the Lamplighter is nowhere to be found.",
+          "goal": "Go to the Drowned Mill, where Odo was last seen.",
+          "landmark": "landmark-drowned-mill",
+          "until": {
+            "kind": "arrive",
+            "landmark": "landmark-drowned-mill"
+          },
+          "closing": "The mill-yard is empty, but a trail of spilled oil leads to the water's edge.",
+          "next": "the-empty-store"
+        },
+        {
+          "id": "the-empty-store",
+          "title": "The Empty Store",
+          "opening": "Someone carried the town's oil this way.",
+          "goal": "Find out what the old tales say of this place.",
+          "until": {
+            "kind": "lore",
+            "landmark": "landmark-drowned-mill",
+            "any": [
+              "old-tale"
+            ]
+          },
+          "closing": "The tales speak of a cellar under the water, dry in the middle, where a frightened man could hide.",
+          "choices": [
+            {
+              "label": "Dive at once",
+              "next": "the-cellar"
+            },
+            {
+              "label": "Rest first, and go in the morning",
+              "next": "the-morning"
+            }
+          ]
+        },
+        {
+          "id": "the-morning",
+          "title": "Morning",
+          "opening": "You sleep badly, dreaming of dark streets.",
+          "goal": "Rest, then go on.",
+          "until": {
+            "kind": "ready"
+          },
+          "closing": "At dawn you go back to the millpond.",
+          "next": "the-cellar"
+        },
+        {
+          "id": "the-cellar",
+          "title": "The Cellar",
+          "opening": "Light glimmers under the water: someone has lamps burning in the cellar.",
+          "goal": "Get down into the cellar without drowning.",
+          "until": {
+            "kind": "test",
+            "prompt": "Roll to swim down into the cellar.",
+            "skills": [
+              "Athletics",
+              "Explore"
+            ],
+            "success": "You come up gasping in a pocket of dry air.",
+            "failure": "You swallow half the millpond on the way down.",
+            "failureCost": {
+              "endurance": 1
+            }
+          },
+          "closing": "Inside sits Odo himself, guarding the oil from a thief only he believes in. The lamps will burn tonight."
+        }
+      ]
+    }
+  ]
+}

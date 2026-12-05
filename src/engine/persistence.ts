@@ -1,4 +1,5 @@
 import type { Patron } from './patron.ts';
+import type { Tale } from './tale.ts';
 import type { WorldMap } from './worldMap.ts';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { Chronicle, LogEntry } from './types.ts';
@@ -23,7 +24,7 @@ import type { AdversaryTemplate, Armour, Weapon } from './gear.ts';
 // once players exist this name (and the 'lagalag.*' localStorage keys and
 // the 'lagalag' file format) must not change again.
 const DB_NAME = 'lagalag';
-const DB_VERSION = 13;
+const DB_VERSION = 14;
 const CHRONICLE_STORE = 'chronicle';
 const LOG_STORE = 'log';
 const ORACLE_TABLE_STORE = 'oracleTables';
@@ -44,6 +45,7 @@ const HERO_VARIANT_STORE = 'heroVariants';
 const LANDMARK_STORE = 'landmarks';
 const MAP_STORE = 'maps';
 const PATRON_STORE = 'patrons';
+const TALE_STORE = 'tales';
 const SINGLETON_KEY = 'current';
 
 interface LagalagDB extends DBSchema {
@@ -128,6 +130,10 @@ interface LagalagDB extends DBSchema {
     key: string;
     value: Patron;
   };
+  [TALE_STORE]: {
+    key: string;
+    value: Tale;
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<LagalagDB>> | null = null;
@@ -184,6 +190,9 @@ function getDb(): Promise<IDBPDatabase<LagalagDB>> {
         }
         if (oldVersion < 13) {
           db.createObjectStore(PATRON_STORE, { keyPath: 'id' });
+        }
+        if (oldVersion < 14) {
+          db.createObjectStore(TALE_STORE, { keyPath: 'id' });
         }
       },
     });
@@ -404,6 +413,16 @@ export async function getAllPatrons(): Promise<Patron[]> {
   return db.getAll(PATRON_STORE);
 }
 
+export async function getAllTales(): Promise<Tale[]> {
+  const db = await getDb();
+  return db.getAll(TALE_STORE);
+}
+
+export async function putTale(tale: Tale): Promise<void> {
+  const db = await getDb();
+  await db.put(TALE_STORE, tale);
+}
+
 export async function putPatron(patron: Patron): Promise<void> {
   const db = await getDb();
   await db.put(PATRON_STORE, patron);
@@ -464,4 +483,5 @@ export async function clearAll(): Promise<void> {
   await db.clear(LANDMARK_STORE);
   await db.clear(MAP_STORE);
   await db.clear(PATRON_STORE);
+  await db.clear(TALE_STORE);
 }

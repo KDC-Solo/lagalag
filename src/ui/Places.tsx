@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { changeResource, recordSkillRoll, spendHopeIfUsed } from '../engine/actions.ts';
 import { createCombat, foeFromTemplate, type Combat } from '../engine/combat.ts';
@@ -31,6 +32,8 @@ import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
 import { HomeLine, SafeHavenPrompt } from './SafeHaven.tsx';
 import { PatronPanel } from './PatronPanel.tsx';
+import { TalePanel } from './TalePanel.tsx';
+import { chapterProgress, currentChapter, type Tale } from '../engine/tale.ts';
 import type { Patron } from '../engine/patron.ts';
 import { RollPanel } from './RollPanel.tsx';
 import { FeatChip } from './DieChips.tsx';
@@ -63,6 +66,8 @@ interface Props {
   onOpenBattle?: () => void;
   /** Patrons from the player's pack: who sends the company out, and the quest it is on. */
   patrons?: Patron[];
+  /** Tales to follow, a chapter at a time (tale.ts). */
+  tales?: Tale[];
 }
 
 const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = {
@@ -79,10 +84,46 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [], onJourney, patrons = [] }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [], onJourney, patrons = [], tales = [] }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const questTarget = chronicle.patron?.quest?.destination?.landmarkId ?? null;
+  const talePanel = (
+    <TalePanel
+      chronicle={chronicle}
+      tales={tales}
+      landmarks={landmarks}
+      combats={combats}
+      dicePack={dicePack}
+      onApply={(next, entries) => void onApply(next, entries)}
+      onBeginCombat={onBeginCombat}
+    />
+  );
+  // During a visit, the tale folds into a strip that opens when its chapter moves on.
+  const taleAside = (() => {
+    const state = chronicle.tale;
+    const tale = state ? tales.find((t) => t.id === state.taleId) : undefined;
+    const chapter = tale && state ? currentChapter(tale, state) : null;
+    if (!chapter || !state) return null;
+    const ready = chapterProgress(chapter, state, chronicle, combats).done;
+    return (
+      <details className="make-more tale-aside" open={ready} key={`${chapter.id}-${ready}`}>
+        <summary>
+          <span className="label-caps">Your tale</span> {chapter.title}
+          {ready && <b> · it moves on: read on</b>}
+        </summary>
+        {talePanel}
+      </details>
+    );
+  })();
+  // The landmark the tale's chapter leads to, until the chapter is done.
+  const taleTarget = (() => {
+    const state = chronicle.tale;
+    const tale = state ? tales.find((t) => t.id === state.taleId) : undefined;
+    const chapter = tale && state ? currentChapter(tale, state) : null;
+    if (!chapter || !state || chapterProgress(chapter, state, chronicle, combats).done) return null;
+    return chapter.landmark ?? ('landmark' in chapter.until ? chapter.until.landmark : null);
+  })();
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
 
   function saveVisit(visit: LandmarkVisit, entries: LogEntry[] = [], base: Chronicle = chronicle) {
@@ -253,6 +294,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
             onJourneyHome={onJourney ? () => onJourney('home') : undefined}
           />
         )}
+        {talePanel}
         <PatronPanel chronicle={chronicle} patrons={patrons} landmarks={landmarks} maps={maps} onApply={(next, entries) => void onApply(next, entries)} />
         {worldPanel}
         {landmarksByBook(landmarks).map((shelf, _i, shelves) => (
@@ -260,7 +302,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
             key={shelf.book}
             className="places-shelf"
             // One book: just show it. Several: open the ones you have already been to.
-            open={shelves.length === 1 || shelf.landmarks.some((l) => l.id === questTarget || visits.some((v) => v.landmarkId === l.id))}
+            open={shelves.length === 1 || shelf.landmarks.some((l) => l.id === questTarget || l.id === taleTarget || visits.some((v) => v.landmarkId === l.id))}
           >
             <summary>
               <span className="places-shelf-title">{shelf.book}</span>
@@ -272,10 +314,11 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
               {shelf.landmarks.map((l) => {
                 const past = visits.find((v) => v.landmarkId === l.id);
                 return (
-                  <article key={l.id} className={`place-card${questTarget === l.id ? ' is-quest' : ''}`}>
+                  <article key={l.id} className={`place-card${questTarget === l.id || taleTarget === l.id ? ' is-quest' : ''}`}>
                     <h3>
                       {l.name}
                       {questTarget === l.id && <span className="badge quest-badge" title={chronicle.patron?.quest?.text}>Your quest leads here</span>}
+                      {taleTarget === l.id && <span className="badge quest-badge">Your tale leads here</span>}
                     </h3>
                     <p className="place-meta">
                       {l.region && <>{l.region} · </>}
@@ -333,6 +376,7 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
       prose={prose}
       onApply={onApply}
       onBeginCombat={onBeginCombat}
+      aside={taleAside}
     />
   );
 }
@@ -351,7 +395,9 @@ function VisitView({
   save,
   prose,
   onBeginCombat,
+  aside,
 }: {
+  aside?: ReactNode;
   combats: Combat[];
   fightUnderWay: string | null;
   onOpenBattle?: () => void;
@@ -442,6 +488,7 @@ function VisitView({
         <h2>{here?.name ?? landmark.name}</h2>
         {landmark.sourceReference && <p className="place-source">From {landmark.sourceReference}</p>}
       </header>
+      {aside}
 
       {diff && (diff.changes.length > 0 || freshActions.size > 0) && (
         <div key={diffNo} ref={changesRef} className="visit-changes fresh" role="status" aria-label="What changed">

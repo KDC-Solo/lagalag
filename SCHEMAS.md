@@ -179,6 +179,56 @@ The company's choice and quest live on the chronicle as `patron`:
 Taking and finishing a quest log entries with `payload.patronQuest` = `accepted` / `completed` /
 `abandoned`, which the Experience milestones count.
 
+## Tales
+
+A story told to the player a chapter at a time, as a Loremaster would, so they never read ahead.
+Each chapter opens with narration, gives one goal, and ends when play reaches it; then its
+closing is told and the next chapter begins. A content pack lists them under `tales`; the app
+ships none (a tale written from a sourcebook is licensed content). An invented example:
+[`examples/tale-pack.example.json`](examples/tale-pack.example.json).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | The tale's title; `id` is made from it unless given. Shown before it begins, so keep it spoiler-free. |
+| `about` | string | Spoiler-free: what kind of tale, how long, where it roams. |
+| `sourceReference` | string | The book it draws on. |
+| `chapters` | chapter[] | In order; the first is where the tale begins. |
+
+A chapter:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | string | Unique within the tale. |
+| `title` | string | |
+| `opening` | string | Told as the chapter begins. Blank lines separate paragraphs. |
+| `goal` | string | What to do, in one plain sentence. |
+| `hint` | string? | How to do it in the app, if not obvious. |
+| `landmark` | string? | A landmark id: its card in Places says the tale leads there. |
+| `until` | trigger | What ends the chapter (below). |
+| `closing` | string | Told when the chapter is done. |
+| `closingIfLost` | string? | Told instead when a `fight` is lost (the company falls or escapes). |
+| `next` | string? | The next chapter's id. With neither `next` nor `choices`, the tale ends here. |
+| `nextIfLost` | string? | Where a `fight` chapter goes instead when the fight is lost. |
+| `choices` | `{label, next}[]`? | The player chooses where the tale goes. |
+
+Triggers (`until`):
+
+| `kind` | Fields | Done when |
+| --- | --- | --- |
+| `arrive` | `landmark` | A visit to it began after the chapter did, or the company is there now. |
+| `lore` | `landmark`, `all?: string[]`, `any?: string[]` | Those reveals (by id) were learned there, at any visit. |
+| `flag` | `landmark`, `flag` | A scene there set that flag, at any visit. |
+| `rest` | | A Fellowship Phase began after the chapter did. |
+| `test` | `prompt`, `skills`, `success`, `failure`, `failureCost?: {endurance?, shadow?}` | The hero rolled one of the skills in the tale; `success` or `failure` is told before the closing. Either way the tale goes on. |
+| `fight` | `name`, `foes: {adversary, count}[]`, `volleys` | The fight it began has ended. `adversary` is a whole bestiary entry. |
+| `ready` | | At once: there is nothing to do but read on. |
+
+The player can always tell a chapter as done themselves, so a tale never blocks play. The
+company's place in the tale lives on the chronicle as `tale`:
+`{taleId, chapterId, startedAt, phaseCountAtStart, test?, combatId?, skipped?, done: string[], finished}`.
+Every opening and closing is also written to the log as prose (`payload.tale`, `payload.chapter`,
+`payload.part`), so the story ends up in the chronicle.
+
 ## Weapons, armour and bestiary
 
 Reference libraries. All rulebook content, so the app ships none; combat works without

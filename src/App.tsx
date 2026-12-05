@@ -29,6 +29,7 @@ import {
   getAllArmour,
   getAllBestiary,
   getAllPatrons,
+  getAllTales,
   getAllCultures,
   getAllWeapons,
   clearPlayData,
@@ -94,6 +95,7 @@ import { HeroSheet } from './ui/HeroSheet.tsx';
 import { EyePanel } from './ui/EyePanel.tsx';
 import { NewCampaign } from './ui/NewCampaign.tsx';
 import { chronicleForHeroes, heroAsTheySetOut } from './engine/freshStart.ts';
+import type { Tale } from './engine/tale.ts';
 import type { CreationRules, HeroVariant } from './engine/creation.ts';
 import type { Landmark } from './engine/landmark.ts';
 import { Places } from './ui/Places.tsx';
@@ -150,6 +152,7 @@ export default function App() {
   const [maps, setMaps] = useState<WorldMap[]>([]);
   const [bestiary, setBestiary] = useState<AdversaryTemplate[]>([]);
   const [patrons, setPatrons] = useState<Patron[]>([]);
+  const [tales, setTales] = useState<Tale[]>([]);
   const [creating, setCreating] = useState(false);
   /** Tapping a skill on the sheet loads it into the roll panel. */
   const [rollRequest, setRollRequest] = useState({ skill: '', nonce: 0 });
@@ -222,6 +225,7 @@ export default function App() {
     setArmour(await getAllArmour());
     setBestiary(await getAllBestiary());
     setPatrons(await getAllPatrons());
+    setTales(await getAllTales());
 
     const loadedJourneys = await getAllJourneys();
     setJourneys(loadedJourneys);
@@ -690,6 +694,7 @@ export default function App() {
         r.armourAdded && `${r.armourAdded} armour`,
         r.bestiaryAdded && `${r.bestiaryAdded} adversaries`,
         r.patronsAdded && `${r.patronsAdded} patrons`,
+        r.talesAdded && `${r.talesAdded} ${r.talesAdded === 1 ? 'tale' : 'tales'}`,
         r.creationRulesLoaded && 'creation rules',
         r.heroVariantsAdded && `${r.heroVariantsAdded} special hero ${r.heroVariantsAdded === 1 ? 'kind' : 'kinds'}`,
         r.landmarksAdded && `${r.landmarksAdded} ${r.landmarksAdded === 1 ? 'landmark' : 'landmarks'}`,
@@ -970,6 +975,7 @@ export default function App() {
                 dicePack={activeDicePack}
                 onApply={handleLandmarkApply}
                 patrons={patrons}
+                tales={tales}
                 onBeginCombat={(c) => void handleBeginCombat(c)}
                 onImportPack={handleImportPack}
                 fightUnderWay={activeCombat?.status === 'in-progress' ? activeCombat.name : null}

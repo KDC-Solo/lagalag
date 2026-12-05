@@ -4191,3 +4191,17 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
 .fell-list .is-yours .fell-tag { color: var(--gold-text); }
 .fell-text { font-size: 0.88rem; color: var(--fg-muted); }
 .battle-notes { margin: 0 0 var(--space-2); padding-left: 1.2rem; font-size: 0.9rem; color: var(--fg-muted); }
+
+/* A tale told a chapter at a time (TalePanel). */
+.tale-panel h3 { margin-top: 0; }
+.tale-kicker { margin: 0 0 var(--space-1); color: var(--fg-muted); font-size: 0.85rem; }
+.tale-opening { border-left: 3px solid var(--accent); padding-left: var(--space-3); margin-bottom: var(--space-3); }
+.tale-opening .visit-narration { font-family: var(--font-voice); font-style: italic; }
+.tale-closing { border-left: 3px solid var(--success); padding-left: var(--space-3); }
+.tale-closing .visit-narration { font-family: var(--font-voice); font-style: italic; }
+.tale-skip { margin-top: var(--space-3); }
+.tale-aside { margin: 0 0 var(--space-3); }
+.tale-aside > summary b { color: var(--gold-text); }
+.tale-aside > .tale-panel { margin-top: var(--space-2); }
+.tale-opening .visit-narration + .visit-narration,
+.tale-closing .visit-narration + .visit-narration { margin-top: var(--space-2); }
