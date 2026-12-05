@@ -28,6 +28,7 @@ import {
   getCreationRules,
   getAllArmour,
   getAllBestiary,
+  getAllPatrons,
   getAllCultures,
   getAllWeapons,
   clearPlayData,
@@ -73,6 +74,7 @@ import { FellowshipPlanner } from './ui/FellowshipPlanner.tsx';
 import { FellowshipRunner } from './ui/FellowshipRunner.tsx';
 import { heroFileName, isHeroFile, parseHeroFile, serializeHero } from './engine/heroFile.ts';
 import { Road } from './ui/Road.tsx';
+import type { Patron } from './engine/patron.ts';
 import { Battle } from './ui/Battle.tsx';
 import { PracticeFight } from './ui/PracticeFight.tsx';
 import { ChroniclePanel } from './ui/ChroniclePanel.tsx';
@@ -146,6 +148,7 @@ export default function App() {
   const [landmarks, setLandmarks] = useState<Landmark[]>([]);
   const [maps, setMaps] = useState<WorldMap[]>([]);
   const [bestiary, setBestiary] = useState<AdversaryTemplate[]>([]);
+  const [patrons, setPatrons] = useState<Patron[]>([]);
   const [creating, setCreating] = useState(false);
   /** Tapping a skill on the sheet loads it into the roll panel. */
   const [rollRequest, setRollRequest] = useState({ skill: '', nonce: 0 });
@@ -217,6 +220,7 @@ export default function App() {
     setWeapons(await getAllWeapons());
     setArmour(await getAllArmour());
     setBestiary(await getAllBestiary());
+    setPatrons(await getAllPatrons());
 
     const loadedJourneys = await getAllJourneys();
     setJourneys(loadedJourneys);
@@ -662,6 +666,7 @@ export default function App() {
         r.weaponsAdded && `${r.weaponsAdded} weapons`,
         r.armourAdded && `${r.armourAdded} armour`,
         r.bestiaryAdded && `${r.bestiaryAdded} adversaries`,
+        r.patronsAdded && `${r.patronsAdded} patrons`,
         r.creationRulesLoaded && 'creation rules',
         r.heroVariantsAdded && `${r.heroVariantsAdded} special hero ${r.heroVariantsAdded === 1 ? 'kind' : 'kinds'}`,
         r.landmarksAdded && `${r.landmarksAdded} ${r.landmarksAdded === 1 ? 'landmark' : 'landmarks'}`,
@@ -920,9 +925,10 @@ export default function App() {
                   setRoadTarget(id);
                   setTab('journey');
                 }}
-                pictureIds={[...bestiary.flatMap((b) => (b.picture ? [b.picture] : [])), ...cultures.flatMap((c) => (c.picture ? [c.picture] : []))]}
+                pictureIds={[...bestiary.flatMap((b) => (b.picture ? [b.picture] : [])), ...cultures.flatMap((c) => (c.picture ? [c.picture] : [])), ...patrons.flatMap((p) => (p.picture ? [p.picture] : []))]}
                 dicePack={activeDicePack}
                 onApply={handleLandmarkApply}
+                patrons={patrons}
                 onBeginCombat={(c) => void handleBeginCombat(c)}
                 onImportPack={handleImportPack}
                 fightUnderWay={activeCombat?.status === 'in-progress' ? activeCombat.name : null}
@@ -1020,6 +1026,9 @@ export default function App() {
                   })}
                   onApply={handleFellowshipApply}
                   onDismiss={() => setActiveFellowshipPhaseId(null)}
+                  patrons={patrons}
+                  landmarks={landmarks}
+                  maps={maps}
                 />
               ) : (
                 <FellowshipPlanner

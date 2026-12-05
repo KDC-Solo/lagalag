@@ -8,6 +8,7 @@ import type { LoreTable } from './loreTable.ts';
 import { validateDicePack, type DicePack } from './dicePack.ts';
 import { validateCalling, validateCulture, type Calling, type Culture } from './culture.ts';
 import { validateLandmark, type Landmark } from './landmark.ts';
+import { validatePatron, type Patron } from './patron.ts';
 import { validateWorldMap, type WorldMap } from './worldMap.ts';
 import { validateCreationRules, validateHeroVariant, type CreationRules, type HeroVariant } from './creation.ts';
 import {
@@ -29,6 +30,7 @@ import {
   getAllHeroVariants,
   getAllLandmarks,
   getAllMaps,
+  getAllPatrons,
   getCreationRules,
   getAllWeapons,
   getAllDicePacks,
@@ -50,6 +52,7 @@ import {
   putHeroVariant,
   putLandmark,
   putMap,
+  putPatron,
   putWeapon,
   putDicePack,
   putFellowshipPhase,
@@ -101,6 +104,8 @@ export interface StateEnvelope {
   landmarks: Landmark[];
   /** World maps from the player's own map (content packs). */
   maps: WorldMap[];
+  /** Patrons and their quests (core p.212-220; Strider Mode p.5-7). */
+  patrons: Patron[];
 }
 
 export class ImportError extends Error {}
@@ -127,6 +132,7 @@ export async function exportState(): Promise<StateEnvelope> {
     heroVariants,
     landmarks,
     maps,
+    patrons,
   ] =
     await Promise.all([
       getAllLogEntries(),
@@ -147,6 +153,7 @@ export async function exportState(): Promise<StateEnvelope> {
       getAllHeroVariants(),
       getAllLandmarks(),
       getAllMaps(),
+      getAllPatrons(),
     ]);
   return {
     format: 'lagalag',
@@ -171,6 +178,7 @@ export async function exportState(): Promise<StateEnvelope> {
     heroVariants,
     landmarks,
     maps,
+    patrons,
   };
 }
 
@@ -230,6 +238,7 @@ export interface ContentPackResult {
   heroVariantsAdded: number;
   landmarksAdded: number;
   mapsAdded: number;
+  patronsAdded: number;
 }
 
 export async function importContentPack(json: string): Promise<ContentPackResult> {
@@ -257,7 +266,9 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   const incomingVariants = (pack as { heroVariants?: unknown[] }).heroVariants ?? [];
   const incomingLandmarks = (pack as { landmarks?: unknown[] }).landmarks ?? [];
   const incomingMaps = (pack as { maps?: unknown[] }).maps ?? [];
+  const incomingPatrons = (pack as { patrons?: unknown[] }).patrons ?? [];
   const totalIncoming =
+    incomingPatrons.length +
     incomingMaps.length +
     incomingLandmarks.length +
     (incomingRules ? 1 : 0) +
@@ -270,7 +281,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     incomingArmour.length +
     incomingBestiary.length;
   if (totalIncoming === 0) {
-    throw new ImportError('No tables, cultures, callings, creation rules, landmarks, maps, gear or adversaries found in this file.');
+    throw new ImportError('No tables, cultures, callings, creation rules, landmarks, maps, patrons, gear or adversaries found in this file.');
   }
 
   const existing = await getAllOracleTables();
@@ -288,6 +299,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     heroVariantsAdded: 0,
     landmarksAdded: 0,
     mapsAdded: 0,
+    patronsAdded: 0,
   };
 
   // Validate everything before writing anything, so a pack with one bad
@@ -298,6 +310,7 @@ export async function importContentPack(json: string): Promise<ContentPackResult
   const variants = incomingVariants.map(validateHeroVariant);
   const landmarks = incomingLandmarks.map(validateLandmark);
   const maps = incomingMaps.map(validateWorldMap);
+  const patrons = incomingPatrons.map(validatePatron);
   const weapons = incomingWeapons.map(validateWeapon);
   const armourPieces = incomingArmour.map(validateArmour);
 
@@ -366,6 +379,11 @@ export async function importContentPack(json: string): Promise<ContentPackResult
     await putLandmark(landmark);
     result.landmarksAdded++;
   }
+  // A patron keeps its id (from its name), so the company's choice still finds it.
+  for (const patron of patrons) {
+    await putPatron(patron);
+    result.patronsAdded++;
+  }
   const existingVariants = await getAllHeroVariants();
   for (const variant of variants) {
     const match = existingVariants.find((v) => v.name.trim().toLowerCase() === variant.name.trim().toLowerCase());
@@ -433,6 +451,9 @@ export async function importState(json: string): Promise<void> {
   }
   for (const map of envelope.maps ?? []) {
     await putMap(validateWorldMap(map));
+  }
+  for (const patron of envelope.patrons ?? []) {
+    await putPatron(validatePatron(patron));
   }
   for (const pack of envelope.dicePacks ?? []) {
     // Validated on the way in: packs are the one part of the envelope a

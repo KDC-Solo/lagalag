@@ -1,0 +1,59 @@
+{
+  "format": "lagalag",
+  "schemaVersion": 16,
+  "packName": "Invented patrons (example)",
+  "patrons": [
+    {
+      "name": "Odo the Lamplighter",
+      "about": "Keeps the lamps of an invented market town, and has begun to notice which streets stay dark.",
+      "agenda": "Keep the lights burning; find who puts them out.",
+      "favouredCallings": [
+        "Warden",
+        "Scholar"
+      ],
+      "fellowshipBonus": 1,
+      "advantage": "Once a season, a lamp is left burning for you on any road you name.",
+      "foundAt": [
+        {
+          "name": "The Lamp House, in the invented town",
+          "x": 0.4,
+          "y": 0.5
+        }
+      ],
+      "quests": [
+        "The oil merchants have stopped coming. What keeps them from the road?",
+        "A lamp on the hill went out and stayed out. Who was the keeper, and where are they now?",
+        "An old lantern is said to burn without oil. Where is it, and who would want it?",
+        "Strangers have been asking about the night watch. Who sent them?",
+        "Carry a lit lamp to a village that has had none all winter. What waits on the way?",
+        "Someone has been mapping the dark streets. What are they planning?"
+      ],
+      "sourceReference": "Invented for this example"
+    },
+    {
+      "name": "Mira of the Ferry",
+      "about": "Runs the ferry on an invented river and hears every rumour that crosses it.",
+      "agenda": "Keep the crossing open.",
+      "favouredCallings": [
+        "Captain",
+        "Messenger"
+      ],
+      "fellowshipBonus": 0,
+      "advantage": "Crossing her river costs you no Fatigue.",
+      "foundAt": [
+        {
+          "name": "The ferry landing"
+        }
+      ],
+      "quests": [
+        "The ferry rope was cut. By whom?",
+        "A traveller crossed and never reached the far bank. Where did they go?",
+        "Something in the river takes nets. What is it?",
+        "A message must reach the mill upstream before the flood. Who would stop it?",
+        "The old ford is passable again. What came across it?",
+        "Mira's brother went downstream and has not written. Find him."
+      ],
+      "sourceReference": "Invented for this example"
+    }
+  ]
+}

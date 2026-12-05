@@ -1,3 +1,4 @@
+import type { PatronState } from './patron.ts';
 import type { MapPoint } from './worldMap.ts';
 import type { LandmarkVisit } from './landmark.ts';
 import type { RoadJourney } from './road.ts';
@@ -131,6 +132,8 @@ export interface Chronicle {
   landmarkVisits: LandmarkVisit[];
   /** The company's safe haven (core rules p.53): where it began, and comes home to rest. */
   safeHaven?: (MapPoint & { name: string }) | null;
+  /** The company's patron and the quest it is on (core p.52; Strider Mode p.5-7). */
+  patron?: PatronState | null;
   /** The journey under way on the Road (core rules p.109-115), if any. */
   road?: RoadJourney | null;
   /** Where the company is on a world map, when the player has put them there. A landmark visit in progress shows there instead. */

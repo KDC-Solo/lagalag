@@ -155,6 +155,30 @@ a complete invented example is
 none. A visit's progress is saved on the chronicle (`landmarkVisits`), so a full export
 carries it.
 
+## Patrons
+
+Who sends the company adventuring (core rules p.52, p.212-219) and the quests they give a solo
+hero (Strider Mode p.5-7). A content pack lists them under `patrons`; the app ships none. An
+invented example: [`examples/patron-pack.example.json`](examples/patron-pack.example.json).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | The patron's name; also their identity (`id` is made from it unless given). |
+| `about` | string | A few plain sentences: who they are, why they would care about the heroes. |
+| `agenda` | string | What they want done in the world. |
+| `favouredCallings` | string[] | Callings that suit them; the app marks patrons whose Callings match the company's. |
+| `fellowshipBonus` | integer | Added to the Fellowship score. Shown, not computed. |
+| `advantage` | string | Their particular help, in words. |
+| `foundAt` | `{name, x?, y?}[]` | Where they can be met; `x`/`y` are fractions of the world map. |
+| `quests` | string[6] | Exactly six, in Success-die order 1 to 6. |
+| `picture` | string? | Id of a picture in the same pack's `maps` (a portrait). |
+| `sourceReference` | string | Book and page. |
+
+The company's choice and quest live on the chronicle as `patron`:
+`{patronId, patronName, quest: {index, text, how, acceptedAt, destination?, notes?} | null, done: number[]}`.
+Taking and finishing a quest log entries with `payload.patronQuest` = `accepted` / `completed` /
+`abandoned`, which the Experience milestones count.
+
 ## Weapons, armour and bestiary
 
 Reference libraries. All rulebook content, so the app ships none; combat works without

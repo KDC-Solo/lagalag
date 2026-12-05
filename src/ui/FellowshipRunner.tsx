@@ -1,3 +1,7 @@
+import { PatronPanel } from './PatronPanel.tsx';
+import type { Patron } from '../engine/patron.ts';
+import type { Landmark } from '../engine/landmark.ts';
+import type { WorldMap } from '../engine/worldMap.ts';
 import { useState } from 'react';
 import {
   recordExperienceSpend,
@@ -42,6 +46,10 @@ interface Props {
   limits: Record<string, MilestoneLimit>;
   onApply: (params: ApplyParams) => void;
   onDismiss: () => void;
+  /** For the patron at the end of the rest: the Meet Patron undertaking (core p.121). */
+  patrons?: Patron[];
+  landmarks?: Landmark[];
+  maps?: WorldMap[];
 }
 
 // F4.6 — runs the Fellowship Phase's step template once per hero, reusing
@@ -50,9 +58,19 @@ interface Props {
 // Milestone awards and experience spends aren't template steps (F4.2/F4.4)
 // — they're always-available actions during a hero's turn.
 
-export function FellowshipRunner({ chronicle, phase, template, oracleTables, log, proficiencies, limits, onApply, onDismiss }: Props) {
+export function FellowshipRunner({ chronicle, phase, template, oracleTables, log, proficiencies, limits, onApply, onDismiss, patrons = [], landmarks = [], maps = [] }: Props) {
   if (phase.status === 'completed') {
-    return <PatronErrandView chronicle={chronicle} phase={phase} onApply={onApply} onDismiss={onDismiss} />;
+    return (
+      <PatronErrandView
+        chronicle={chronicle}
+        phase={phase}
+        onApply={onApply}
+        onDismiss={onDismiss}
+        patrons={patrons}
+        landmarks={landmarks}
+        maps={maps}
+      />
+    );
   }
 
   const { position: workingPhase, step } = currentStep(phase, template);
@@ -376,13 +394,50 @@ function PatronErrandView({
   phase,
   onApply,
   onDismiss,
+  patrons,
+  landmarks,
+  maps,
 }: {
   chronicle: Chronicle;
   phase: FellowshipPhase;
   onApply: (params: ApplyParams) => void;
   onDismiss: () => void;
+  patrons: Patron[];
+  landmarks: Landmark[];
+  maps: WorldMap[];
 }) {
   const [errand, setErrand] = useState('');
+
+  // With patrons from a pack, the end of the rest is the Meet Patron moment
+  // (core p.121): see your patron, take another, or ask for the next quest.
+  if (patrons.length > 0) {
+    return (
+      <section className="roll-panel">
+        <h3>Fellowship Phase complete{phase.year > 0 ? ` — Year ${phase.year}` : ''}</h3>
+        <p className="make-teach">
+          Before you set out again, you may <b>meet your patron</b>: ask what they need of you next, or, if you are where another
+          patron can be found, take them as your patron instead.
+        </p>
+        <PatronPanel
+          chronicle={chronicle}
+          patrons={patrons}
+          landmarks={landmarks}
+          maps={maps}
+          canChange
+          onApply={(next, entries) =>
+            onApply({
+              chronicle: next,
+              phase: next.patron?.quest ? setPatronErrand(phase, next.patron.quest.text) : phase,
+              logEntries: entries.map((e) => ({ ...e, journeyId: phase.id })),
+            })
+          }
+        />
+        <button className="primary" onClick={onDismiss}>
+          Done
+        </button>
+      </section>
+    );
+  }
 
   function save() {
     const entry = recordFellowshipEvent(phase.id, null, `Patron errand: ${errand}`);

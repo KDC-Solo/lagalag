@@ -29,6 +29,8 @@ import { createLogEntry } from '../engine/log.ts';
 import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
 import { HomeLine, SafeHavenPrompt } from './SafeHaven.tsx';
+import { PatronPanel } from './PatronPanel.tsx';
+import type { Patron } from '../engine/patron.ts';
 import { RollPanel } from './RollPanel.tsx';
 import { FeatChip } from './DieChips.tsx';
 import { rollFeatDie, type FeatDieFace } from '../engine/dice.ts';
@@ -58,6 +60,8 @@ interface Props {
   /** Every fight, so a visit can tell when the one it began is over. */
   combats?: Combat[];
   onOpenBattle?: () => void;
+  /** Patrons from the player's pack: who sends the company out, and the quest it is on. */
+  patrons?: Patron[];
 }
 
 const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = {
@@ -74,9 +78,10 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [], onJourney }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [], onJourney, patrons = [] }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
+  const questTarget = chronicle.patron?.quest?.destination?.landmarkId ?? null;
   const landmark = active ? (landmarks.find((l) => l.id === active.landmarkId) ?? null) : null;
 
   function saveVisit(visit: LandmarkVisit, entries: LogEntry[] = [], base: Chronicle = chronicle) {
@@ -247,13 +252,14 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
             onJourneyHome={onJourney ? () => onJourney('home') : undefined}
           />
         )}
+        <PatronPanel chronicle={chronicle} patrons={patrons} landmarks={landmarks} maps={maps} onApply={(next, entries) => void onApply(next, entries)} />
         {worldPanel}
         {landmarksByBook(landmarks).map((shelf, _i, shelves) => (
           <details
             key={shelf.book}
             className="places-shelf"
             // One book: just show it. Several: open the ones you have already been to.
-            open={shelves.length === 1 || shelf.landmarks.some((l) => visits.some((v) => v.landmarkId === l.id))}
+            open={shelves.length === 1 || shelf.landmarks.some((l) => l.id === questTarget || visits.some((v) => v.landmarkId === l.id))}
           >
             <summary>
               <span className="places-shelf-title">{shelf.book}</span>
@@ -265,8 +271,11 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
               {shelf.landmarks.map((l) => {
                 const past = visits.find((v) => v.landmarkId === l.id);
                 return (
-                  <article key={l.id} className="place-card">
-                    <h3>{l.name}</h3>
+                  <article key={l.id} className={`place-card${questTarget === l.id ? ' is-quest' : ''}`}>
+                    <h3>
+                      {l.name}
+                      {questTarget === l.id && <span className="badge quest-badge" title={chronicle.patron?.quest?.text}>Your quest leads here</span>}
+                    </h3>
                     <p className="place-meta">
                       {l.region && <>{l.region} · </>}
                       <span title={DANGER[l.landDanger].what}>{DANGER[l.landDanger].label}</span>
