@@ -291,9 +291,16 @@ export default function App() {
     const entry = createLogEntry({
       type: 'company-change',
       heroId,
-      payload: { action: 'remove', heroName: hero?.name },
+      // The whole hero, so a removal by mistake can be undone (Bring back).
+      payload: { action: 'remove', heroName: hero?.name, hero },
     });
     await persist(next, entry);
+    if (hero) setStatus({ tone: 'success', text: `${hero.name} has left the company.` });
+  }
+
+  async function handleBringBack(hero: Hero) {
+    await handleAddHero(hero);
+    setStatus({ tone: 'success', text: `${hero.name} is back in the company.` });
   }
 
   /** F1.1 — the full character sheet, edited after creation. Not logged:
@@ -890,6 +897,9 @@ export default function App() {
                     canUndo={lastResourceChange !== null}
                     onAddHero={() => setShowHeroForm(true)}
                     onLoadHero={(file) => void file.text().then(handleImportHero)}
+                    onExportHero={handleExportHero}
+                    removed={lastRemovedHero(log, chronicle)}
+                    onBringBack={(h) => void handleBringBack(h)}
                 />
                 )}
                 {activeHero && (
@@ -1155,4 +1165,15 @@ export default function App() {
       </main>
     </>
   );
+}
+
+/** The hero the last removal took, if the log kept them whole and they have not come back. */
+function lastRemovedHero(log: LogEntry[], chronicle: Chronicle): Hero | null {
+  for (let i = log.length - 1; i >= 0; i--) {
+    const e = log[i];
+    if (e.type !== 'company-change' || e.payload.action !== 'remove') continue;
+    const hero = e.payload.hero as Hero | undefined;
+    return hero && !chronicle.company.some((h) => h.id === hero.id) ? hero : null;
+  }
+  return null;
 }
