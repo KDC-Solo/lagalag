@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sky" cx="50%" cy="20%" r="85%"><stop offset="0" stop-color="#2d3628"/><stop offset="0.55" stop-color="#171b14"/><stop offset="1" stop-color="#0d0f0b"/></radialGradient>
-<clipPath id="tile"><rect width="512" height="512" rx="0"/></clipPath></defs><g clip-path="url(#tile)"><rect width="512" height="512" fill="url(#sky)"/><g transform="translate(51.19999999999999 51.19999999999999) scale(0.8)"><!-- The Lagalag mark, drawn on a 512 square. Original art: a road winding up to a peak under a star. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sky" cx="70%" cy="20%" r="90%"><stop offset="0" stop-color="#2d3628"/><stop offset="0.55" stop-color="#171b14"/><stop offset="1" stop-color="#0d0f0b"/></radialGradient>
+<clipPath id="tile"><rect width="512" height="512" rx="0"/></clipPath></defs><g clip-path="url(#tile)"><rect width="512" height="512" fill="url(#sky)"/><g transform="translate(51.19999999999999 51.19999999999999) scale(0.8)"><!-- The Lagalag mark, drawn on a 512 square. Original art: a road winding up to a peak under the moon. -->
 <g id="art">
   <!-- far ridges -->
   <path d="M-160 380 L-20 318 L120 236 L196 288 L300 222 L380 272 L532 190 L672 160 L672 400 L-160 400 Z" fill="#283023"/>
@@ -11,8 +11,10 @@
   <path d="M-160 372 L-20 366 C120 344 200 378 256 368 C330 354 400 340 532 356 C600 362 640 350 672 356 L672 700 L-160 700 Z" fill="#181d15"/>
   <!-- the road, widening as it comes towards you -->
   <path d="M250 372 C 246 388, 290 396, 300 414 C 316 444, 196 456, 190 560 L 170 700 L 330 700 L 300 560 C 296 470, 352 452, 330 414 C 314 390, 264 388, 262 372 Z" fill="#ece3cf" opacity="0.85"/>
-  <!-- the star -->
-  <circle cx="256" cy="92" r="46" fill="#f2cf72" opacity="0.1"/>
-  <path d="M256 44 L266 82 L304 92 L266 102 L256 140 L246 102 L208 92 L246 82 Z" fill="#f2cf72"/>
+  <!-- the moon, off to one side -->
+  <circle cx="372" cy="112" r="64" fill="#f2cf72" opacity="0.08"/>
+  <circle cx="372" cy="112" r="40" fill="#f2cf72"/>
+  <circle cx="358" cy="102" r="7" fill="#e3bb5c" opacity="0.6"/>
+  <circle cx="384" cy="124" r="5" fill="#e3bb5c" opacity="0.5"/>
 </g>
 </g></g></svg>
