@@ -64,10 +64,17 @@ export default defineConfig({
         short_name: 'Lagalag',
         description:
           'Local-first solo companion for The One Ring 2e — dice, oracle, journeys, chronicle. Unofficial; no licensed content included.',
-        theme_color: '#12140f',
-        background_color: '#12140f',
+        theme_color: '#171b14',
+        background_color: '#171b14',
         display: 'standalone',
-        icons: [],
+        // The Lagalag mark (design/README.md): a rounded tile for desktops,
+        // a full-bleed one for Android's masks.
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
     }),
   ],
