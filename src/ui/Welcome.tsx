@@ -10,6 +10,8 @@ interface Props {
   /** Loading a culture pack is the first step of making a real hero, so
    * it lives here rather than behind a tab. */
   onImportPack: (file: File) => void;
+  /** Any file: a full backup (restored after asking), or a pack or character. */
+  onImportFile: (file: File) => void;
   culturesLoaded: number;
 }
 
@@ -23,7 +25,7 @@ interface Props {
 // doesn't own the books needs to know that *before* investing time, and a
 // visitor who does own them needs to know how much works immediately.
 
-export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportPack, culturesLoaded }: Props) {
+export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportPack, onImportFile, culturesLoaded }: Props) {
   const [name, setName] = useState('');
 
   function submit(e: React.FormEvent) {
@@ -112,6 +114,11 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportP
           <label className="linklike">
             Load a character
             <PackInput onImportPack={onImportPack} label="Load a character" />
+          </label>
+          . Played here before and saved a backup?{' '}
+          <label className="linklike">
+            Restore a backup
+            <PackInput onImportPack={onImportFile} label="Restore a backup" />
           </label>
           .
         </p>

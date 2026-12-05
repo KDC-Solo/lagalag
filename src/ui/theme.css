@@ -4037,3 +4037,4 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
 .patron-quest-text { margin: 0; padding: var(--space-3) var(--space-4); border-left: 3px solid var(--accent); background: var(--bg-elevated); font-family: var(--font-voice); font-style: italic; font-size: 1.15rem; }
 .quest-badge { margin-left: var(--space-2); vertical-align: middle; }
 .place-card.is-quest { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.setup-data, .setup-look { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); align-items: flex-start; }

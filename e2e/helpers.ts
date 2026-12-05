@@ -74,3 +74,9 @@ export async function selectTable(page: Page, name: string) {
   if (!value) throw new Error(`No table option named "${name}"`);
   await select.selectOption(value);
 }
+
+/** Loads a file (pack, backup or character) the way a player does: Setup → Load a file. */
+export async function importFile(page: Page, file: Parameters<import('@playwright/test').Locator['setInputFiles']>[0]) {
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Setup' }).click();
+  await page.getByLabel('Load a file').setInputFiles(file);
+}

@@ -727,26 +727,40 @@ export default function App() {
   const activeDicePack = dicePacks.find((p) => p.id === activeDicePackId) ?? null;
   const hasCompany = chronicle.company.length > 0;
 
-  const importControl = (
-    <>
-      <button className="ghost" onClick={handleExport}>
-        Export
-      </button>
-      <button className="ghost" onClick={() => fileInputRef.current?.click()}>
-        Import
-      </button>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="application/json,.json"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) handleImportFile(file);
-          e.target.value = '';
-        }}
-      />
-    </>
+  // Everything lives only in this browser, so the backup file is the
+  // player's only safety net; Setup is where it lives (not the footer).
+  const dataCard = (
+    <section className="roll-panel setup-data">
+      <h3>Your data</h3>
+      <p className="make-hint">
+        Your heroes, chronicle and loaded packs are saved only in this browser, on this device. Nothing is sent anywhere. Save a
+        backup now and then: if the browser's storage is cleared, or you move to another device, the backup file brings
+        everything back.
+      </p>
+      <div className="toolbar">
+        <button className="primary" onClick={handleExport}>
+          Save a backup
+        </button>
+        <button onClick={() => fileInputRef.current?.click()}>Load a file…</button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          aria-label="Load a file"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleImportFile(file);
+            e.target.value = '';
+          }}
+        />
+      </div>
+      <p className="make-hint">
+        Load a file takes a backup (it asks before replacing everything), a content pack (cultures, places, maps, patrons: these
+        are added to what you have), or a character saved with Export character.
+      </p>
+      <p className="make-hint">{log.length} entries in your chronicle so far.</p>
+    </section>
   );
 
   return (
@@ -815,6 +829,7 @@ export default function App() {
                 onFullSheet={() => setShowHeroForm(true)}
                 onGuidedCreation={cultures.length > 0 ? () => setCreating(true) : undefined}
                 onImportPack={handleImportPack}
+                onImportFile={(file) => void handleImportFile(file)}
                 culturesLoaded={cultures.length}
               />
             )}
@@ -1063,8 +1078,13 @@ export default function App() {
               <>
                 <div className="view-intro">
                   <h2>Setup</h2>
-                  <p>How you like to play: dice, optional rules, your own dice art, and starting over.</p>
+                  <p>How you like to play: dice, optional rules, your own dice art, your data, and starting over.</p>
                 </div>
+                {dataCard}
+                <section className="roll-panel setup-look">
+                  <h3>Look</h3>
+                  <ThemePicker />
+                </section>
                 <section className="roll-panel setup-dice">
                   <h3>Dice</h3>
                   <label className="make-field">
@@ -1110,9 +1130,6 @@ export default function App() {
         )}
 
         <footer className="app-footer">
-          {importControl}
-          <ThemePicker />
-          <span>{log.length} log entries · saved in this browser</span>
           <span className="disclaimer">
             Unofficial fan-made tool · not affiliated with or endorsed by the publishers of{' '}
             <em>The One Ring</em>

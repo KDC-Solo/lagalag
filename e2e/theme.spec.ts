@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { createHero } from './helpers.ts';
+import { createHero, openTab } from './helpers.ts';
+
+// The theme picker lives in Setup.
 
 // Light is the book's identity, so a player must be able to pick it
 // regardless of what their OS says — in both directions.
@@ -7,6 +9,7 @@ import { createHero } from './helpers.ts';
 test('parchment can be forced on a dark-OS device, and persists', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await createHero(page);
+  await openTab(page, 'Setup');
 
   await page.getByLabel('Page').selectOption('light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -21,6 +24,7 @@ test('parchment can be forced on a dark-OS device, and persists', async ({ page 
 test('candlelight can be forced on a light-OS device', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await createHero(page);
+  await openTab(page, 'Setup');
 
   await page.getByLabel('Page').selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -31,6 +35,7 @@ test('candlelight can be forced on a light-OS device', async ({ page }) => {
 test('matching the system removes the override', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await createHero(page);
+  await openTab(page, 'Setup');
   await page.getByLabel('Page').selectOption('light');
   await page.getByLabel('Page').selectOption('system');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'light');

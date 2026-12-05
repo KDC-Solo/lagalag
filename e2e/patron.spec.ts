@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { createHero, openTab } from './helpers.ts';
+import { createHero, openTab, importFile } from './helpers.ts';
 
 // The company's patron and their quests, over invented patrons and an
 // invented landmark: the real ones come from the player's own books.
@@ -17,7 +17,7 @@ const PACK = JSON.stringify({
 
 test('a company takes a patron, asks for a quest, follows it and finishes it', async ({ page }) => {
   await createHero(page, 'Idis');
-  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
+  await importFile(page, { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
   await expect(page.getByText(/2 patrons/)).toBeVisible();
   await openTab(page, 'Places');
 

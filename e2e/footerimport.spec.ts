@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab } from './helpers.ts';
+import { createHero, openTab, importFile } from './helpers.ts';
 
-// The footer's Import takes a content pack as well as a full backup: a pack
+// Setup's Load a file takes a content pack as well as a full backup: a pack
 // merges in and leaves the campaign alone; a backup asks before replacing.
 
 const BESTIARY = JSON.stringify({
@@ -23,11 +23,10 @@ const BESTIARY = JSON.stringify({
   ],
 });
 
-const footerImport = (page: import('@playwright/test').Page) => page.locator('footer input[type="file"]');
 
-test('a content pack through the footer merges and keeps the hero', async ({ page }) => {
+test('a content pack through Setup merges and keeps the hero', async ({ page }) => {
   await createHero(page, 'Ottarr');
-  await footerImport(page).setInputFiles({ name: 'bestiary.json', mimeType: 'application/json', buffer: Buffer.from(BESTIARY) });
+  await importFile(page, { name: 'bestiary.json', mimeType: 'application/json', buffer: Buffer.from(BESTIARY) });
   await expect(page.getByText(/Imported — 1 adversaries/)).toBeVisible();
   await openTab(page, 'Combat');
   await expect(page.getByLabel('Foes from your bestiary').locator('option', { hasText: 'Invented Marsh-thing' })).toHaveCount(1);
@@ -35,7 +34,7 @@ test('a content pack through the footer merges and keeps the hero', async ({ pag
   await expect(page.getByText('Ottarr').first()).toBeVisible();
 });
 
-test('a backup through the footer asks, then restores', async ({ page }) => {
+test('a backup through Setup asks, then restores', async ({ page }) => {
   await createHero(page, 'Ottarr');
   const backup = JSON.stringify({
     format: 'lagalag',
@@ -58,7 +57,23 @@ test('a backup through the footer asks, then restores', async ({ page }) => {
   });
   let asked = '';
   page.once('dialog', (d) => { asked = d.message(); void d.accept(); });
-  await footerImport(page).setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+  await importFile(page, { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
   await expect(page.getByText('Everything restored from your backup file.')).toBeVisible();
   expect(asked).toContain('full backup');
+});
+
+test('a backup made in Setup restores from the welcome screen of a fresh browser', async ({ page, browser }) => {
+  await createHero(page, 'Rhosgar');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Setup' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()]);
+  const text = await (await download.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'));
+
+  const fresh = await browser.newContext();
+  const other = await fresh.newPage();
+  await other.goto('/');
+  other.once('dialog', (d) => void d.accept());
+  await other.getByLabel('Restore a backup').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+  await expect(other.getByText('Everything restored from your backup file.')).toBeVisible();
+  await expect(other.locator('.sheet')).toContainText('Rhosgar');
+  await fresh.close();
 });

@@ -32,7 +32,10 @@ test('turning 3D on never blocks the roll from resolving (F7.2)', async ({ page 
   // Whether the simulation loads, fails, or is still fetching its assets,
   // a result must appear — the numeric path backs every outcome.
   await expect(page.getByText(/total \d+ vs TN/)).toBeVisible({ timeout: 15000 });
-  await expect(page.getByText(/\d+ log entries/)).toBeVisible();
+  // And the roll was written to the chronicle (Setup counts its entries).
+  await page.getByRole('button', { name: 'Put the dice away' }).first().click();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Setup' }).click();
+  await expect(page.getByText(/[1-9]\d* entries in your chronicle/)).toBeVisible();
 });
 
 test('the quality setting persists across a reload (F7.5)', async ({ page }) => {

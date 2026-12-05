@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHero, openTab } from './helpers.ts';
+import { createHero, openTab, importFile } from './helpers.ts';
 
 // A journey over an invented map and hex grid: the real grid comes from the
 // player's own Loremaster map and never enters the repo.
@@ -25,7 +25,7 @@ const PACK = JSON.stringify({
 test('a journey: plan it on the hex map, march, meet events, arrive', async ({ page }) => {
   test.setTimeout(120_000);
   await createHero(page, 'Idis');
-  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
+  await importFile(page, { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
   await expect(page.getByText(/Imported/)).toBeVisible();
   await openTab(page, 'Journey');
   await expect(page.getByRole('heading', { name: 'The Road' })).toBeVisible();
@@ -62,7 +62,7 @@ test('a journey: plan it on the hex map, march, meet events, arrive', async ({ p
 
 test('going to a far landmark asks how: a journey, one Travel roll, or just go', async ({ page }) => {
   await createHero(page, 'Idis');
-  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
+  await importFile(page, { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(PACK) });
   await expect(page.getByText(/Imported/)).toBeVisible();
   await openTab(page, 'Places');
 
@@ -94,7 +94,7 @@ test('a new company is asked where its story begins: its safe haven', async ({ p
   const pack = JSON.parse(PACK);
   pack.maps[0].havens = [{ name: 'Invented Inn', x: 0.15, y: 0.25, recommended: true, note: 'Where the invented roads cross.' }];
   await createHero(page, 'Idis');
-  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
+  await importFile(page, { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
   await expect(page.getByText(/Imported/)).toBeVisible();
   await openTab(page, 'Places');
   await expect(page.getByRole('heading', { name: 'Where does your story begin?' })).toBeVisible();
@@ -121,7 +121,7 @@ test('a company already on the map is still asked where home is, and can change 
     { name: 'Second Hall', x: 0.5, y: 0.5 },
   ];
   await createHero(page, 'Idis');
-  await page.locator('footer input[type="file"]').setInputFiles({ name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
+  await importFile(page, { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack)) });
   await expect(page.getByText(/Imported/)).toBeVisible();
   await openTab(page, 'Places');
   // Going somewhere first puts the company on the map before it has a home.

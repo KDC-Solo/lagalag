@@ -19,6 +19,11 @@ function load(): ThemeChoice {
   return stored === 'light' || stored === 'dark' ? stored : 'system';
 }
 
+/** Applied before first paint (main.tsx), so the choice holds wherever the picker is. */
+export function applySavedTheme(): void {
+  applyTheme(load());
+}
+
 export function applyTheme(choice: ThemeChoice): void {
   const root = document.documentElement;
   if (choice === 'system') root.removeAttribute('data-theme');
