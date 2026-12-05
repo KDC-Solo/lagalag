@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { changeResource, recordSkillRoll, spendHopeIfUsed } from '../engine/actions.ts';
 import { createCombat, foeFromTemplate, type Combat } from '../engine/combat.ts';
+import { preferredFoeTactics } from './foeTacticsPref.ts';
 import {
   attemptReveal,
   availableChoices,
@@ -934,6 +935,7 @@ function StepView({
               heroIds: chronicle.company.map((h) => h.id),
               foes: foes.map((f) => foeFromTemplate(f)),
               openingVolleys: volleys ?? step.volleys ?? 1,
+              foeTactics: preferredFoeTactics(),
             });
             const situationId = visit.queue[0]?.situationId ?? '';
             void save({ ...completeStep(landmark, visit), fight: { combatId: combat.id, situationId } }, [

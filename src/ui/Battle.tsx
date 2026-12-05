@@ -1,3 +1,25 @@
+import {
+  afterToughness,
+  canSpendHate,
+  chooseFoeSpecials,
+  CONDITION_LABEL,
+  dodgesAttack,
+  FELL_PLAYED,
+  FOE_TACTICS,
+  hasFell,
+  landBlowOnFoe,
+  parseFellAbilities,
+  planFoeAttack,
+  planFoeProtection,
+  relevantConditions,
+  roundStartLosses,
+  shrugsOffWound,
+  spendHate,
+  willSpendHate,
+  worseWoundFace,
+  type FoeTactics,
+} from '../engine/foeTactics.ts';
+import { preferredFoeTactics, savePreferredFoeTactics } from './foeTacticsPref.ts';
 import { useState } from 'react';
 import { DiceGroup, FeatChip, SuccessChip } from './DieChips.tsx';
 import { changeResource, recordCombatEvent, recordSkillRoll, setResource, spendHopeIfUsed } from '../engine/actions.ts';
@@ -18,7 +40,6 @@ import {
   foeFromTemplate,
   foeHitDamage,
   foePiercing,
-  foeSpecials,
   gripChoice,
   heroAttackModifiers,
   heroAttackTn,
@@ -125,6 +146,7 @@ export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, on
             New to fights? Practise with a coach
           </button>
         )}
+        {combat.status === 'in-progress' && <FoeTacticsControl combat={combat} apply={apply} />}
       </header>
 
       <div className="battlefield">
@@ -308,12 +330,7 @@ function FoeCard({ combat, foe, heroOf, picture }: { combat: Combat; foe: Foe; h
           .map((a) => `${a.name} ${a.rating} (${a.damage}/${a.injury}${a.specials.length ? `, ${a.specials.join(', ')}` : ''})`)
           .join(' · ')}
       </p>
-      {foe.fellAbilities && (
-        <details className="make-more">
-          <summary>What it can do</summary>
-          <p>{foe.fellAbilities}</p>
-        </details>
-      )}
+      {foe.fellAbilities && <FellList foe={foe} />}
       {(foe.shaken || foe.penalty > 0) && (
         <div className="combatant-flags">
           {foe.shaken && <span className="badge">Shaken (Weary)</span>}
@@ -321,6 +338,90 @@ function FoeCard({ combat, foe, heroOf, picture }: { combat: Combat; foe: Foe; h
         </div>
       )}
     </article>
+  );
+}
+
+/** Its Fell Abilities, each marked with whether the app plays it or the player must. */
+function FellList({ foe }: { foe: Foe }) {
+  const abilities = parseFellAbilities(foe.fellAbilities);
+  if (abilities.length === 0) {
+    return (
+      <details className="make-more">
+        <summary>What it can do</summary>
+        <p>{foe.fellAbilities}</p>
+      </details>
+    );
+  }
+  const played = abilities.filter((a) => a.key);
+  return (
+    <details className="make-more">
+      <summary>
+        What it can do{played.length > 0 && ` · the app plays ${played.length} of ${abilities.length}`}
+      </summary>
+      <ul className="fell-list">
+        {abilities.map((a) => (
+          <li key={a.name} className={a.key ? 'is-played' : 'is-yours'}>
+            <b>{a.name}</b>{' '}
+            <span className="fell-tag">{a.key ? 'the app plays this' : 'yours to play'}</span>
+            <span className="fell-text">{a.key ? FELL_PLAYED[a.key] : a.text}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** How hard the foes play, and the conditions their abilities answer to; changeable mid-fight. */
+function FoeTacticsControl({ combat, apply }: { combat: Combat; apply: (c: Combat, e: LogEntry[]) => void }) {
+  const tactics = combat.foeTactics ?? 'book';
+  const conditions = relevantConditions(combat);
+  return (
+    <details className="make-more foe-tactics">
+      <summary>
+        Foes fight: <b>{FOE_TACTICS[tactics].label}</b>
+      </summary>
+      <p className="make-hint-plain">
+        Playing alone, you have no Loremaster to make the foes' choices: whether to spend Hate for an extra die or an ability,
+        and what their sixes do. The app makes them, as hard as you choose.
+      </p>
+      <div className="visit-actions" role="radiogroup" aria-label="How hard the foes fight">
+        {(Object.keys(FOE_TACTICS) as FoeTactics[]).map((t) => (
+          <button
+            key={t}
+            className="choice"
+            role="radio"
+            aria-checked={t === tactics}
+            onClick={() => {
+              if (t === tactics) return;
+              savePreferredFoeTactics(t);
+              apply({ ...combat, foeTactics: t }, [recordCombatEvent(combat.id, null, FOE_TACTICS[t].logLine)]);
+            }}
+          >
+            <span className="choice-name">
+              {t === tactics ? '● ' : '○ '}
+              {FOE_TACTICS[t].label}
+            </span>
+            <span className="choice-blurb">{FOE_TACTICS[t].teach}</span>
+          </button>
+        ))}
+      </div>
+      {conditions.length > 0 && (
+        <fieldset className="foe-conditions">
+          <legend className="label-caps">Where you fight</legend>
+          {conditions.map((k) => (
+            <label key={k} className="battle-check">
+              <input
+                type="checkbox"
+                checked={combat.conditions?.[k] ?? false}
+                onChange={(e) => apply({ ...combat, conditions: { ...{ dark: false, sunlight: false, fire: false }, ...combat.conditions, [k]: e.target.checked } }, [])}
+              />
+              {CONDITION_LABEL[k]}
+            </label>
+          ))}
+          <p className="make-hint">Some of these foes fight better or worse for it: see What it can do on their cards.</p>
+        </fieldset>
+      )}
+    </details>
   );
 }
 
@@ -592,6 +693,8 @@ function AttackFlow({
   const rank = brawling ? Math.max(0, ...Object.values(hero.combatProficiencies)) : (hero.combatProficiencies[prof] ?? 0);
   const notes = [...heroAttackModifiers(combat, ch, ranged, escaping), ...(brawling ? [{ dice: -1, why: 'Brawling: dagger, club or bare hands' }] : [])];
   const delta = notes.reduce((s, n) => s + n.dice, 0);
+  // Snake-like Speed: the foe may spend Hate to make this attack Ill-favoured.
+  const dodge = dodgesAttack(combat, foe);
 
   if (!result) {
     return (
@@ -629,13 +732,21 @@ function AttackFlow({
           <b>TN {tn}</b>: your Strength TN {strengthTn} plus {foe.name}'s Parry {foe.parry}.
         </p>
         <DiceNotes notes={notes} />
+        {dodge && (
+          <p className="make-hint-plain">
+            {foe.name} spends 1 Hate on its <b>Snake-like Speed</b>: your attack is <b>Ill-favoured</b> (two Feat dice, keep the
+            worse).
+          </p>
+        )}
         <RollPanel
+          key={`${foe.id}-${dodge}`}
           hero={hero}
           companySize={chronicle.company.length}
           diceInputMode={chronicle.diceInputMode}
           dicePack={dicePack}
           skillOptions={{ [prof]: rank }}
           skillLabel="Weapon skill"
+          initialFavourMode={dodge ? 'ill-favoured' : undefined}
           initialAttribute="strength"
           initialTargetNumber={tn}
           successDiceDelta={delta}
@@ -655,9 +766,10 @@ function AttackFlow({
   // Hope spent on the attack is taken in the same save (core p.18).
   const hope = spendHopeIfUsed(chronicle, hero.id, r, combat.id);
   const entry = rollEntry;
-  const finishAttack = (c: Combat, entries: LogEntry[]) => onDone(c, [...hope.entries, ...entries], hope.chronicle);
+  const dodged = dodge ? [recordCombatEvent(combat.id, hero.id, `${foe.name} spends 1 Hate on its Snake-like Speed: the attack is Ill-favoured.`)] : [];
+  const finishAttack = (c: Combat, entries: LogEntry[]) => onDone(c, [...hope.entries, ...dodged, ...entries], hope.chronicle);
   // Bonus dice from a task are used up by this attack.
-  const base = updateHero(combat, ch.heroId, ranged || !ch.nextAttackRangedOnly ? { nextAttackDice: 0, nextAttackRangedOnly: false } : {});
+  const base = updateHero(dodge ? spendHate(combat, foe.id) : combat, ch.heroId, ranged || !ch.nextAttackRangedOnly ? { nextAttackDice: 0, nextAttackRangedOnly: false } : {});
 
   const dice = <RolledDice result={r} />;
 
@@ -773,15 +885,19 @@ function SpecialsAndStrike({
   thrust: boolean;
   onStrike: (c: Combat, e: LogEntry[]) => void;
 }) {
-  const [protection, setProtection] = useState<{ r: SkillRollResult; hate: boolean } | null>(null);
+  const [protection, setProtection] = useState<{ r: SkillRollResult; why: string | null } | null>(null);
   const injury = weaponInjury(weapon, twoHanded);
 
   function strike() {
-    let next = damageFoe(combat, foe.id, damage, false);
+    const unarmed = weapon.proficiency.toLowerCase() === 'brawling' && /unarmed/i.test(weapon.name);
+    // The blow lands; the foe's toughness has its say (foeTactics.ts).
+    const blow = landBlowOnFoe(combat, foe.id, damage, unarmed);
+    let next = blow.combat;
     next = updateHero(next, hero.id, { parryBonus: (combat.heroes.find((h) => h.heroId === hero.id)?.parryBonus ?? 0) + hitParry });
     if (thrust) next = updateFoe(next, foe.id, { penalty: foe.penalty + 1 });
     const entries = [
       recordCombatEvent(combat.id, hero.id, `${hero.name} hits ${foe.name} with ${weapon.name} for ${damage} Endurance${spent.length ? ` (${spent.map((s) => SPECIAL_LABEL[s].label).join(', ')})` : ''}.`),
+      ...blow.notes.map((n) => recordCombatEvent(combat.id, hero.id, n)),
     ];
     const after = next.foes.find((f) => f.id === foe.id)!;
     if (after.status !== 'active') {
@@ -789,23 +905,33 @@ function SpecialsAndStrike({
       onStrike(next, entries);
       return;
     }
-    if (!piercing) {
+    if (!piercing && !blow.forcePiercing) {
       onStrike(next, entries);
       return;
     }
     // Piercing Blow: the foe rolls Protection against the weapon's Injury,
-    // spending Hate for a die when it can (Strider p.15: a clear advantage).
-    const canHate = after.hate > 0 && after.hateSpent < after.might;
-    const feat = foeFace(combat, rollFeatDie());
-    const dice = Array.from({ length: Math.max(0, after.armour + (canHate ? 1 : 0) - after.penalty) }, rollSuccessDie);
-    const r = resolveSkillRoll({ featDice: [feat], favourMode: 'normal', successDice: dice, targetNumber: injury, weary: after.hate === 0 || after.shaken });
-    let resolved = canHate ? updateFoe(next, foe.id, { hate: after.hate - 1, hateSpent: after.hateSpent + 1 }) : next;
-    entries.push(recordCombatEvent(combat.id, hero.id, `Piercing Blow! ${foe.name} rolls Protection: ${r.total} against Injury ${injury}${canHate ? ' (spending 1 Hate)' : ''} — ${r.success ? 'it holds' : 'Wounded'}.`));
+    // spending Hate on it as its difficulty says (Strider p.15).
+    const prot = planFoeProtection(next, after, hero);
+    const raws = prot.favoured ? [rollFeatDie(), rollFeatDie()] : [rollFeatDie()];
+    const dice = Array.from({ length: Math.max(0, after.armour + prot.extraDice - after.penalty) }, rollSuccessDie);
+    const r = resolveSkillRoll({ featDice: raws.map((f) => foeFace(combat, f)), favourMode: prot.favoured ? 'favoured' : 'normal', successDice: dice, targetNumber: injury, weary: after.hate === 0 || after.shaken });
+    let resolved = prot.hate ? spendHate(next, foe.id) : next;
+    entries.push(recordCombatEvent(combat.id, hero.id, `Piercing Blow! ${foe.name} rolls Protection: ${r.total} against Injury ${injury}${prot.why ? ` (${prot.why})` : ''} — ${r.success ? 'it holds' : 'Wounded'}.`));
     if (!r.success) {
-      resolved = damageFoe(resolved, foe.id, 0, true);
-      if (resolved.foes.find((f) => f.id === foe.id)?.status !== 'active') entries.push(recordCombatEvent(combat.id, hero.id, `${foe.name} is slain.`));
+      if (shrugsOffWound(resolved, resolved.foes.find((f) => f.id === foe.id)!)) {
+        resolved = spendHate(resolved, foe.id);
+        entries.push(recordCombatEvent(combat.id, hero.id, `${foe.name} is Deathless: it spends 1 Hate and the Wound closes.`));
+      } else {
+        resolved = damageFoe(resolved, foe.id, 0, true);
+        if (resolved.foes.find((f) => f.id === foe.id)?.status !== 'active') entries.push(recordCombatEvent(combat.id, hero.id, `${foe.name} is slain.`));
+      }
     }
-    setProtection({ r, hate: canHate });
+    if (blow.forcePiercing) {
+      resolved = afterToughness(resolved, foe.id);
+      const still = resolved.foes.find((f) => f.id === foe.id)!;
+      if (still.status === 'active') entries.push(recordCombatEvent(combat.id, hero.id, `${foe.name} still stands, its Endurance back to ${still.endurance}.`));
+    }
+    setProtection({ r, why: prot.why });
     setPending({ next: resolved, entries });
   }
   const [pending, setPending] = useState<{ next: Combat; entries: LogEntry[] } | null>(null);
@@ -814,9 +940,14 @@ function SpecialsAndStrike({
     return (
       <div className="attack-flow">
         <p className="visit-narration">
-          Piercing Blow! {foe.name} rolls Protection, {foe.armour} dice{protection.hate ? ' plus 1 for Hate' : ''}, against your weapon's
+          Piercing Blow! {foe.name} rolls Protection, {foe.armour} dice{protection.why ? ` (${protection.why})` : ''}, against your weapon's
           Injury {injury}: <b>{protection.r.total}</b>. {protection.r.success ? 'Its armour holds.' : 'It is Wounded!'}
         </p>
+        <ul className="battle-notes">
+          {pending.entries.slice(1).map((e) => (
+            <li key={e.id}>{e.prose}</li>
+          ))}
+        </ul>
         <button className="primary" onClick={() => onStrike(pending.next, pending.entries)}>
           Continue
         </button>
@@ -894,8 +1025,15 @@ function TaskFlow({
     if (kind === 'intimidate') {
       const reach = icons >= 2 ? Infinity : icons === 1 ? 2 : 1;
       let next = combat;
-      for (const f of activeFoes(combat)) if (f.might <= reach) next = updateFoe(next, f.id, { shaken: true });
-      return { next, text: `${hero.name}'s fury shakes the foes: ${reach === Infinity ? 'all of them' : `those of Might ${reach} or less`} are Weary this round.` };
+      const craven: string[] = [];
+      for (const f of activeFoes(combat)) {
+        if (f.might > reach) continue;
+        // Craven: shaken, it also loses a point of Hate.
+        const loses = !!hasFell(f, 'craven') && f.hate > 0;
+        if (loses) craven.push(f.name);
+        next = updateFoe(next, f.id, { shaken: true, ...(loses ? { hate: f.hate - 1 } : {}) });
+      }
+      return { next, text: `${hero.name}'s fury shakes the foes: ${reach === Infinity ? 'all of them' : `those of Might ${reach} or less`} are Weary this round.${craven.length ? ` ${craven.join(' and ')}, craven, also lose${craven.length === 1 ? 's' : ''} 1 Hate.` : ''}` };
     }
     if (kind === 'rally') {
       const reach: CombatStance[] = icons >= 2 ? ['forward', 'open', 'defensive'] : icons === 1 ? ['forward', 'open'] : ['forward'];
@@ -995,18 +1133,23 @@ function FoeTurn({
   apply: (c: Combat, e: LogEntry[], ch?: Chronicle) => void;
 }) {
   const head = combat.foeQueue[0];
-  const [spendHate, setSpendHate] = useState(false);
   const [attackName, setAttackName] = useState('');
   const [roll, setRoll] = useState<SkillRollResult | null>(null);
   const [rawFace, setRawFace] = useState<ReturnType<typeof rollFeatDie> | null>(null);
   const [stage, setStage] = useState<'roll' | 'hit' | 'protection' | 'done'>('roll');
-  const [taken, setTaken] = useState<{ chronicle: Chronicle; combat: Combat; entries: LogEntry[]; injury: number } | null>(null);
+  const [taken, setTaken] = useState<{ chronicle: Chronicle; combat: Combat; entries: LogEntry[]; injury: number; crush: boolean } | null>(null);
 
   if (!head) {
     return (
       <div className="battle-panel">
         <p className="make-teach">The foes have acted.</p>
-        <button className="primary" onClick={() => apply(endRound(combat), [])}>
+        <button
+          className="primary"
+          onClick={() => {
+            const { combat: next, notes } = roundStartLosses(endRound(combat));
+            apply(next, notes.map((n) => recordCombatEvent(combat.id, null, n)));
+          }}
+        >
           {combat.phase === 'volleys' && combat.volleysLeft > 1 ? 'Next volley' : combat.phase === 'volleys' ? 'Close to fighting distance' : 'Next round'}
         </button>
       </div>
@@ -1031,22 +1174,23 @@ function FoeTurn({
   const usable = foe.attacks.filter((a) => (combat.phase === 'volleys' || ch.stance === 'rearward' ? a.ranged : true));
   const attack: FoeAttack = usable.find((a) => a.name === attackName) ?? bestAttack(combat, foe, ch) ?? usable[0];
   const tn = heroParry(combat, hero, ch);
-  const notes = foeAttackModifiers(combat, foe, ch, attack);
-  const canHate = foe.hate > 0 && foe.hateSpent < foe.might;
-  if (spendHate && canHate) notes.push({ dice: 1, why: `${foe.name} spends 1 Hate` });
+  // The foe's choices, made at the chosen difficulty (foeTactics.ts).
+  const plan = planFoeAttack(combat, foe, hero);
+  const notes = [...foeAttackModifiers(combat, foe, ch, attack), ...plan.notes];
   const delta = notes.reduce((s, n) => s + n.dice, 0);
   const weary = foe.hate === 0 || foe.shaken;
 
   function rollIt() {
-    const raw = rollFeatDie();
-    const face = foeFace(combat, raw);
+    const raws = plan.favoured ? [rollFeatDie(), rollFeatDie()] : [rollFeatDie()];
     const dice = Array.from({ length: Math.max(0, attack.rating + delta) }, rollSuccessDie);
-    setRawFace(raw);
-    setRoll(resolveSkillRoll({ featDice: [face], favourMode: 'normal', successDice: dice, targetNumber: tn, weary }));
+    const r = resolveSkillRoll({ featDice: raws.map((f) => foeFace(combat, f)), favourMode: plan.favoured ? 'favoured' : 'normal', successDice: dice, targetNumber: tn, weary });
+    // Show the die as rolled: the one kept, read back from the Enemy's side.
+    setRawFace(foeFace(combat, r.featDieUsed));
+    setRoll(r);
     setStage('hit');
   }
 
-  const afterHate = spendHate && canHate ? updateFoe(combat, foe.id, { hate: foe.hate - 1, hateSpent: foe.hateSpent + 1 }) : combat;
+  const afterHate = plan.hate ? spendHate(combat, foe.id) : combat;
   // The attack on a protected hero has been made: the protection is used.
   const afterProtect = ch.protectedDice > 0 ? updateHero(afterHate, ch.heroId, { protectedDice: 0 }) : afterHate;
 
@@ -1077,13 +1221,10 @@ function FoeTurn({
           {weary && ' — it is Weary, so 1-3 on its dice count as nothing'}.
         </p>
         <DiceNotes notes={notes} />
-        {canHate && (
-          <label className="battle-check">
-            <input type="checkbox" checked={spendHate} onChange={(e) => setSpendHate(e.target.checked)} />
-            Spend 1 of its {foe.hate} Hate for an extra die (you decide for the foe; Strider Mode says it uses what gives a clear
-            advantage)
-          </label>
-        )}
+        {plan.favoured && <p className="make-hint-plain">Its roll is <b>Favoured</b> ({plan.favouredWhy.join(', ')}): it rolls two Feat dice and keeps the better.</p>}
+        <p className="make-hint">
+          {FOE_TACTICS[combat.foeTactics ?? 'book'].label}: {plan.hate ? `it spends 1 of its ${foe.hate} Hate.` : canSpendHate(foe) ? `it keeps its ${foe.hate} Hate.` : foe.hate === 0 ? 'it has no Hate left.' : 'it has spent all the Hate it may this round.'}
+        </p>
         <button className="primary" onClick={rollIt}>
           Roll its attack
         </button>
@@ -1106,13 +1247,14 @@ function FoeTurn({
         </div>
       );
     }
-    const specials = foeSpecials(attack, roll.sixCount);
+    const heroHasShield = !ch.shieldBroken && (hero.armour ?? []).some((a) => a.slot === 'shield' && !/\(/.test(a.name));
+    const specials = chooseFoeSpecials(combat.foeTactics ?? 'book', attack, roll.sixCount, { face: roll.featDieUsed, heroHasShield });
     const damage = foeHitDamage(foe, attack, specials);
     const piercing = foePiercing(roll.featDieUsed, specials.includes('Pierce'));
     const elf = adjustResourceChange(hero, 'endurance', -damage, { injury: true });
     const fullLoss = -elf.delta;
     const halved = knockbackLoss(fullLoss);
-    const breaks = specials.includes('Break Shield') && !ch.shieldBroken && (hero.armour ?? []).some((a) => a.slot === 'shield' && !/\(/.test(a.name));
+    const breaks = specials.includes('Break Shield') && heroHasShield;
 
     function take(knockback: boolean) {
       const loss = knockback ? halved : fullLoss;
@@ -1133,7 +1275,13 @@ function FoeTurn({
         entries.push(recordCombatEvent(combat.id, hero.id, `${hero.name} drops, unconscious.`));
       }
       if (piercing) {
-        setTaken({ chronicle: nextCh, combat: c, entries, injury: attack.injury });
+        const strength = hasFell(foe, 'horrible-strength');
+        const crush = !!strength && willSpendHate(c.foeTactics ?? 'book', c.foes.find((f) => f.id === foe.id)!);
+        if (crush) {
+          c = spendHate(c, foe.id);
+          entries.push(recordCombatEvent(combat.id, hero.id, `${foe.name} spends 1 Hate on its ${strength!.name}: ${hero.name}'s Protection roll is Ill-favoured.`));
+        }
+        setTaken({ chronicle: nextCh, combat: c, entries, injury: attack.injury, crush });
         setStage('protection');
       } else {
         apply(pop(c), entries, nextCh);
@@ -1177,6 +1325,7 @@ function FoeTurn({
           <b>Piercing Blow.</b> Roll <b>Protection</b>: a Feat die plus a die for each point of your armour ({dice}), against the
           weapon's Injury, <b>TN {taken.injury}</b>
           {bonus > 0 && ` (lowered by ${bonus} for close-fitting armour)`}. Fail, and you are Wounded.
+          {taken.crush && <> Its {hasFell(foe, 'horrible-strength')?.name} makes the roll <b>Ill-favoured</b>: two Feat dice, keep the worse.</>}
         </p>
         <RollPanel
           hero={hurt}
@@ -1186,6 +1335,7 @@ function FoeTurn({
           skillOptions={{ Protection: dice }}
           skillLabel="Roll"
           initialTargetNumber={taken.injury - bonus}
+          initialFavourMode={taken.crush ? 'ill-favoured' : undefined}
           oneShot
           onResolved={({ skillName, result, inputMode }) => {
             const hope = spendHopeIfUsed(taken.chronicle, hero.id, result, combat.id);
@@ -1197,8 +1347,8 @@ function FoeTurn({
               return;
             }
             const latest = hope.chronicle.company.find((h) => h.id === hero.id) ?? hurt;
-            const wounded = woundHero(hope.chronicle, taken.combat, latest, combat.id);
-            setTaken({ chronicle: wounded.chronicle, combat: wounded.combat, entries: [...entries, ...wounded.entries], injury: taken.injury });
+            const wounded = woundHero(hope.chronicle, taken.combat, latest, combat.id, !!hasFell(foe, 'deadly-wound'));
+            setTaken({ ...taken, chronicle: wounded.chronicle, combat: wounded.combat, entries: [...entries, ...wounded.entries] });
             setStage('done');
           }}
         />
@@ -1240,7 +1390,7 @@ function FoeDice({ raw, result }: { raw: ReturnType<typeof rollFeatDie>; result:
 /** A failed Protection roll (core p.101): the first Wound is rolled for
  * severity; a second leaves the hero Dying. Variant rules (an Elf-lord's)
  * take precedence. */
-function woundHero(chronicle: Chronicle, combat: Combat, hero: Hero, combatId: string): { chronicle: Chronicle; combat: Combat; entries: LogEntry[] } {
+function woundHero(chronicle: Chronicle, combat: Combat, hero: Hero, combatId: string, deadly = false): { chronicle: Chronicle; combat: Combat; entries: LogEntry[] } {
   const entries: LogEntry[] = [];
   const setHero = (patch: Partial<Hero>) => ({ ...chronicle, company: chronicle.company.map((h) => (h.id === hero.id ? { ...h, ...patch } : h)) });
   if (heroEffects(hero).resilientWounds) {
@@ -1266,7 +1416,9 @@ function woundHero(chronicle: Chronicle, combat: Combat, hero: Hero, combatId: s
     entries.push(r.logEntry, recordCombatEvent(combatId, hero.id, `${hero.name} is Wounded a second time: unconscious and Dying. A HEALING roll within the hour, or they die.`));
     return { chronicle: { ...r.chronicle, company: r.chronicle.company.map((h) => (h.id === hero.id ? { ...h, dying: true } : h)) }, combat: updateHero(combat, hero.id, { out: 'dying' }), entries };
   }
-  const severity = woundSeverity(rollFeatDie());
+  // Deadly Wound: the severity is rolled Ill-favoured (the worse of two).
+  const severity = woundSeverity(deadly ? worseWoundFace(rollFeatDie(), rollFeatDie()) : rollFeatDie());
+  if (deadly) entries.push(recordCombatEvent(combatId, hero.id, `The wound is a Deadly Wound: its severity is rolled Ill-favoured.`));
   if (severity.kind === 'moderate') {
     entries.push(recordCombatEvent(combatId, hero.id, `${hero.name} is Wounded — a Moderate Injury: it will mend when the fight is over.`));
     return { chronicle: setHero({ wounded: true }), combat: updateHero(combat, hero.id, { moderateWound: true }), entries };
@@ -1474,6 +1626,7 @@ function BattleSetup({
                 heroIds: chronicle.company.map((h) => h.id),
                 foes,
                 openingVolleys: volleys,
+                foeTactics: preferredFoeTactics(),
               }),
             )
           }

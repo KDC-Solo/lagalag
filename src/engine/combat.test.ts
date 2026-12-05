@@ -14,7 +14,6 @@ import {
   foeFromTemplate,
   foeHitDamage,
   foePiercing,
-  foeSpecials,
   heroAttackModifiers,
   heroAttackTn,
   heroParry,
@@ -171,10 +170,8 @@ describe('foes attack (core p.98-99, 143-144; Strider p.15)', () => {
     expect(foePiercing(7, true)).toBe(false);
   });
 
-  it('spend icons on Heavy Blow unless the attack lists its own (Strider p.15)', () => {
+  it('a Heavy Blow adds the foe’s Attribute level', () => {
     const orc = foeFromTemplate(orcT);
-    expect(foeSpecials(orc.attacks[0], 2)).toEqual(['Heavy Blow', 'Heavy Blow']);
-    expect(foeSpecials(foeFromTemplate(trollT).attacks[0], 3)).toEqual(['Break Shield', 'Seize', 'Break Shield']);
     expect(foeHitDamage(orc, orc.attacks[0], ['Heavy Blow'])).toBe(4 + 4);
   });
 

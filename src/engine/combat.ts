@@ -10,6 +10,7 @@ import type { FeatDieFace } from './dice.ts';
 import type { AdversaryTemplate, Weapon } from './gear.ts';
 import { shieldParry } from './gear.ts';
 import type { Hero } from './types.ts';
+import { NO_CONDITIONS, type BattleConditions, type FoeTactics } from './foeTactics.ts';
 
 // ── Stances (core p.95-96, Strider Mode p.15) ─────────────────────────
 
@@ -134,6 +135,10 @@ export interface Combat {
   /** Read the Feat die the Enemy's way for foes (core p.144 option):
    * the Eye is their best result, the rune their worst. */
   flipFoeFeat: boolean;
+  /** How hard the foes play their choices (foeTactics.ts). */
+  foeTactics: FoeTactics;
+  /** Darkness, sunlight, fire: what some Fell Abilities answer to. */
+  conditions: BattleConditions;
 }
 
 // ── Creating a fight ───────────────────────────────────────────────────
@@ -174,7 +179,7 @@ export function foeFromTemplate(t: AdversaryTemplate): Foe {
   };
 }
 
-export function createCombat(input: { name: string; heroIds: string[]; foes: Foe[]; openingVolleys?: number }): Combat {
+export function createCombat(input: { name: string; heroIds: string[]; foes: Foe[]; openingVolleys?: number; foeTactics?: FoeTactics }): Combat {
   const volleys = Math.max(0, input.openingVolleys ?? 0);
   return {
     id: crypto.randomUUID(),
@@ -204,6 +209,8 @@ export function createCombat(input: { name: string; heroIds: string[]; foes: Foe
     foes: input.foes,
     foeQueue: [],
     flipFoeFeat: true,
+    foeTactics: input.foeTactics ?? 'book',
+    conditions: NO_CONDITIONS,
   };
 }
 
@@ -430,14 +437,6 @@ export function foePiercing(face: FeatDieFace, pierce: boolean): boolean {
   if (face === 'rune') return true;
   if (face === 'eye') return false;
   return Math.min(10, face + (pierce ? 2 : 0)) >= 10;
-}
-
-/** Strider p.15: spend Success icons on Heavy Blow unless the attack lists
- * its own special damage — then on those, one per icon in order. */
-export function foeSpecials(attack: FoeAttack, icons: number): string[] {
-  if (icons <= 0) return [];
-  const own = attack.specials;
-  return Array.from({ length: icons }, (_, i) => (own.length > 0 ? own[i % own.length] : 'Heavy Blow'));
 }
 
 export function foeHitDamage(foe: Foe, attack: FoeAttack, specials: string[]): number {

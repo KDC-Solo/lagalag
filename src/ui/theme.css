@@ -4176,3 +4176,18 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
   background: var(--bg-elevated);
 }
 .roster-confirm p { margin: 0 0 var(--space-2); }
+
+/* How the foes fight: the difficulty and the conditions, in the battle head. */
+.foe-tactics { margin-top: var(--space-2); }
+.foe-tactics summary b { color: var(--gold-text); }
+.foe-tactics .choice[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.foe-conditions { border: 0; padding: 0; margin: var(--space-2) 0 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; }
+.foe-conditions .make-hint { flex-basis: 100%; margin: 0; }
+/* A foe's Fell Abilities, each marked as the app's or the player's to play. */
+.fell-list { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.fell-list li { display: grid; gap: 2px; }
+.fell-tag { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.fell-list .is-played .fell-tag { color: var(--success); }
+.fell-list .is-yours .fell-tag { color: var(--gold-text); }
+.fell-text { font-size: 0.88rem; color: var(--fg-muted); }
+.battle-notes { margin: 0 0 var(--space-2); padding-left: 1.2rem; font-size: 0.9rem; color: var(--fg-muted); }
