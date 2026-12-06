@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // cultures come from the player's own books and never enter the repo.
 const EXAMPLE_PACK = fileURLToPath(new URL('../examples/culture-pack.example.json', import.meta.url));
 
-test('a new player loads cultures first, then is walked through creation', async ({ page }) => {
+test('a new player loads cultures first, then is walked through creation', async ({ page, isMobile }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'The road goes ever on.' })).toBeVisible();
 
@@ -17,6 +17,11 @@ test('a new player loads cultures first, then is walked through creation', async
   // Loading cultures before any hero exists goes straight into creation.
   const make = page.locator('.make');
   await expect(make.getByRole('heading', { name: 'Make a hero' })).toBeVisible();
+
+  // The sheet fills in as the choices are made: beside the steps on a
+  // wide screen, a page of its own on a phone.
+  const draft = page.getByRole('complementary', { name: 'Your sheet so far' });
+  if (!isMobile) await expect(draft).toContainText('Your sheet starts filling in');
 
   // 1 — Culture, with its blessing explained.
   await make.getByRole('button', { name: /Lantern-folk of the Example Vale/ }).click();
@@ -30,6 +35,23 @@ test('a new player loads cultures first, then is walked through creation', async
   await expect(make.locator('.make-derived')).toContainText('Parry 16'); // 5 + 11
   // Solo play: TN is 18 minus the attribute.
   await expect(make.locator('.make-derived')).toContainText('Strength 14');
+
+  // The sheet now shows what that row makes. It teaches as the real one
+  // does, but nothing on it changes: that waits for the finished hero.
+  if (isMobile) await make.getByRole('button', { name: 'See your sheet' }).click();
+  await expect(draft.getByRole('button', { name: 'Strength: Target Number 14, rating 4' })).toBeVisible();
+  await expect(draft.locator('.pool.tone-endurance .pool-now')).toHaveText('23');
+  await expect(draft.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  await expect(draft.getByRole('img', { name: 'Lore: rank 1', exact: true })).toBeVisible();
+  await draft.getByRole('button', { name: 'Hope 14 of 14' }).click();
+  const hopeNote = page.getByRole('dialog', { name: 'Hope 14 of 14' });
+  await expect(hopeNote).toContainText('Once your hero takes to the road');
+  await expect(hopeNote.getByRole('button', { name: 'Increase Hope' })).toHaveCount(0);
+  await hopeNote.getByRole('button', { name: 'Done' }).click();
+  if (isMobile) {
+    await draft.getByRole('button', { name: 'Back to the steps' }).click();
+    await expect(draft).toBeHidden();
+  }
   await make.getByRole('button', { name: 'Then their skills →' }).click();
 
   // 3 — Skills: one Favoured pick.
@@ -89,6 +111,9 @@ test('a new player loads cultures first, then is walked through creation', async
   await make.getByRole('button', { name: 'A spare wick (Craft)' }).click();
   await expect(make.getByLabel('Useful item 1', { exact: true })).toHaveValue('A spare wick');
   await make.getByRole('button', { name: 'Done packing →' }).click();
+  // (By class: on a phone the closed sheet is out of the accessibility tree.)
+  await expect(page.locator('.make-sheet .gear-table')).toContainText('Hatchet');
+  await expect(page.locator('.make-sheet .sheet-name')).toHaveText('Dusk Oilpot');
 
   // 10 — A Virtue (with the pick its effect needs) and a Reward on a weapon.
   await make.getByRole('button', { name: /^Keen Sense/ }).click();

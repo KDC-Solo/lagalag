@@ -40,6 +40,9 @@ interface Props {
   /** Omitted when the sheet *is* the page rather than something opened
    * over it — there is then nothing to close back to. */
   onClose?: () => void;
+  /** A hero still being made: the sheet shows what the choices so far
+   * add up to, and teaches as usual, but nothing on it can be changed. */
+  preview?: boolean;
 }
 
 /**
@@ -68,6 +71,7 @@ export function HeroSheet({
   companySize,
   onRollSkill,
   onClose,
+  preview = false,
 }: Props) {
   const [editing, setEditing] = useState(false);
   const [explain, setExplain] = useState(() => localStorage.getItem(EXPLAIN_KEY) === '1');
@@ -78,6 +82,13 @@ export function HeroSheet({
   const favoured = useMemo(() => new Set(hero.favouredSkills ?? []), [hero.favouredSkills]);
   const states = deriveHeroStates(hero);
   const r = hero.resources;
+
+  // What a tap may change: nothing, on a hero still being made.
+  const delta = (field: ResourceField) => (preview ? undefined : (d: number) => onResourceDelta(field, d));
+  const settable = <T,>(fn: (v: T) => void) => (preview ? undefined : fn);
+  const playAside = (text: string) => (
+    <p className="note-aside">{preview ? 'Once your hero takes to the road, the − and + for these are here.' : text}</p>
+  );
 
   function setField<K extends keyof Hero>(key: K, value: Hero[K]) {
     onChange({ ...hero, [key]: value });
@@ -215,12 +226,11 @@ export function HeroSheet({
                 <b>Load</b> is what you carry ({gearLoad}) plus <b>Fatigue</b> ({r.fatigue}), the road&rsquo;s weariness, which
                 rest takes away.
               </p>
-              <NoteStepper label="Endurance" value={r.endurance} onDelta={(d) => onResourceDelta('endurance', d)} />
-              <NoteStepper label="Fatigue" value={r.fatigue} onDelta={(d) => onResourceDelta('fatigue', d)} />
-              <p className="note-aside">
-                The app changes these itself in battle, on the road and at rest. Use − and + for anything else; it goes in your
-                chronicle, and ↩ Undo takes the last one back.
-              </p>
+              <NoteStepper label="Endurance" value={r.endurance} onDelta={delta('endurance')} />
+              <NoteStepper label="Fatigue" value={r.fatigue} onDelta={delta('fatigue')} />
+              {playAside(
+                'The app changes these itself in battle, on the road and at rest. Use − and + for anything else; it goes in your chronicle, and ↩ Undo takes the last one back.',
+              )}
             </>
           ),
         };
@@ -236,13 +246,12 @@ export function HeroSheet({
               <p>
                 <b>Scars</b> are Shadow that stays until a Yule rest, and count as Shadow meanwhile.
               </p>
-              <NoteStepper label="Hope" value={r.hope} onDelta={(d) => onResourceDelta('hope', d)} />
-              <NoteStepper label="Shadow" value={r.shadow} onDelta={(d) => onResourceDelta('shadow', d)} />
-              <NoteStepper label="Shadow scars" value={r.shadowScars} onDelta={(d) => onResourceDelta('shadowScars', d)} />
-              <p className="note-aside">
-                The app changes these itself for rolls, rests and Shadow tests. Use − and + for anything else; it goes in your
-                chronicle.
-              </p>
+              <NoteStepper label="Hope" value={r.hope} onDelta={delta('hope')} />
+              <NoteStepper label="Shadow" value={r.shadow} onDelta={delta('shadow')} />
+              <NoteStepper label="Shadow scars" value={r.shadowScars} onDelta={delta('shadowScars')} />
+              {playAside(
+                'The app changes these itself for rolls, rests and Shadow tests. Use − and + for anything else; it goes in your chronicle.',
+              )}
             </>
           ),
         };
@@ -286,23 +295,27 @@ export function HeroSheet({
                 A blow that gets past your Protection leaves you <b>Wounded</b>; a second wound while Wounded leaves you dying. A
                 Severe Injury takes days to mend, and a successful Healing roll treats it. Battle and the road mark wounds for you.
               </p>
-              <label className="note-check">
-                <input type="checkbox" checked={!!hero.wounded} onChange={(e) => onChange({ ...hero, wounded: e.target.checked, ...(e.target.checked ? {} : { woundTreated: false, injuryDays: 0 }) })} />
-                Wounded
-              </label>
-              {hero.wounded && (
+              {!preview && (
                 <>
                   <label className="note-check">
-                    <input type="checkbox" checked={!!hero.woundTreated} onChange={(e) => setField('woundTreated', e.target.checked)} />
-                    Treated
+                    <input type="checkbox" checked={!!hero.wounded} onChange={(e) => onChange({ ...hero, wounded: e.target.checked, ...(e.target.checked ? {} : { woundTreated: false, injuryDays: 0 }) })} />
+                    Wounded
                   </label>
-                  <NoteStepper label="Days to mend" value={hero.injuryDays ?? 0} onDelta={(d) => setField('injuryDays', Math.max(0, (hero.injuryDays ?? 0) + d))} />
+                  {hero.wounded && (
+                    <>
+                      <label className="note-check">
+                        <input type="checkbox" checked={!!hero.woundTreated} onChange={(e) => setField('woundTreated', e.target.checked)} />
+                        Treated
+                      </label>
+                      <NoteStepper label="Days to mend" value={hero.injuryDays ?? 0} onDelta={(d) => setField('injuryDays', Math.max(0, (hero.injuryDays ?? 0) + d))} />
+                    </>
+                  )}
+                  <label className="note-check">
+                    <input type="checkbox" checked={!!hero.dying} onChange={(e) => setField('dying', e.target.checked)} />
+                    Dying (a Healing roll within the hour saves you)
+                  </label>
                 </>
               )}
-              <label className="note-check">
-                <input type="checkbox" checked={!!hero.dying} onChange={(e) => setField('dying', e.target.checked)} />
-                Dying (a Healing roll within the hour saves you)
-              </label>
             </>
           ),
         };
@@ -378,7 +391,7 @@ export function HeroSheet({
   const open = note ? noteFor(note.id) : null;
 
   return (
-    <section className="sheet sheet-book">
+    <section className={preview ? 'sheet sheet-book is-preview' : 'sheet sheet-book'}>
       <header className="sheet-top">
         {picture && <BookPicture picture={picture} name={hero.name} className="sheet-picture" />}
         <div className="sheet-ident">
@@ -426,7 +439,7 @@ export function HeroSheet({
             <button className={explain ? 'explain-toggle is-on' : 'explain-toggle'} aria-pressed={explain} onClick={toggleExplain}>
               Explain the sheet
             </button>
-            <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>
+            {!preview && <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>}
             {onExport && !editing && (
               <button className="ghost" onClick={onExport} title="Save this character alone to a file, to bring into another campaign or browser">
                 Export character
@@ -635,7 +648,8 @@ export function HeroSheet({
                   {weapons.length === 0 && armour.length === 0 && (
                     <tr>
                       <td colSpan={4} className="sheet-empty">
-                        Nothing carried{weaponLibrary.length || armourLibrary.length ? ': choose Edit to arm yourself.' : '.'}
+                        Nothing carried
+                        {preview ? ' yet.' : weaponLibrary.length || armourLibrary.length ? ': choose Edit to arm yourself.' : '.'}
                       </td>
                     </tr>
                   )}
@@ -680,7 +694,7 @@ export function HeroSheet({
                       favoured={favoured.has(name)}
                       editing={editing}
                       onRoll={onRollSkill ? () => onRollSkill(name) : undefined}
-                      onSet={(rank) => setSkill(name, rank)}
+                      onSet={settable((rank: number) => setSkill(name, rank))}
                       onToggleFavoured={() => toggleFavoured(name)}
                       onRemove={() => setField('skills', without(hero.skills, name))}
                     />
@@ -698,7 +712,7 @@ export function HeroSheet({
                   favoured={favoured.has(name)}
                   editing={editing}
                   onRoll={onRollSkill ? () => onRollSkill(name) : undefined}
-                  onSet={(rank) => setSkill(name, rank)}
+                  onSet={settable((rank: number) => setSkill(name, rank))}
                   onToggleFavoured={() => toggleFavoured(name)}
                   onRemove={() => setField('skills', without(hero.skills, name))}
                 />
@@ -723,7 +737,7 @@ export function HeroSheet({
                 name={name}
                 rank={hero.combatProficiencies[name] ?? 0}
                 editing={editing && !WEAPON_SKILLS.includes(name)}
-                onSet={(rank) => setProficiency(name, rank)}
+                onSet={settable((rank: number) => setProficiency(name, rank))}
                 onRemove={() => setField('combatProficiencies', without(hero.combatProficiencies, name))}
               />
             ))}
@@ -740,7 +754,7 @@ export function HeroSheet({
                 <button {...tap('valour', `Valour ${hero.valour}`)} className="note-trigger growth-rating">
                   Valour
                 </button>
-                <Pips name="Valour" rank={hero.valour} onSet={(v) => setField('valour', v)} />
+                <Pips name="Valour" rank={hero.valour} onSet={settable((v: number) => setField('valour', v))} />
               </div>
               <RuleList
                 kind="reward"
@@ -757,7 +771,7 @@ export function HeroSheet({
                 <button {...tap('wisdom', `Wisdom ${hero.wisdom}`)} className="note-trigger growth-rating">
                   Wisdom
                 </button>
-                <Pips name="Wisdom" rank={hero.wisdom} onSet={(v) => setField('wisdom', v)} />
+                <Pips name="Wisdom" rank={hero.wisdom} onSet={settable((v: number) => setField('wisdom', v))} />
               </div>
               <RuleList
                 kind="virtue"
@@ -959,9 +973,10 @@ function clamp(value: number): number {
  * current rank steps back down, so a mis-tap costs one more tap instead of
  * a trip to another control.
  */
-function Pips({ name, rank, onSet }: { name: string; rank: number; onSet: (rank: number) => void }) {
+function Pips({ name, rank, onSet }: { name: string; rank: number; onSet?: (rank: number) => void }) {
   return (
-    <span className="pips">
+    // Read-only (a hero still being made), the row reads as one picture.
+    <span className="pips" {...(onSet ? {} : { role: 'img', 'aria-label': `${name}: rank ${rank}` })}>
       {Array.from({ length: MAX_RANK }, (_, i) => i + 1).map((n) => (
         <button
           key={n}
@@ -969,7 +984,8 @@ function Pips({ name, rank, onSet }: { name: string; rank: number; onSet: (rank:
           className="pip"
           aria-pressed={n <= rank}
           aria-label={`Set ${name} to rank ${n}`}
-          onClick={() => onSet(rank === n ? n - 1 : n)}
+          {...(onSet ? {} : { disabled: true, 'aria-hidden': true, tabIndex: -1 })}
+          onClick={() => onSet?.(rank === n ? n - 1 : n)}
         />
       ))}
     </span>
@@ -991,7 +1007,7 @@ function RankRow({
   favoured?: boolean;
   editing: boolean;
   onRoll?: () => void;
-  onSet: (rank: number) => void;
+  onSet?: (rank: number) => void;
   onToggleFavoured?: () => void;
   onRemove: () => void;
 }) {

@@ -58,7 +58,11 @@ export function SheetNote({
     document.addEventListener('keydown', onKey);
     document.addEventListener('pointerdown', onDown);
     window.addEventListener('resize', place);
+    // A sheet inside its own scrolling column (beside hero creation)
+    // moves under the card without the window scrolling.
+    document.addEventListener('scroll', place, true);
     return () => {
+      document.removeEventListener('scroll', place, true);
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onDown);
       window.removeEventListener('resize', place);
@@ -93,18 +97,23 @@ export function SheetNote({
   );
 }
 
-/** One number the card can change: − value +. Each press is a logged play event. */
-export function NoteStepper({ label, value, onDelta }: { label: string; value: number; onDelta: (delta: number) => void }) {
+/** One number the card can change: − value +. Each press is a logged play
+ * event. Without onDelta (a hero still being made) it only shows the number. */
+export function NoteStepper({ label, value, onDelta }: { label: string; value: number; onDelta?: (delta: number) => void }) {
   return (
     <div className="note-stepper">
       <span>{label}</span>
-      <button className="step" onClick={() => onDelta(-1)} aria-label={`Decrease ${label}`}>
-        −
-      </button>
+      {onDelta && (
+        <button className="step" onClick={() => onDelta(-1)} aria-label={`Decrease ${label}`}>
+          −
+        </button>
+      )}
       <b aria-live="polite">{value}</b>
-      <button className="step" onClick={() => onDelta(1)} aria-label={`Increase ${label}`}>
-        +
-      </button>
+      {onDelta && (
+        <button className="step" onClick={() => onDelta(1)} aria-label={`Increase ${label}`}>
+          +
+        </button>
+      )}
     </div>
   );
 }

@@ -4257,3 +4257,71 @@ button.growth-rating { font-size: 0.66rem; letter-spacing: 0.16em; text-transfor
   .pool-label { min-width: 0; font-size: 1.15rem; }
   .pool-chips { margin-left: auto; }
 }
+
+/* ---- the sheet beside hero creation ----
+   The real sheet, read-only, as the choices so far make it. Beside the
+   steps on a wide screen, where it stays in view as they scroll (and the
+   tablet's summary would only repeat it); a page of its own on a phone,
+   opened from the tablet. */
+.make-desk { display: flex; flex-direction: column; gap: var(--space-5); }
+.make-desk > .make { width: 100%; }
+.make-sheet { display: none; }
+.make-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.make-sheet-empty { margin: 0; color: var(--fg-muted); font-style: italic; }
+.make-sheet-open { margin-top: var(--space-3); }
+.make-sheet.is-open {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow-y: auto;
+  padding: 0 var(--space-4) var(--space-4);
+  background: var(--bg);
+}
+/* "Back to the steps" stays in reach however far down the sheet you read. */
+.make-sheet.is-open .make-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--space-4)) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+@media (min-width: 72rem) {
+  .make-desk {
+    display: grid;
+    grid-template-columns: minmax(30rem, 40rem) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+  .make-desk > .make { margin: 0; max-width: none; }
+  .make-sheet,
+  .make-sheet.is-open {
+    display: block;
+    position: sticky;
+    inset: auto;
+    top: 5rem; /* clear of the sticky app header (rem: it grows with text size) */
+    z-index: auto;
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+    padding: 0 var(--space-1) 0 0;
+    background: none;
+  }
+  .make-sheet-close,
+  .make-sheet-open,
+  .make-desk .make-tablet { display: none; }
+}
+/* One page under the other: the column is narrower than a sheet's spread. */
+.sheet.is-preview .sheet-pages { grid-template-columns: minmax(0, 1fr); }
+.sheet.is-preview .sheet-page-left { padding-right: 0; border-right: 0; }
+.sheet.is-preview .sheet-page-right { padding-left: 0; }
+.sheet.is-preview .sheet-page-right > .sheet-section-head:first-child { margin-top: var(--space-4); }
+/* Ranks on a hero still being made show, but don't invite a tap. */
+.pips[role='img'] .pip { opacity: 1; cursor: default; pointer-events: none; }
