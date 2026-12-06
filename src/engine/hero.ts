@@ -36,7 +36,7 @@ export function createHero(input: NewHeroInput): Hero {
     rewards: [],
     gear: [],
     patron: input.patron ?? '',
-    resources: { endurance: 0, hope: 0, enduranceMax: 0, hopeMax: 0, fatigue: 0, shadow: 0, shadowPoints: 0, shadowScars: 0 },
+    resources: { endurance: 0, hope: 0, enduranceMax: 0, hopeMax: 0, fatigue: 0, shadow: 0, shadowScars: 0 },
     adventurePoints: 0,
     skillPoints: 0,
     wounded: false,
@@ -244,8 +244,14 @@ export interface DerivedStates {
   /** Current Endurance at or below total Load — gear plus Fatigue (core
    * rules p.70). */
   weary: boolean;
-  /** Shadow at or above current Hope (core rules p.70). */
+  /** Shadow at or above current Hope (core rules p.70); Scars count as
+   * Shadow for all purposes (p.137). */
   miserable: boolean;
+  /** Shadow at or above maximum Hope: every roll Ill-favoured until a
+   * bout of madness (core p.137). */
+  illFavoured: boolean;
+  /** Shadow points and Scars together. */
+  shadow: number;
   /** The Load that Weary is measured against. */
   load: number;
 }
@@ -256,9 +262,12 @@ export function heroLoad(hero: Hero): number {
 
 export function deriveHeroStates(hero: Hero): DerivedStates {
   const load = heroLoad(hero);
+  const shadow = hero.resources.shadow + hero.resources.shadowScars;
   return {
     weary: hero.resources.endurance <= load,
-    miserable: hero.resources.shadow >= hero.resources.hope,
+    miserable: shadow >= hero.resources.hope,
+    illFavoured: hero.resources.hopeMax > 0 && shadow >= hero.resources.hopeMax,
     load,
+    shadow,
   };
 }

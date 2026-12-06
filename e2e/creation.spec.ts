@@ -102,16 +102,22 @@ test('a new player loads cultures first, then is walked through creation', async
   // The sheet carries what creation decided, including the blessing.
   const sheet = page.locator('.sheet');
   await expect(sheet).toContainText('Dusk Oilpot');
-  await expect(sheet).toContainText('Lantern-folk of the Example Vale · Lamplighter · age 30 · Common');
-  await expect(sheet.locator('.sheet-lore')).toContainText('Steady Flame');
-  await expect(sheet.locator('.sheet-lore')).toContainText('The Guttering');
+  const fields = sheet.locator('.sheet-fields');
+  for (const text of ['Lantern-folk of the Example Vale', 'Lamplighter', '30', 'Common', 'Steady Flame', 'The Guttering']) {
+    await expect(fields).toContainText(text);
+  }
+  // A rule copied at creation opens on a tap, rather than sitting on the page.
+  await sheet.getByRole('button', { name: 'Blessing: Steady Flame' }).click();
+  await expect(page.getByRole('dialog', { name: 'Blessing: Steady Flame' })).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'Set Craft to rank 3' })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet.getByRole('button', { name: 'Set Lore to rank 2' })).toHaveAttribute('aria-pressed', 'true');
   await expect(sheet).toContainText('Parry 17');
   await expect(sheet).toContainText('A spare wick (Craft)');
   await expect(sheet).toContainText('Mount: An old mule (Vigour 1)');
-  await expect(sheet).toContainText('Hatchet (Heavy Head) — Damage 5');
-  await expect(sheet.locator('.sheet-lore')).toContainText('Keen Sense');
+  await expect(sheet.locator('.gear-table tr', { hasText: 'Hatchet (Heavy Head)' })).toContainText('5');
+  await expect(sheet.locator('.sheet-growth')).toContainText('Keen Sense');
   await expect(sheet.locator('.sheet-attr-note')).toHaveText('−1 from a Virtue');
   // Wits 5 alone: 18 − 5 = 13, lowered by the Virtue to 12, printed under Wits and over its skills.
   await expect(sheet.locator('.skill-column-head').nth(2)).toContainText('TN 12');
@@ -159,10 +165,11 @@ test('a hero variant changes the steps it touches and lands on the sheet', async
   await make.getByRole('button', { name: 'Take to the road' }).click();
 
   const sheet = page.locator('.sheet');
-  await expect(sheet.locator('.sheet-lore')).toContainText('Never Dark');
-  await expect(sheet.locator('.sheet-lore')).toContainText('Lamp-warden');
+  await sheet.getByRole('button', { name: 'Lamp-warden' }).click();
+  await expect(page.getByRole('dialog', { name: 'Lamp-warden' })).toContainText('Never Dark');
+  await page.keyboard.press('Escape');
   await expect(sheet.getByRole('button', { name: 'Set Valour to rank 2' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(sheet.locator('.sheet-lore')).toContainText('Second Wick');
+  await expect(sheet.locator('.sheet-growth')).toContainText('Second Wick');
   // Row 2 Heart 4 + Hope base 9, +1 from the Cultural Virtue.
   await expect(sheet.locator('.sheet-pools')).toContainText('14');
 });

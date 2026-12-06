@@ -1,14 +1,22 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { BookPicture } from './BookPicture.tsx';
+import { NoteStepper, SheetNote } from './SheetNote.tsx';
 import type { WorldMap } from '../engine/worldMap.ts';
 import type { Hero } from '../engine/types.ts';
 import { shieldParry, totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
 import { deriveHeroStates } from '../engine/hero.ts';
 import { targetNumber } from '../engine/dice.ts';
 import { SKILL_COLUMNS } from '../data/skills.ts';
+import type { ResourceField } from '../engine/resources.ts';
 
 const ATTRIBUTE_LABEL = { strength: 'Strength', heart: 'Heart', wits: 'Wits' } as const;
-import type { ResourceField } from '../engine/resources.ts';
+type AttributeKey = keyof typeof ATTRIBUTE_LABEL;
+
+/** The core rules' weapon skills (p.67), always printed, as on the sheet. */
+const WEAPON_SKILLS = ['Axes', 'Bows', 'Spears', 'Swords'];
+
+const EXPLAIN_KEY = 'lagalag.sheetExplain';
+const MAX_RANK = 6;
 
 interface Props {
   hero: Hero;
@@ -16,7 +24,7 @@ interface Props {
    * action layer rather than being written straight onto the hero. */
   onResourceDelta: (field: ResourceField, delta: number) => void;
   /** Imported reference libraries; empty until the player brings their
-   * own, in which case the gear section simply doesn't appear. */
+   * own, in which case the gear pickers simply don't appear. */
   weaponLibrary: Weapon[];
   armourLibrary: Armour[];
   /** A picture of the hero's folk, from the player's own book. */
@@ -37,18 +45,18 @@ interface Props {
 /**
  * F1.1's other half — where a real character is copied in.
  *
- * Built read-first. The sheet is consulted constantly and edited maybe
- * twice a campaign, so it renders as the artifact a player recognises and
- * only becomes a form when they ask for one. The previous version made
- * every value a live stepper: forty-odd controls to read twenty numbers.
+ * Built read-first, after the official sheet's layout (in Lagalag's own
+ * look): who the hero is in a ruled grid, the conditions that light up,
+ * the three Attributes as waystones, Endurance and Hope with what erodes
+ * them, then combat; skills, weapon skills, Rewards and Virtues on the
+ * facing page. The page carries numbers, not paragraphs: tapping a number
+ * opens a card saying what it means now and, for what changes in play,
+ * the − and + to change it (a logged play event). **Explain the sheet**
+ * turns every teaching line on at once, for a player still learning.
  *
- * Ranks are the exception and stay tappable in both modes — they're the
- * thing most often changed, and a pip is one tap where a stepper was
- * three presses.
+ * Ranks stay tappable pips in both modes — they're the thing most often
+ * changed, and a pip is one tap.
  */
-
-const MAX_RANK = 6;
-
 export function HeroSheet({
   hero,
   onResourceDelta,
@@ -62,11 +70,14 @@ export function HeroSheet({
   onClose,
 }: Props) {
   const [editing, setEditing] = useState(false);
+  const [explain, setExplain] = useState(() => localStorage.getItem(EXPLAIN_KEY) === '1');
+  const [note, setNote] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   const [newSkill, setNewSkill] = useState('');
   const [newProficiency, setNewProficiency] = useState('');
 
   const favoured = useMemo(() => new Set(hero.favouredSkills ?? []), [hero.favouredSkills]);
   const states = deriveHeroStates(hero);
+  const r = hero.resources;
 
   function setField<K extends keyof Hero>(key: K, value: Hero[K]) {
     onChange({ ...hero, [key]: value });
@@ -107,19 +118,264 @@ export function HeroSheet({
     setNewProficiency('');
   }
 
+  function toggleExplain() {
+    const next = !explain;
+    setExplain(next);
+    localStorage.setItem(EXPLAIN_KEY, next ? '1' : '0');
+  }
+
+  /** Props for anything tappable that opens a card. */
+  function tap(id: string, label: string) {
+    return {
+      className: 'note-trigger',
+      'aria-label': label,
+      'aria-haspopup': 'dialog' as const,
+      'aria-expanded': note?.id === id,
+      onClick: (e: MouseEvent<HTMLElement>) => {
+        const anchor = e.currentTarget;
+        setNote((n) => (n?.id === id ? null : { id, anchor }));
+      },
+    };
+  }
+
   // The book prints skills in three columns, one per Attribute (core
   // p.60-61); anything a house rule added sits after them.
   const columned = new Set(SKILL_COLUMNS.flatMap((c) => c.skills));
   const otherSkills = Object.keys(hero.skills).filter((n) => !columned.has(n));
-  const proficiencyNames = Object.keys(hero.combatProficiencies);
-  const descriptor = [hero.culture, hero.calling].filter(Boolean).join(' · ');
+  const proficiencyNames = [...WEAPON_SKILLS, ...Object.keys(hero.combatProficiencies).filter((n) => !WEAPON_SKILLS.includes(n))];
   const weapons = hero.weapons ?? [];
   const armour = hero.armour ?? [];
-  const showGear =
-    weaponLibrary.length > 0 || armourLibrary.length > 0 || weapons.length > 0 || armour.length > 0;
+  const gearLoad = totalLoad(weapons, armour, hero.culturalBlessing?.effects?.halveArmourLoad);
+  const protection = totalProtection(armour);
+  const shield = shieldParry(armour);
+  const parry = hero.parry !== undefined ? hero.parry + shield : undefined;
+  const rewardRule = (name: string) => hero.rewardRules?.find((x) => x.name === name);
+  const virtueRule = (name: string) => hero.virtueRules?.find((x) => x.name === name);
 
-  const attributeTn = (attr: 'strength' | 'heart' | 'wits') =>
-    targetNumber(hero.attributes[attr], companySize) + (hero.targetNumberModifiers?.[attr] ?? 0);
+  const attributeTn = (attr: AttributeKey) => targetNumber(hero.attributes[attr], companySize) + (hero.targetNumberModifiers?.[attr] ?? 0);
+  const derivedOf = (attr: AttributeKey) =>
+    attr === 'strength'
+      ? { label: 'Endurance', value: r.enduranceMax }
+      : attr === 'heart'
+        ? { label: 'Hope', value: r.hopeMax }
+        : parry !== undefined
+          ? { label: 'Parry', value: parry }
+          : null;
+
+  const conditions = [
+    { id: 'weary', name: 'Weary', lit: states.weary },
+    { id: 'miserable', name: 'Miserable', lit: states.miserable },
+    { id: 'ill', name: 'Ill-favoured', lit: states.illFavoured },
+    { id: 'wounded', name: hero.dying ? 'Dying' : hero.wounded && hero.woundTreated ? 'Wounded · treated' : 'Wounded', lit: !!hero.wounded || !!hero.dying },
+  ];
+
+  /** What each card says, read fresh from the hero so its steppers stay live. */
+  function noteFor(id: string): { title: string; body: ReactNode } | null {
+    if (id.startsWith('attr:')) {
+      const attr = id.slice(5) as AttributeKey;
+      const name = ATTRIBUTE_LABEL[attr];
+      const col = SKILL_COLUMNS.find((c) => c.attribute === attr)!;
+      const mod = hero.targetNumberModifiers?.[attr] ?? 0;
+      const derived = derivedOf(attr);
+      return {
+        title: `${name} · TN ${attributeTn(attr)}`,
+        body: (
+          <>
+            <p>
+              Roll a {name} skill ({col.skills[0]} to {col.skills[col.skills.length - 1]}) and your dice must reach{' '}
+              <b>{attributeTn(attr)}</b>. Lower is easier{companySize === 1 ? '; playing alone lowers it by 2' : ''}.
+              {mod ? ` A Virtue ${mod < 0 ? 'lowers' : 'raises'} it by ${Math.abs(mod)}.` : ''}
+            </p>
+            <p>
+              Your {name} rating is <b>{hero.attributes[attr]}</b>
+              {derived ? (
+                <>
+                  ; your {derived.label} {attr === 'wits' ? '' : 'maximum '}grows from it ({derived.value}).
+                </>
+              ) : (
+                '.'
+              )}
+            </p>
+            {editing && <p className="note-aside">Change the rating with the box under the stone.</p>}
+          </>
+        ),
+      };
+    }
+    switch (id) {
+      case 'endurance':
+        return {
+          title: `Endurance ${r.endurance}${r.enduranceMax ? ` of ${r.enduranceMax}` : ''}`,
+          body: (
+            <>
+              <p>
+                Your staying power: blows and hard roads wear it down, and at 0 you drop. You are <b>Weary</b> if it falls to
+                your Load, <b>{states.load}</b>: the red line on the bar.
+              </p>
+              <p>
+                <b>Load</b> is what you carry ({gearLoad}) plus <b>Fatigue</b> ({r.fatigue}), the road&rsquo;s weariness, which
+                rest takes away.
+              </p>
+              <NoteStepper label="Endurance" value={r.endurance} onDelta={(d) => onResourceDelta('endurance', d)} />
+              <NoteStepper label="Fatigue" value={r.fatigue} onDelta={(d) => onResourceDelta('fatigue', d)} />
+              <p className="note-aside">
+                The app changes these itself in battle, on the road and at rest. Use − and + for anything else; it goes in your
+                chronicle, and ↩ Undo takes the last one back.
+              </p>
+            </>
+          ),
+        };
+      case 'hope':
+        return {
+          title: `Hope ${r.hope}${r.hopeMax ? ` of ${r.hopeMax}` : ''}`,
+          body: (
+            <>
+              <p>
+                Spend a point on a roll for an extra Success die. <b>Shadow</b> creeps in from the left of the bar; when it
+                reaches your Hope you are <b>Miserable</b>, and at your maximum Hope every roll turns Ill-favoured.
+              </p>
+              <p>
+                <b>Scars</b> are Shadow that stays until a Yule rest, and count as Shadow meanwhile.
+              </p>
+              <NoteStepper label="Hope" value={r.hope} onDelta={(d) => onResourceDelta('hope', d)} />
+              <NoteStepper label="Shadow" value={r.shadow} onDelta={(d) => onResourceDelta('shadow', d)} />
+              <NoteStepper label="Shadow scars" value={r.shadowScars} onDelta={(d) => onResourceDelta('shadowScars', d)} />
+              <p className="note-aside">
+                The app changes these itself for rolls, rests and Shadow tests. Use − and + for anything else; it goes in your
+                chronicle.
+              </p>
+            </>
+          ),
+        };
+      case 'weary':
+        return {
+          title: states.weary ? 'You are Weary' : 'Weary',
+          body: (
+            <p>
+              Weary comes when Endurance ({r.endurance}) falls to your Load ({states.load}). While Weary, Success dice showing 1, 2
+              or 3 count for nothing; the dice apply it for you. It lifts when Endurance rises above your Load.
+            </p>
+          ),
+        };
+      case 'miserable':
+        return {
+          title: states.miserable ? 'You are Miserable' : 'Miserable',
+          body: (
+            <p>
+              Miserable comes when your Shadow ({states.shadow}, Scars included) reaches your Hope ({r.hope}). While Miserable, an
+              Eye on the Feat die is a failure; the dice apply it for you. It lifts when your Hope rises above your Shadow.
+            </p>
+          ),
+        };
+      case 'ill':
+        return {
+          title: states.illFavoured ? 'You are Ill-favoured' : 'Ill-favoured',
+          body: (
+            <p>
+              When your Shadow ({states.shadow}) reaches your maximum Hope ({r.hopeMax}), every roll is <b>Ill-favoured</b>: two Feat
+              dice, keep the worse. Choose Ill-favoured in the dice panel when you roll. It lasts until a bout of madness clears
+              your Shadow.
+            </p>
+          ),
+        };
+      case 'wounded':
+        return {
+          title: hero.dying ? 'Dying' : hero.wounded ? 'Wounded' : 'Not wounded',
+          body: (
+            <>
+              <p>
+                A blow that gets past your Protection leaves you <b>Wounded</b>; a second wound while Wounded leaves you dying. A
+                Severe Injury takes days to mend, and a successful Healing roll treats it. Battle and the road mark wounds for you.
+              </p>
+              <label className="note-check">
+                <input type="checkbox" checked={!!hero.wounded} onChange={(e) => onChange({ ...hero, wounded: e.target.checked, ...(e.target.checked ? {} : { woundTreated: false, injuryDays: 0 }) })} />
+                Wounded
+              </label>
+              {hero.wounded && (
+                <>
+                  <label className="note-check">
+                    <input type="checkbox" checked={!!hero.woundTreated} onChange={(e) => setField('woundTreated', e.target.checked)} />
+                    Treated
+                  </label>
+                  <NoteStepper label="Days to mend" value={hero.injuryDays ?? 0} onDelta={(d) => setField('injuryDays', Math.max(0, (hero.injuryDays ?? 0) + d))} />
+                </>
+              )}
+              <label className="note-check">
+                <input type="checkbox" checked={!!hero.dying} onChange={(e) => setField('dying', e.target.checked)} />
+                Dying (a Healing roll within the hour saves you)
+              </label>
+            </>
+          ),
+        };
+      case 'points':
+        return {
+          title: 'Adventure and Skill points',
+          body: (
+            <p>
+              You earn them from milestones and spend them in a Fellowship Phase: <b>Skill points</b> ({hero.skillPoints}) buy skill
+              ranks; <b>Adventure points</b> ({hero.adventurePoints}) buy weapon skills, Valour or Wisdom.
+            </p>
+          ),
+        };
+      case 'parry':
+        return {
+          title: `Parry ${parry ?? ''}`,
+          body: (
+            <p>
+              What a foe must roll to hit you: {hero.parry}
+              {shield ? `, and +${shield} from your shield (doubled against arrows in the opening volleys)` : ''}. It grows from
+              your Wits.
+            </p>
+          ),
+        };
+      case 'protection':
+        return {
+          title: `Protection ${protection}d`,
+          body: (
+            <p>
+              When a blow pierces, you roll this many Success dice, against the blow&rsquo;s Injury, to shrug off the wound. Your
+              armour gives the dice; a helm adds to them.
+            </p>
+          ),
+        };
+      case 'valour':
+        return {
+          title: `Valour ${hero.valour}`,
+          body: <p>Your courage, rolled to face dread. It grows by spending Adventure points, and each new rank brings a Reward.</p>,
+        };
+      case 'wisdom':
+        return {
+          title: `Wisdom ${hero.wisdom}`,
+          body: <p>Your steadiness against the Shadow. It grows by spending Adventure points, and each new rank brings a Virtue.</p>,
+        };
+    }
+    const rule = ruleFor(id);
+    return rule ? { title: rule.kicker ? `${rule.kicker}: ${rule.name}` : rule.name, body: <RuleText text={rule.text} /> } : null;
+  }
+
+  /** Blessing, Shadow Path, Virtue, Reward or variant rules copied at creation. */
+  function ruleFor(id: string): { kicker: string; name: string; text: string } | null {
+    const [kind, ...rest] = id.split(':');
+    const name = rest.join(':');
+    if (kind === 'blessing' && hero.culturalBlessing) return { kicker: 'Blessing', ...hero.culturalBlessing };
+    if (kind === 'path') {
+      const p = hero.shadowPaths?.find((x) => x.name === name);
+      return p ? { kicker: 'Shadow Path', ...p } : null;
+    }
+    if (kind === 'virtue') {
+      const v = virtueRule(name);
+      return v ? { kicker: 'Virtue', ...v } : null;
+    }
+    if (kind === 'reward') {
+      const w = rewardRule(name);
+      return w ? { kicker: 'Reward', ...w } : null;
+    }
+    if (kind === 'variant' && hero.variant) {
+      return { kicker: '', name: hero.variant.name, text: hero.variant.rules.map((x) => `${x.name}. ${x.text}`).join('\n\n') };
+    }
+    return null;
+  }
+
+  const open = note ? noteFor(note.id) : null;
 
   return (
     <section className="sheet sheet-book">
@@ -127,220 +383,314 @@ export function HeroSheet({
         {picture && <BookPicture picture={picture} name={hero.name} className="sheet-picture" />}
         <div className="sheet-ident">
           {editing ? (
-            <input
-              className="sheet-name-input"
-              value={hero.name}
-              aria-label="Name"
-              onChange={(e) => setField('name', e.target.value)}
-            />
+            <input className="sheet-name-input" value={hero.name} aria-label="Name" onChange={(e) => setField('name', e.target.value)} />
           ) : (
             <h3 className="sheet-name">{hero.name}</h3>
           )}
-          {editing ? (
-            <div className="sheet-add">
-              <input
-                value={hero.culture}
-                aria-label="Culture"
-                placeholder="Culture"
-                onChange={(e) => setField('culture', e.target.value)}
-              />
-              <input
-                value={hero.calling}
-                aria-label="Calling"
-                placeholder="Calling"
-                onChange={(e) => setField('calling', e.target.value)}
-              />
-            </div>
-          ) : (
-            descriptor && (
-              <p className="sheet-sub">
-                {descriptor}
-                {hero.age !== undefined && <> · age {hero.age}</>}
-                {hero.standardOfLiving && <> · {hero.standardOfLiving}</>}
-              </p>
-            )
-          )}
+          <dl className="sheet-fields">
+            <Field label="Culture">
+              {editing ? <input value={hero.culture} aria-label="Culture" onChange={(e) => setField('culture', e.target.value)} /> : hero.culture || '—'}
+            </Field>
+            <Field label="Calling">
+              {editing ? <input value={hero.calling} aria-label="Calling" onChange={(e) => setField('calling', e.target.value)} /> : hero.calling || '—'}
+            </Field>
+            {hero.age !== undefined && <Field label="Age">{hero.age}</Field>}
+            {hero.standardOfLiving && <Field label="Standard of living">{hero.standardOfLiving}</Field>}
+            {hero.culturalBlessing && (
+              <Field label="Blessing">
+                <button {...tap('blessing', `Blessing: ${hero.culturalBlessing.name}`)} className="note-trigger field-tap">
+                  {hero.culturalBlessing.name}
+                </button>
+              </Field>
+            )}
+            {(hero.shadowPaths ?? []).map((p) => (
+              <Field key={p.name} label="Shadow path">
+                <button {...tap(`path:${p.name}`, `Shadow path: ${p.name}`)} className="note-trigger field-tap">
+                  {p.name}
+                </button>
+              </Field>
+            ))}
+            {hero.variant && (
+              <Field label="Kind">
+                <button {...tap('variant', hero.variant.name)} className="note-trigger field-tap">
+                  {hero.variant.name}
+                </button>
+              </Field>
+            )}
+            {hero.patron && <Field label="Patron">{hero.patron}</Field>}
+            {(hero.distinctiveFeatures?.length ?? 0) > 0 && <Field label="Distinctive features">{hero.distinctiveFeatures!.join(', ')}</Field>}
+          </dl>
         </div>
-        <div className="sheet-actions">
-          {states.weary && <span className="badge">Weary</span>}
-          {states.miserable && <span className="badge">Miserable</span>}
-          {hero.wounded && <span className="badge">{hero.woundTreated ? 'Wounded · treated' : 'Wounded'}</span>}
-          <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>
-          {onExport && !editing && (
-            <button className="ghost" onClick={onExport} title="Save this character alone to a file, to bring into another campaign or browser">
-              Export character
+        <div className="sheet-side">
+          <div className="sheet-actions">
+            <button className={explain ? 'explain-toggle is-on' : 'explain-toggle'} aria-pressed={explain} onClick={toggleExplain}>
+              Explain the sheet
             </button>
-          )}
-          {onClose && (
-            <button className="ghost" onClick={onClose}>
-              Close
-            </button>
-          )}
+            <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>
+            {onExport && !editing && (
+              <button className="ghost" onClick={onExport} title="Save this character alone to a file, to bring into another campaign or browser">
+                Export character
+              </button>
+            )}
+            {onClose && (
+              <button className="ghost" onClick={onClose}>
+                Close
+              </button>
+            )}
+          </div>
+          <button {...tap('points', `Adventure points ${hero.adventurePoints}, Skill points ${hero.skillPoints}`)} className="note-trigger sheet-points">
+            <span className="point-chip">
+              <b>{hero.adventurePoints}</b>
+              <span className="label-caps">Adventure</span>
+            </span>
+            <span className="point-chip">
+              <b>{hero.skillPoints}</b>
+              <span className="label-caps">Skill</span>
+            </span>
+          </button>
         </div>
       </header>
 
-      {/* What creation copied from the book, so the sheet can say what the
-          blessing and Shadow Path *do* without the culture library. */}
-      <div className="sheet-pages">
-      <div className="sheet-page sheet-page-left">
-      {(hero.culturalBlessing || hero.shadowPaths?.length || hero.variant || hero.virtueRules?.length) && (
-        <div className="sheet-lore">
-          {hero.culturalBlessing && <LoreNote kicker="Blessing" rule={hero.culturalBlessing} />}
-          {(hero.shadowPaths ?? []).map((p) => (
-            <LoreNote key={p.name} kicker="Shadow Path" rule={p} />
-          ))}
-          {(hero.virtueRules ?? []).map((r) => (
-            <LoreNote key={`v-${r.name}`} kicker="Virtue" rule={r} />
-          ))}
-          {(hero.rewardRules ?? []).map((r, i) => (
-            <LoreNote key={`r-${r.name}-${i}`} kicker="Reward" rule={r} />
-          ))}
-          {hero.variant?.rules.map((r) => (
-            <LoreNote key={r.name} kicker={hero.variant!.name} rule={r} />
-          ))}
-        </div>
+      {explain && (
+        <p className="sheet-teach">
+          Tap any number, condition or underlined name to see what it means; the numbers that change in play have − and + there.
+          Pips set a rank in one tap.
+        </p>
       )}
 
-      <Rule />
+      <div className="sheet-conditions">
+        <span className="label-caps">Conditions</span>
+        {conditions.map((c) => (
+          <button key={c.id} {...tap(c.id, `${c.name}: ${c.lit ? 'yes' : 'no'}`)} className={c.lit ? 'note-trigger condition is-lit' : 'note-trigger condition'}>
+            {c.name}
+          </button>
+        ))}
+        {explain && <span className="sheet-teach">These light up by themselves when they apply.</span>}
+      </div>
 
-      {/* The official sheet's three stones: each Attribute's Target Number
-          in a big diamond, its rating in a small one at the diamond's
-          point, and beneath, the rating that grows from it (Endurance from
-          Strength, Hope from Heart, Parry from Wits; core p.29). */}
-      <div className="sheet-attrs">
-        {(['strength', 'heart', 'wits'] as const).map((attr) => {
-          const name = ATTRIBUTE_LABEL[attr];
-          const tn = attributeTn(attr);
-          const shield = shieldParry(armour);
-          const derived =
-            attr === 'strength'
-              ? { label: 'Endurance', value: hero.resources.enduranceMax, note: null }
-              : attr === 'heart'
-                ? { label: 'Hope', value: hero.resources.hopeMax, note: null }
-                : hero.parry !== undefined
-                  ? { label: 'Parry', value: hero.parry + shield, note: shield > 0 ? `with shield +${shield}` : null }
-                  : null;
-          return (
-            <div className="stat-stone" key={attr}>
-              <span className="stat-name">{name}</span>
-              <div className="stat-gems">
-                <div className="stat-rating" title={`${name} rating`}>
-                  <b className="sheet-attr-value" aria-label={`${name} rating ${hero.attributes[attr]}`}>
-                    {hero.attributes[attr]}
-                  </b>
+      <div className="sheet-pages">
+        <div className="sheet-page sheet-page-left">
+          {/* Each Attribute's Target Number on a waystone, its rating on a
+              gold seal at the shoulder, and beneath, what grows from it
+              (Endurance from Strength, Hope from Heart, Parry from Wits;
+              core p.29). */}
+          <div className="sheet-attrs">
+            {(['strength', 'heart', 'wits'] as const).map((attr) => {
+              const name = ATTRIBUTE_LABEL[attr];
+              const tn = attributeTn(attr);
+              const derived = derivedOf(attr);
+              return (
+                <div className="stat-stone" key={attr}>
+                  <span className="stat-name">{name}</span>
+                  <button {...tap(`attr:${attr}`, `${name}: Target Number ${tn}, rating ${hero.attributes[attr]}`)} className="note-trigger waystone">
+                    <span className="waystone-label">TN</span>
+                    <b className="sheet-attr-tn">{tn}</b>
+                    <span className="waystone-seal">
+                      <b className="sheet-attr-value">{hero.attributes[attr]}</b>
+                    </span>
+                  </button>
+                  {editing && (
+                    <label className="stat-edit">
+                      <span className="label-caps">Rating</span>
+                      <input
+                        type="number"
+                        className="sheet-attr-input"
+                        value={hero.attributes[attr]}
+                        aria-label={name}
+                        onChange={(e) => setField('attributes', { ...hero.attributes, [attr]: clamp(Number(e.target.value)) })}
+                      />
+                    </label>
+                  )}
+                  {hero.targetNumberModifiers?.[attr] ? (
+                    <span className="sheet-attr-note">
+                      {hero.targetNumberModifiers[attr]! > 0 ? '+' : '−'}
+                      {Math.abs(hero.targetNumberModifiers[attr]!)} from a Virtue
+                    </span>
+                  ) : null}
+                  {derived && (
+                    <div className="stat-derived">
+                      <span className="label-caps">{derived.label}</span> <b>{derived.value}</b>
+                    </div>
+                  )}
                 </div>
-                <div className="stat-tn" title={`${name} Target Number`}>
-                  <span className="stat-tn-label">TN</span>
-                  <b className="sheet-attr-tn" aria-label={`${name} Target Number ${tn}`}>
-                    {tn}
-                  </b>
-                </div>
-              </div>
-              {editing && (
-                <label className="stat-edit">
-                  <span className="label-caps">Rating</span>
-                  <input
-                    type="number"
-                    className="sheet-attr-input"
-                    value={hero.attributes[attr]}
-                    aria-label={name}
-                    onChange={(e) => setField('attributes', { ...hero.attributes, [attr]: clamp(Number(e.target.value)) })}
-                  />
-                </label>
-              )}
-              {hero.targetNumberModifiers?.[attr] ? (
-                <span className="sheet-attr-note">
-                  {hero.targetNumberModifiers[attr]! > 0 ? '+' : '−'}
-                  {Math.abs(hero.targetNumberModifiers[attr]!)} from a Virtue
+              );
+            })}
+          </div>
+          {explain && (
+            <p className="sheet-teach">
+              The waystone is each Attribute&rsquo;s <b>Target Number</b>: roll a skill and your dice must reach the TN over its
+              column. Lower is easier. The gold seal is the Attribute&rsquo;s rating; beneath is what grows from it.
+            </p>
+          )}
+
+          <div className="sheet-pools">
+            <PoolLine
+              tone="endurance"
+              label="Endurance"
+              value={r.endurance}
+              max={r.enduranceMax}
+              mark={states.load}
+              chips={[
+                { label: 'Load', value: states.load, danger: true },
+                { label: 'Fatigue', value: r.fatigue },
+              ]}
+              trigger={tap('endurance', `Endurance ${r.endurance}${r.enduranceMax ? ` of ${r.enduranceMax}` : ''}`)}
+              chipTrigger={(c) => tap('endurance', `${c.label} ${c.value}`)}
+              teach={explain ? `Your staying power. You're Weary if it falls to the red line: your Load (gear ${gearLoad} + Fatigue ${r.fatigue}).` : null}
+              editing={editing}
+              onMax={(n) => onChange({ ...hero, resources: { ...r, enduranceMax: n } })}
+            />
+            <PoolLine
+              tone="hope"
+              label="Hope"
+              value={r.hope}
+              max={r.hopeMax}
+              hatch={states.shadow}
+              chips={[
+                { label: 'Shadow', value: r.shadow },
+                { label: 'Scars', value: r.shadowScars },
+              ]}
+              trigger={tap('hope', `Hope ${r.hope}${r.hopeMax ? ` of ${r.hopeMax}` : ''}`)}
+              chipTrigger={(c) => tap('hope', `${c.label} ${c.value}`)}
+              teach={explain ? 'Spend a point for an extra Success die. Shadow creeps in from the left; when it reaches your Hope you are Miserable.' : null}
+              editing={editing}
+              onMax={(n) => onChange({ ...hero, resources: { ...r, hopeMax: n } })}
+            />
+          </div>
+
+          <div className="sheet-combat">
+            <div className="sheet-section-head">
+              <span className="sheet-section-title">Combat</span>
+              {(weapons.length > 0 || armour.length > 0) && (
+                <span className="sheet-tally">
+                  Load <b>{gearLoad}</b> · Protection <b>{protection}d</b>
                 </span>
-              ) : null}
-              {derived && (
-                <div className="stat-derived">
-                  <span className="label-caps">{derived.label}</span> <b>{derived.value}</b>
-                  {derived.note && <span className="stat-derived-note">{derived.note}</span>}
-                </div>
               )}
             </div>
-          );
-        })}
-      </div>
-      <p className="stat-teach">
-        The diamond is each Attribute&rsquo;s <b>Target Number</b>: when you roll a skill, your dice must reach the TN of the
-        Attribute it sits under. The small stone is the Attribute itself; beneath is what grows from it.
-      </p>
-
-      <Rule thin />
-
-      <div className="sheet-pools">
-        <Pool
-          label="Endurance"
-          value={hero.resources.endurance}
-          max={hero.resources.enduranceMax}
-          against={hero.resources.fatigue}
-          againstLabel="Fatigue"
-          tone="endurance"
-          mark={states.load}
-          caption={`Load ${states.load}${hero.resources.fatigue ? ` with Fatigue ${hero.resources.fatigue}` : ''}: you're Weary if Endurance falls to the red line.`}
-          onDelta={(d) => onResourceDelta('endurance', d)}
-          onAgainstDelta={(d) => onResourceDelta('fatigue', d)}
-          editing={editing}
-          onMax={(n) => onChange({ ...hero, resources: { ...hero.resources, enduranceMax: n } })}
-        />
-        <Pool
-          label="Hope"
-          value={hero.resources.hope}
-          max={hero.resources.hopeMax}
-          against={hero.resources.shadow}
-          againstLabel="Shadow"
-          tone="hope"
-          hatch={hero.resources.shadow}
-          caption="Shadow creeps in from the left; when it reaches your Hope you're Miserable."
-          onDelta={(d) => onResourceDelta('hope', d)}
-          onAgainstDelta={(d) => onResourceDelta('shadow', d)}
-          editing={editing}
-          onMax={(n) => onChange({ ...hero, resources: { ...hero.resources, hopeMax: n } })}
-        />
-      </div>
-
-      <div className="sheet-derived">
-        <RankLine label="Valour" rank={hero.valour} onSet={(r) => setField('valour', r)} />
-        <RankLine label="Wisdom" rank={hero.wisdom} onSet={(r) => setField('wisdom', r)} />
-        <span className="rank-inline">
-          Shadow points
-          <Stepper
-            label="Shadow points"
-            value={hero.resources.shadowPoints}
-            onDelta={(d) => onResourceDelta('shadowPoints', d)}
-          />
-        </span>
-        <span className="rank-inline">
-          Shadow scars
-          <Stepper
-            label="Shadow scars"
-            value={hero.resources.shadowScars}
-            onDelta={(d) => onResourceDelta('shadowScars', d)}
-          />
-        </span>
-      </div>
-
-      </div>
-
-      <div className="sheet-page sheet-page-right">
-      <div className="sheet-section-head">
-        <span className="sheet-section-title">Skills</span>
-        {onRollSkill && <span className="sheet-tally">tap a skill to roll it</span>}
-      </div>
-
-      <div className="skill-columns">
-        {SKILL_COLUMNS.map((col) => (
-          <div className="skill-column" key={col.attribute}>
-            <div className="skill-column-head">
-              <span className="label-caps">{ATTRIBUTE_LABEL[col.attribute]}</span>
-              <span className="skill-column-tn">TN {attributeTn(col.attribute)}</span>
+            <div className="combat-row">
+              {parry !== undefined && (
+                <div className="defence">
+                  <button {...tap('parry', `Parry ${parry}`)} className="note-trigger waystone is-small">
+                    <span className="waystone-label">Parry</span>
+                    <b>{parry}</b>
+                  </button>
+                  <span className="defence-parts">{shield ? `${hero.parry} + shield ${shield}` : 'from Wits'}</span>
+                </div>
+              )}
+              {protection > 0 && (
+                <div className="defence">
+                  <button {...tap('protection', `Protection ${protection}d`)} className="note-trigger waystone is-small">
+                    <span className="waystone-label">Protection</span>
+                    <b>{protection}d</b>
+                  </button>
+                  <span className="defence-parts">{armour.filter((a) => a.slot !== 'shield').map((a) => `${a.name} ${a.protection}d`).join(' + ')}</span>
+                </div>
+              )}
+              <table className="gear-table">
+                <thead>
+                  <tr>
+                    <th scope="col">War gear</th>
+                    <th scope="col">Damage</th>
+                    <th scope="col">Injury</th>
+                    <th scope="col">Load</th>
+                    {editing && <th scope="col"><span className="visually-hidden">Remove</span></th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {weapons.map((w, i) => (
+                    <tr key={`w-${w.id}-${i}`}>
+                      <th scope="row">
+                        {w.name}
+                        {w.notes && <span className="gear-notes">{w.notes}</span>}
+                      </th>
+                      <td>{w.damage}</td>
+                      <td>{w.injury}</td>
+                      <td>{w.load}</td>
+                      {editing && (
+                        <td>
+                          <button className="ghost icon" aria-label={`Remove ${w.name}`} onClick={() => setField('weapons', weapons.filter((_, j) => j !== i))}>
+                            ✕
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                  {armour.map((a, i) => (
+                    <tr key={`a-${a.id}-${i}`}>
+                      <th scope="row">
+                        {a.name}
+                        {a.notes && <span className="gear-notes">{a.notes}</span>}
+                      </th>
+                      <td colSpan={2}>{describeArmour(a)}</td>
+                      <td>{a.load}</td>
+                      {editing && (
+                        <td>
+                          <button className="ghost icon" aria-label={`Remove ${a.name}`} onClick={() => setField('armour', armour.filter((_, j) => j !== i))}>
+                            ✕
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                  {weapons.length === 0 && armour.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="sheet-empty">
+                        Nothing carried{weaponLibrary.length || armourLibrary.length ? ': choose Edit to arm yourself.' : '.'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
             </div>
-            {col.skills
-              .filter((name) => name in hero.skills)
-              .map((name) => (
+            {editing && (
+              <>
+                <LibraryPicker label="weapons" library={weaponLibrary} describe={(w) => `${w.name} (${w.damage}/${w.injury})`} onPick={(w) => setField('weapons', [...weapons, w])} />
+                <LibraryPicker label="armour" library={armourLibrary} describe={(a) => `${a.name} (${a.protection}d)`} onPick={(a) => setField('armour', [...armour, a])} />
+              </>
+            )}
+            {explain && (
+              <p className="sheet-teach">
+                <b>Parry</b> is what a foe must roll to hit you. <b>Protection</b> is how many dice you roll to shrug off a wound.
+                Load is what your gear weighs: it counts against Endurance.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="sheet-page sheet-page-right">
+          <div className="sheet-section-head">
+            <span className="sheet-section-title">Skills</span>
+            {onRollSkill && <span className="sheet-tally">tap a skill to roll it</span>}
+          </div>
+
+          <div className="skill-columns">
+            {SKILL_COLUMNS.map((col) => (
+              <div className="skill-column" key={col.attribute}>
+                <div className="skill-column-head">
+                  <span className="label-caps">{ATTRIBUTE_LABEL[col.attribute]}</span>
+                  <span className="skill-column-tn">TN {attributeTn(col.attribute)}</span>
+                </div>
+                {col.skills
+                  .filter((name) => name in hero.skills)
+                  .map((name) => (
+                    <RankRow
+                      key={name}
+                      name={name}
+                      rank={hero.skills[name]}
+                      favoured={favoured.has(name)}
+                      editing={editing}
+                      onRoll={onRollSkill ? () => onRollSkill(name) : undefined}
+                      onSet={(rank) => setSkill(name, rank)}
+                      onToggleFavoured={() => toggleFavoured(name)}
+                      onRemove={() => setField('skills', without(hero.skills, name))}
+                    />
+                  ))}
+              </div>
+            ))}
+          </div>
+          {otherSkills.length > 0 && (
+            <div className="sheet-grid">
+              {otherSkills.map((name) => (
                 <RankRow
                   key={name}
                   name={name}
@@ -348,247 +698,260 @@ export function HeroSheet({
                   favoured={favoured.has(name)}
                   editing={editing}
                   onRoll={onRollSkill ? () => onRollSkill(name) : undefined}
-                  onSet={(r) => setSkill(name, r)}
+                  onSet={(rank) => setSkill(name, rank)}
                   onToggleFavoured={() => toggleFavoured(name)}
                   onRemove={() => setField('skills', without(hero.skills, name))}
                 />
               ))}
-          </div>
-        ))}
-      </div>
-      {otherSkills.length > 0 && (
-        <div className="sheet-grid">
-          {otherSkills.map((name) => (
-            <RankRow
-              key={name}
-              name={name}
-              rank={hero.skills[name]}
-              favoured={favoured.has(name)}
-              editing={editing}
-              onRoll={onRollSkill ? () => onRollSkill(name) : undefined}
-              onSet={(r) => setSkill(name, r)}
-              onToggleFavoured={() => toggleFavoured(name)}
-              onRemove={() => setField('skills', without(hero.skills, name))}
-            />
-          ))}
-        </div>
-      )}
+            </div>
+          )}
+          {explain && (
+            <p className="sheet-teach">
+              Each filled diamond is a Success die you roll with that skill; tap one to set the rank. <span className="rank-star">★</span>{' '}
+              marks a <b>favoured</b> skill: you roll two Feat dice and keep the better.
+            </p>
+          )}
+          {editing && <AddRow label="skill" value={newSkill} placeholder="Add a skill" onChange={setNewSkill} onAdd={addSkill} />}
 
-      <p className="sheet-legend">★ favoured — rolls two Feat dice and keeps the better</p>
-
-      {editing && (
-        <AddRow label="skill" value={newSkill} placeholder="Add a skill" onChange={setNewSkill} onAdd={addSkill} />
-      )}
-
-      <Rule />
-
-      <div className="sheet-section-head">
-        <span className="sheet-section-title">Weapon skills</span>
-      </div>
-      {proficiencyNames.length === 0 ? (
-        <p className="sheet-empty">
-          None yet — add the weapon skills from your sheet so attacks can roll against them.
-        </p>
-      ) : (
-        <div className="sheet-grid">
-          {proficiencyNames.map((name) => (
-            <RankRow
-              key={name}
-              name={name}
-              rank={hero.combatProficiencies[name]}
-              editing={editing}
-              onSet={(r) => setProficiency(name, r)}
-              onRemove={() => setField('combatProficiencies', without(hero.combatProficiencies, name))}
-            />
-          ))}
-        </div>
-      )}
-      {editing && (
-        <AddRow
-          label="combat proficiency"
-          value={newProficiency}
-          placeholder="Swords, Bows, Axes…"
-          onChange={setNewProficiency}
-          onAdd={addProficiency}
-        />
-      )}
-
-      {showGear && (
-        <>
-          <Rule />
           <div className="sheet-section-head">
-            <span className="sheet-section-title">War gear</span>
-            {(weapons.length > 0 || armour.length > 0) && (
-              <span className="sheet-tally">
-                Load <b>{totalLoad(weapons, armour, hero.culturalBlessing?.effects?.halveArmourLoad)}</b> · Protection <b>{totalProtection(armour)}d</b>
-              </span>
+            <span className="sheet-section-title">Weapon skills</span>
+          </div>
+          <div className="sheet-grid">
+            {proficiencyNames.map((name) => (
+              <RankRow
+                key={name}
+                name={name}
+                rank={hero.combatProficiencies[name] ?? 0}
+                editing={editing && !WEAPON_SKILLS.includes(name)}
+                onSet={(rank) => setProficiency(name, rank)}
+                onRemove={() => setField('combatProficiencies', without(hero.combatProficiencies, name))}
+              />
+            ))}
+          </div>
+          {explain && <p className="sheet-teach">Your rank with each kind of weapon: the Success dice you roll to attack with it.</p>}
+          {editing && (
+            <AddRow label="combat proficiency" value={newProficiency} placeholder="Another kind of weapon" onChange={setNewProficiency} onAdd={addProficiency} />
+          )}
+
+          <div className="sheet-growth">
+            <div className="growth">
+              <div className="growth-head">
+                <span className="sheet-section-title">Rewards</span>
+                <button {...tap('valour', `Valour ${hero.valour}`)} className="note-trigger growth-rating">
+                  Valour
+                </button>
+                <Pips name="Valour" rank={hero.valour} onSet={(v) => setField('valour', v)} />
+              </div>
+              <RuleList
+                kind="reward"
+                values={hero.rewards}
+                hasRule={(n) => !!rewardRule(n)}
+                tap={tap}
+                editing={editing}
+                onChange={(v) => setField('rewards', v)}
+              />
+            </div>
+            <div className="growth">
+              <div className="growth-head">
+                <span className="sheet-section-title">Virtues</span>
+                <button {...tap('wisdom', `Wisdom ${hero.wisdom}`)} className="note-trigger growth-rating">
+                  Wisdom
+                </button>
+                <Pips name="Wisdom" rank={hero.wisdom} onSet={(v) => setField('wisdom', v)} />
+              </div>
+              <RuleList
+                kind="virtue"
+                values={hero.virtues}
+                hasRule={(n) => !!virtueRule(n)}
+                tap={tap}
+                editing={editing}
+                onChange={(v) => setField('virtues', v)}
+              />
+            </div>
+          </div>
+          {explain && (
+            <p className="sheet-teach">
+              <b>Valour</b> and <b>Wisdom</b> grow with Adventure points: each new rank of Valour brings a Reward, of Wisdom a
+              Virtue. Tap one to read what it does.
+            </p>
+          )}
+
+          <div className="sheet-lists">
+            <ListField label="What you carry" values={hero.gear} editing={editing} onChange={(v) => setField('gear', v)} />
+            {editing && (
+              <ListField label="Distinctive features" values={hero.distinctiveFeatures ?? []} editing onChange={(v) => setField('distinctiveFeatures', v)} />
             )}
           </div>
-          <div className="sheet-gear">
-            {weapons.map((w, i) => (
-              <GearLine
-                key={`${w.id}-${i}`}
-                text={`${w.name} — Damage ${w.damage} · Injury ${w.injury} · Load ${w.load}${w.notes ? ` · ${w.notes}` : ''}`}
-                name={w.name}
-                editing={editing}
-                onRemove={() => setField('weapons', weapons.filter((_, j) => j !== i))}
-              />
-            ))}
-            {armour.map((a, i) => (
-              <GearLine
-                key={`${a.id}-${i}`}
-                text={`${a.name} — ${describeArmour(a)}`}
-                name={a.name}
-                editing={editing}
-                onRemove={() => setField('armour', armour.filter((_, j) => j !== i))}
-              />
-            ))}
-            {weapons.length === 0 && armour.length === 0 && <p className="sheet-empty">Nothing carried.</p>}
-          </div>
-          {editing && (
-            <>
-              <LibraryPicker
-                label="weapons"
-                library={weaponLibrary}
-                describe={(w) => `${w.name} (${w.damage}/${w.injury})`}
-                onPick={(w) => setField('weapons', [...weapons, w])}
-              />
-              <LibraryPicker
-                label="armour"
-                library={armourLibrary}
-                describe={(a) => `${a.name} (${a.protection}d)`}
-                onPick={(a) => setField('armour', [...armour, a])}
-              />
-            </>
-          )}
-        </>
+        </div>
+      </div>
+
+      {note && open && (
+        <SheetNote key={note.id} anchor={note.anchor} title={open.title} onClose={() => setNote(null)}>
+          {open.body}
+        </SheetNote>
       )}
-
-      <Rule />
-
-      <div className="sheet-lists">
-        <ListField
-          label="Distinctive features"
-          values={hero.distinctiveFeatures ?? []}
-          editing={editing}
-          onChange={(v) => setField('distinctiveFeatures', v)}
-        />
-        <ListField label="Virtues" values={hero.virtues} editing={editing} onChange={(v) => setField('virtues', v)} />
-        <ListField label="Rewards" values={hero.rewards} editing={editing} onChange={(v) => setField('rewards', v)} />
-        <ListField label="Gear" values={hero.gear} editing={editing} onChange={(v) => setField('gear', v)} />
-      </div>
-      </div>
-      </div>
     </section>
   );
 }
 
+type Tap = (id: string, label: string) => {
+  className: string;
+  'aria-label': string;
+  'aria-haspopup': 'dialog';
+  'aria-expanded': boolean;
+  onClick: (e: MouseEvent<HTMLElement>) => void;
+};
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="sheet-field">
+      <dt className="label-caps">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
 /**
- * A live pool, read against what erodes it: Fatigue eats into Endurance
- * and Shadow into Hope, and crossing those lines is what makes a hero
- * Weary or Miserable (F1.15) — so the pair belongs in one reading.
+ * A live pool on one line: the current figure (tap for its card), what
+ * it is out of, and what erodes it — Load and Fatigue for Endurance,
+ * Shadow and Scars for Hope — over a bar that shows the same: the Load
+ * line in red, Shadow hatched in from the left (F1.15).
  */
-function Pool({
+function PoolLine({
+  tone,
   label,
   value,
   max,
-  against,
-  againstLabel,
-  tone,
   mark,
   hatch,
-  caption,
+  chips,
+  trigger,
+  chipTrigger,
+  teach,
   editing,
-  onDelta,
-  onAgainstDelta,
   onMax,
 }: {
+  tone: 'endurance' | 'hope';
   label: string;
   value: number;
   /** The maximum the bar is drawn against; 0 = unknown, the bar is full. */
   max: number;
-  against: number;
-  againstLabel: string;
-  tone: 'endurance' | 'hope';
-  /** A threshold drawn as a red line (Load, for Endurance). */
   mark?: number;
-  /** A quantity hatched in from the left (Shadow, for Hope). */
   hatch?: number;
-  caption: string;
+  chips: { label: string; value: number; danger?: boolean }[];
+  trigger: ReturnType<Tap>;
+  chipTrigger: (chip: { label: string; value: number }) => ReturnType<Tap>;
+  teach: string | null;
   editing: boolean;
-  onDelta: (delta: number) => void;
-  onAgainstDelta: (delta: number) => void;
   onMax: (max: number) => void;
 }) {
   const scale = Math.max(max, value, 1);
   const pct = (n: number) => `${Math.min(100, Math.max(0, (n / scale) * 100))}%`;
   return (
     <div className={`pool tone-${tone}`}>
-      <div className="pool-head">
-        <span className="label-caps">{label}</span>
-        <span className="pool-figure">
-          <Stepper label={label} value={value} onDelta={onDelta} />
-          {editing ? (
-            <label className="pool-max">
-              of
-              <input
-                type="number"
-                min={0}
-                value={max}
-                aria-label={`Maximum ${label}`}
-                onChange={(e) => onMax(clamp(Number(e.target.value)))}
-              />
-            </label>
-          ) : (
-            max > 0 && <span className="pool-of">of {max}</span>
-          )}
+      <div className="pool-line">
+        <span className="pool-label">{label}</span>
+        <button {...trigger} className="note-trigger pool-now">
+          {value}
+        </button>
+        {editing ? (
+          <label className="pool-max">
+            of
+            <input type="number" value={max} aria-label={`Maximum ${label}`} onChange={(e) => onMax(clamp(Number(e.target.value)))} />
+          </label>
+        ) : (
+          max > 0 && <span className="pool-of">of {max}</span>
+        )}
+        <span className="pool-chips">
+          {chips.map((c) => (
+            <button key={c.label} {...chipTrigger(c)} className={c.danger ? 'note-trigger pool-chip is-danger' : 'note-trigger pool-chip'}>
+              <b>{c.value}</b>
+              <span className="label-caps">{c.label}</span>
+            </button>
+          ))}
         </span>
       </div>
       <div className="pool-track" role="presentation">
         <div className="pool-fill" style={{ width: pct(value) }} />
         {hatch ? <div className="pool-hatch" style={{ width: pct(hatch) }} /> : null}
-        {mark ? <div className="pool-mark" style={{ left: pct(mark) }} title={`${label} threshold ${mark}`} /> : null}
+        {mark ? <div className="pool-mark" style={{ left: pct(mark) }} /> : null}
       </div>
-      <p className="pool-caption">{caption}</p>
-      <div className="pool-foot">
-        <span className="rank-inline subtle">
-          {againstLabel}
-          <Stepper label={againstLabel} value={against} onDelta={onAgainstDelta} />
-        </span>
-      </div>
+      {teach && <p className="sheet-teach">{teach}</p>}
     </div>
   );
 }
 
-function Stepper({
-  label,
-  value,
-  onDelta,
+/** Rewards or Virtues: names as seals; one whose rule creation copied opens it. */
+function RuleList({
+  kind,
+  values,
+  hasRule,
+  tap,
+  editing,
+  onChange,
 }: {
-  label: string;
-  value: number;
-  onDelta: (delta: number) => void;
+  kind: 'reward' | 'virtue';
+  values: string[];
+  hasRule: (name: string) => boolean;
+  tap: Tap;
+  editing: boolean;
+  onChange: (values: string[]) => void;
 }) {
+  const [draft, setDraft] = useState('');
+  const label = kind === 'reward' ? 'Rewards' : 'Virtues';
   return (
-    <span className="stepper">
-      <button onClick={() => onDelta(-1)} aria-label={`Decrease ${label}`}>
-        −
-      </button>
-      <b>{value}</b>
-      <button onClick={() => onDelta(1)} aria-label={`Increase ${label}`}>
-        +
-      </button>
-    </span>
+    <>
+      <ul className={`seal-list is-${kind}`}>
+        {values.map((v, i) => (
+          <li key={`${v}-${i}`}>
+            {hasRule(v) ? (
+              <button {...tap(`${kind}:${v}`, v)} className="note-trigger field-tap">
+                {v}
+              </button>
+            ) : (
+              <span>{v}</span>
+            )}
+            {editing && (
+              <button className="ghost icon" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((_, j) => j !== i))}>
+                ✕
+              </button>
+            )}
+          </li>
+        ))}
+        {values.length === 0 && <li className="empty">None yet</li>}
+      </ul>
+      {editing && (
+        <AddRow
+          label={`${label.toLowerCase()} entry`}
+          value={draft}
+          placeholder={`Add to ${label.toLowerCase()}`}
+          onChange={setDraft}
+          onAdd={() => {
+            if (!draft.trim()) return;
+            onChange([...values, draft.trim()]);
+            setDraft('');
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function RuleText({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split(/\n\s*\n/)
+        .filter((p) => p.trim())
+        .map((p, i) => (
+          <p key={i}>{p}</p>
+        ))}
+    </>
   );
 }
 
 function clamp(value: number): number {
   return Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0;
-}
-
-/** The sheet's divider — ruled like the printed page, not a CSS border. */
-function Rule({ thin = false }: { thin?: boolean }) {
-  return <div className={thin ? 'sheet-rule thin' : 'sheet-rule'} role="presentation" />;
 }
 
 /**
@@ -674,15 +1037,6 @@ function RankRow({
   );
 }
 
-/** Valour and Wisdom read with the derived stats but are player-set. */
-function RankLine({ label, rank, onSet }: { label: string; rank: number; onSet: (rank: number) => void }) {
-  return (
-    <span className="rank-inline">
-      {label} <Pips name={label} rank={rank} onSet={onSet} />
-    </span>
-  );
-}
-
 function AddRow({
   label,
   value,
@@ -713,29 +1067,6 @@ function AddRow({
       <button onClick={onAdd} disabled={!value.trim()} aria-label={`Add ${label}`}>
         Add
       </button>
-    </div>
-  );
-}
-
-function GearLine({
-  text,
-  name,
-  editing,
-  onRemove,
-}: {
-  text: string;
-  name: string;
-  editing: boolean;
-  onRemove: () => void;
-}) {
-  return (
-    <div className="gear-line">
-      <span>{text}</span>
-      {editing && (
-        <button className="ghost icon" aria-label={`Remove ${name}`} onClick={onRemove}>
-          ✕
-        </button>
-      )}
     </div>
   );
 }
@@ -827,23 +1158,6 @@ function ListField({
         />
       )}
     </div>
-  );
-}
-
-/** A rule copied onto the hero at creation, folded to its name. */
-function LoreNote({ kicker, rule }: { kicker: string; rule: { name: string; text: string } }) {
-  return (
-    <details>
-      <summary>
-        <span className="label-caps">{kicker}</span> {rule.name}
-      </summary>
-      {rule.text
-        .split(/\n\s*\n/)
-        .filter((p) => p.trim())
-        .map((p, i) => (
-          <p key={i}>{p}</p>
-        ))}
-    </details>
   );
 }
 

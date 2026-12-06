@@ -227,7 +227,7 @@ function StepRow({
               value={step.field}
               onChange={(e) => onChange({ ...step, field: e.target.value as ResourceField })}
             >
-              {(['endurance', 'hope', 'fatigue', 'shadow', 'shadowPoints', 'shadowScars'] as ResourceField[]).map(
+              {(['endurance', 'hope', 'fatigue', 'shadow', 'shadowScars'] as ResourceField[]).map(
                 (f) => (
                   <option key={f} value={f}>
                     {RESOURCE_FIELD_LABEL[f]}

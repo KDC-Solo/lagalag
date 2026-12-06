@@ -282,7 +282,7 @@ kept but skipped), and `type`, which selects one of:
 | `prompt` | `message: string` | Show text, wait for acknowledgement |
 | `roll` | `skillName: string` (blank = chosen live), `role?: "guide"\|"scout"\|"hunter"\|"lookout"` | A skill roll; `role` routes to the hero holding it (ignored for a company of one) |
 | `table-draw` | `tableId: string` | Roll on the referenced oracle table |
-| `resource-change` | `field: "endurance"\|"hope"\|"fatigue"\|"shadow"\|"shadowPoints"\|"shadowScars"`, `amount: number`, `scope: "active-hero"\|"whole-company"\|role`, `mode?: "delta"\|"set"` | Adjust (default) or set a hero resource |
+| `resource-change` | `field: "endurance"\|"hope"\|"fatigue"\|"shadow"\|"shadowScars"`, `amount: number`, `scope: "active-hero"\|"whole-company"\|role`, `mode?: "delta"\|"set"` | Adjust (default) or set a hero resource |
 | `attack` | *(none)* | Combat attack; target, proficiency, TN, damage are all live input. Only meaningful in combat templates |
 | `conditional-branch` | `when: "previous-roll-failed"\|"previous-roll-succeeded"`, `skipCount: number` | Skip the next N enabled steps when the last roll/draw outcome matches |
 

@@ -11,7 +11,6 @@ export const RESOURCE_FIELD_LABEL: Record<ResourceField, string> = {
   hopeMax: 'Maximum Hope',
   fatigue: 'Fatigue',
   shadow: 'Shadow',
-  shadowPoints: 'Shadow points',
   shadowScars: 'Shadow scars',
 };
 

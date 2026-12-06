@@ -4,7 +4,7 @@
 // logged for that reason).
 //
 // Play changes a hero in four ways the app knows of:
-// - resources (Endurance, Hope, Fatigue, Shadow, Shadow points and scars);
+// - resources (Endurance, Hope, Fatigue, Shadow and Shadow scars);
 // - wounds;
 // - Adventure and Skill points earned (Strider Mode p.21);
 // - ranks bought with them in a Fellowship Phase (core p.119), each logged
@@ -62,7 +62,7 @@ export function heroAsTheySetOut(hero: Hero, log: readonly LogEntry[]): FreshHer
   if (r.endurance !== r.enduranceMax) changes.push(`Endurance back to ${r.enduranceMax}`);
   if (r.hope !== r.hopeMax) changes.push(`Hope back to ${r.hopeMax}`);
   if (r.fatigue) changes.push('Fatigue gone');
-  if (r.shadow || r.shadowPoints || r.shadowScars) changes.push('Shadow gone');
+  if (r.shadow || r.shadowScars) changes.push('Shadow gone');
   if (hero.wounded || hero.dying) changes.push('wounds healed');
   if (hero.adventurePoints || hero.skillPoints) changes.push('unspent Adventure and Skill points cleared');
 
@@ -73,7 +73,7 @@ export function heroAsTheySetOut(hero: Hero, log: readonly LogEntry[]): FreshHer
       combatProficiencies: proficiencies,
       valour,
       wisdom,
-      resources: { ...r, endurance: r.enduranceMax, hope: r.hopeMax, fatigue: 0, shadow: 0, shadowPoints: 0, shadowScars: 0 },
+      resources: { ...r, endurance: r.enduranceMax, hope: r.hopeMax, fatigue: 0, shadow: 0, shadowScars: 0 },
       adventurePoints: 0,
       skillPoints: 0,
       wounded: false,

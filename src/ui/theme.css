@@ -1486,9 +1486,6 @@ button.ghost.icon {
 /* ---------- first-run orientation ---------- */
 
 
-
-
-
 /* ---------- destructive actions ---------- */
 
 .danger-zone {
@@ -1608,34 +1605,13 @@ button.destructive:hover {
   padding: var(--space-1) var(--space-2);
 }
 
-.sheet-sub {
-  margin: 2px 0 0;
-  font-size: 0.88rem;
-  font-style: italic;
-  color: var(--fg-muted);
-}
 
 .sheet-actions {
   display: flex;
   gap: var(--space-2);
 }
 
-/* A ruled divider rather than a border — the pair of hairlines is what
-   makes it read as a sheet rather than a card. */
-.sheet-rule {
-  height: 3px;
-  border-top: 1px solid var(--border-strong);
-  border-bottom: 1px solid var(--border-strong);
-  opacity: 0.55;
-  margin: var(--space-3) 0;
-}
 
-.sheet-rule.thin {
-  height: 0;
-  border-bottom: none;
-  opacity: 0.35;
-  margin: var(--space-2) 0;
-}
 
 .label-caps {
   font-size: 0.68rem;
@@ -1652,18 +1628,7 @@ button.destructive:hover {
   text-align: center;
 }
 
-.sheet-attr {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
-.sheet-attr-value {
-  font-family: var(--font-serif);
-  font-size: 2.3rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
 
 .sheet-attr-input {
   text-align: center;
@@ -1671,21 +1636,7 @@ button.destructive:hover {
   font-size: 1.5rem;
 }
 
-.sheet-derived {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2) var(--space-5);
-  font-size: 0.88rem;
-  color: var(--fg-muted);
-}
 
-.sheet-derived b {
-  color: var(--fg);
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
-}
 
 .sheet-section-head {
   display: flex;
@@ -1756,11 +1707,6 @@ button.destructive:hover {
   font-size: 0.78rem;
 }
 
-.rank-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 
 .rank-tools {
   display: inline-flex;
@@ -1804,7 +1750,6 @@ button.destructive:hover {
   background: var(--accent-strong);
 }
 
-.sheet-legend,
 .sheet-empty {
   margin: var(--space-2) 0 0;
   font-size: 0.78rem;
@@ -1824,20 +1769,7 @@ button.destructive:hover {
   font-size: 0.88rem;
 }
 
-.sheet-gear {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 2px var(--space-6);
-  font-size: 0.9rem;
-}
 
-.gear-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: 2px 0;
-}
 
 .sheet-lists {
   display: grid;
@@ -1874,8 +1806,7 @@ button.ghost.icon:hover {
     padding: var(--space-4) var(--space-4) var(--space-5);
   }
 
-  .sheet-grid,
-  .sheet-gear {
+  .sheet-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -2001,28 +1932,15 @@ h4 {
   font-size: 0.66rem;
 }
 
-.sheet-rule {
-  height: 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: none;
-  opacity: 0.5;
-  margin: var(--space-3) 0;
-}
 
-.sheet-rule.thin {
-  opacity: 0.25;
-  margin: var(--space-2) 0;
-}
 
 /* Tables band rather than rule — alternating warm stock, no cell
    borders, exactly as the weapons and armour tables are set. */
-.sheet-grid .rank-row:nth-child(odd),
-.sheet-gear .gear-line:nth-child(odd) {
+.sheet-grid .rank-row:nth-child(odd) {
   background: var(--band);
 }
 
-.sheet-grid .rank-row,
-.sheet-gear .gear-line {
+.sheet-grid .rank-row {
   padding: 4px var(--space-2);
 }
 
@@ -2033,8 +1951,6 @@ h4 {
 }
 
 /* Numerals stay in the UI face wherever they have to line up. */
-.sheet-attr-value,
-.sheet-derived b,
 .sheet-tally b,
 .roll-math,
 .stepper b {
@@ -2297,12 +2213,6 @@ button.chip {
   gap: var(--space-3) var(--space-5);
 }
 
-.pool-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
 
 .pool-track {
   height: 5px;
@@ -2325,17 +2235,7 @@ button.chip {
   background: var(--accent);
 }
 
-.pool-foot {
-  display: flex;
-  justify-content: flex-end;
-}
 
-.rank-inline.subtle,
-.rank-inline {
-  font-size: 0.8rem;
-  color: var(--fg-muted);
-  gap: var(--space-2);
-}
 
 /* The company as tabs above the sheet: one per hero, then adding and loading. */
 .roster {
@@ -2506,7 +2406,7 @@ button.seal:hover { transform: translateY(-1px) rotate(-2deg); background: radia
 button.seal:active { transform: translateY(1px); }
 
 /* Engraved plate: pressed metal, for ordinary actions. */
-button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab) {
+button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab):not(.note-trigger) {
   background: linear-gradient(180deg, var(--bg-hover), var(--bg-sunken));
   border: 1px solid var(--border-strong);
   box-shadow: 0 1px 0 rgba(255, 253, 246, 0.6) inset, 0 -1px 0 rgba(43, 38, 35, 0.14) inset;
@@ -2914,11 +2814,7 @@ details.make-more p { margin: var(--space-2) 0 0; line-height: 1.6; font-size: 0
 .welcome-loaded input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .quickstart-secondary label { font-size: 0.9rem; color: var(--fg-muted); }
 
-.sheet-lore { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin: var(--space-2) 0; font-size: 0.9rem; }
-.sheet-lore details { flex: 1 1 14rem; }
-.sheet-lore summary { cursor: pointer; font-family: var(--font-serif); }
-.sheet-lore summary .label-caps { margin-right: var(--space-1); }
-.sheet-lore p { margin: var(--space-1) 0 0; line-height: 1.55; color: var(--fg-muted); font-size: 0.86rem; }
+
 
 /* A chosen card must be unmistakable to a beginner. The generic
    engraved-button rule above out-specifies plain .choice.is-chosen.
@@ -3129,8 +3025,8 @@ button.world-line {
   letter-spacing: 0.05em;
   color: var(--fg);
 }
-.sheet-attr-tn { display: block; font-size: 0.8rem; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
-.sheet-attr-value { font-family: var(--font-voice); }
+
+
 
 /* Skills: three columns of six, each under its Attribute and TN. */
 .skill-columns {
@@ -3175,8 +3071,6 @@ button.rank-roll {
 }
 button.rank-roll:hover { color: var(--gold-text); text-decoration: underline; text-underline-offset: 3px; }
 
-/* Pools: bars drawn against the maximum, with Load and Shadow in them. */
-.pool-figure { display: inline-flex; align-items: center; gap: var(--space-2); }
 .pool-of { color: var(--fg-muted); font-size: 0.9rem; }
 .pool-max { display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.85rem; color: var(--fg-muted); }
 .pool-max input { width: 4rem; }
@@ -3198,7 +3092,7 @@ button.rank-roll:hover { color: var(--gold-text); text-decoration: underline; te
   margin-left: -1px;
   background: var(--danger);
 }
-.pool-caption { margin: 2px 0 0; font-size: 0.82rem; color: var(--fg-muted); }
+
 
 /* ---------- dice on felt ---------- */
 .roll-dice {
@@ -3425,14 +3319,10 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 .battle-roster li { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px var(--space-3); border: 1px solid var(--border-strong); border-radius: 999px; }
 .battle-end summary { color: var(--fg-muted); }
 
-/* IM Fell's old-style figures make 12 read as "I2": numbers that must be
-   read at a glance use the book face's lining figures instead. */
 .roll-dice .die-chip,
 .combatant-stat b,
-.sheet-attr-value,
 .make-tablet-stats b,
-.choice-trio,
-.pool-figure b {
+.choice-trio {
   font-family: var(--font-serif);
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -4039,133 +3929,6 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
 .place-card.is-quest { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .setup-data, .setup-look { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); align-items: flex-start; }
 
-/* The Attribute stones, after the official sheet: the Target Number in a
-   big diamond, the Attribute's rating in a small gold one at its point,
-   the derived rating beneath. Sized against the row (container query
-   units), so three fit on a phone and the diamonds never outgrow it. */
-.sheet-attrs {
-  container-type: inline-size;
-  gap: var(--space-2);
-  align-items: start;
-}
-.stat-stone {
-  --gem: min(5.75rem, 16cqi);
-  --gem-d: calc(var(--gem) * 1.4142);
-  --seal: calc(var(--gem) * 0.44);
-  --seal-d: calc(var(--seal) * 1.4142);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-.stat-name {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  letter-spacing: 0.08em;
-  color: var(--fg);
-}
-.stat-gems {
-  position: relative;
-  width: calc(var(--gem-d) + var(--seal-d) * 0.55);
-  height: var(--gem-d);
-}
-.stat-tn,
-.stat-rating {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  isolation: isolate;
-}
-.stat-tn::before,
-.stat-rating::before {
-  content: '';
-  position: absolute;
-  inset: 14.645%;
-  transform: rotate(45deg);
-  z-index: -1;
-}
-.stat-tn {
-  right: 0;
-  top: 0;
-  width: var(--gem-d);
-  height: var(--gem-d);
-}
-/* A gilt double rule, like the frames the book draws round its numbers. */
-.stat-tn::before {
-  background: var(--paper);
-  border: 2px solid var(--accent);
-  box-shadow:
-    inset 0 0 0 3px var(--paper),
-    inset 0 0 0 4px color-mix(in srgb, var(--accent) 55%, transparent),
-    var(--shadow-sm);
-}
-.stat-tn-label {
-  font-size: calc(var(--gem) * 0.16);
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--gold-text);
-  line-height: 1;
-  margin-bottom: 0.1em;
-}
-.stat-tn b.sheet-attr-tn {
-  display: block;
-  font-family: var(--font-serif);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: calc(var(--gem) * 0.5);
-  line-height: 1;
-  color: var(--fg);
-}
-.stat-rating {
-  left: 0;
-  top: calc((var(--gem-d) - var(--seal-d)) / 2);
-  width: var(--seal-d);
-  height: var(--seal-d);
-  z-index: 1;
-}
-.stat-rating::before {
-  background: var(--accent-strong);
-  border: 2px solid var(--paper);
-  box-shadow: 0 0 0 1px var(--accent-strong), var(--shadow-sm);
-}
-.stat-rating b.sheet-attr-value {
-  font-family: var(--font-serif);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: calc(var(--seal) * 0.6);
-  line-height: 1;
-  color: var(--accent-fg);
-  font-weight: 700;
-}
-.stat-derived {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: baseline;
-  gap: 0 var(--space-1);
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--rule);
-  min-width: 70%;
-}
-.stat-derived b {
-  font-family: var(--font-serif);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-size: 1.2rem;
-}
-.stat-derived-note,
-.stat-derived .label-caps { color: var(--fg-muted); }
-.stat-derived-note { flex-basis: 100%; font-size: 0.72rem; text-align: center; }
-.stat-edit { display: flex; align-items: center; gap: var(--space-1); }
-.stat-edit input { width: 3.5rem; font-size: 1.1rem; padding: 2px 4px; }
-.stat-teach {
-  margin: var(--space-2) auto 0;
-  max-width: 34rem;
-  font-size: 0.82rem;
-  color: var(--fg-muted);
-  text-align: center;
-}
-
 /* Removing a hero asks first, in a band under the hero tabs. */
 .roster-confirm {
   margin: var(--space-2) 0 var(--space-3);
@@ -4205,3 +3968,292 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
 .tale-aside > .tale-panel { margin-top: var(--space-2); }
 .tale-opening .visit-narration + .visit-narration,
 .tale-closing .visit-narration + .visit-narration { margin-top: var(--space-2); }
+
+/* ===================================================================
+   The character sheet, after the official sheet's layout in Lagalag's
+   own look (HeroSheet.tsx). Numbers on the page, meaning on a tap: every
+   .note-trigger opens a SheetNote card.
+   =================================================================== */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Anything tappable on the sheet reads as part of the page, not a control:
+   a dotted underline says "there is more here". */
+button.note-trigger {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+button.note-trigger:hover { color: var(--gold-text); }
+button.note-trigger[aria-expanded='true'] { color: var(--gold-text); }
+button.note-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+button.field-tap,
+button.pool-now {
+  border-bottom: 1px dotted var(--fg-subtle);
+}
+button.field-tap:hover,
+button.pool-now:hover { border-bottom-color: var(--gold-text); }
+
+/* Who the hero is: a ruled grid of fields, as the printed sheet heads its page. */
+.sheet-name { font-family: var(--font-display); font-size: 2.2rem; font-weight: 400; letter-spacing: 0.02em; line-height: 1.05; }
+.sheet-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+}
+.sheet-field { display: flex; flex-direction: column; gap: 1px; padding-bottom: var(--space-1); border-bottom: 1px solid var(--rule); min-width: 0; }
+.sheet-field dt { font-size: 0.66rem; }
+.sheet-field dd { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.sheet-field input { width: 100%; font-size: 0.95rem; padding: 2px 4px; }
+.sheet-side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-3); }
+.sheet-actions { flex-wrap: wrap; justify-content: flex-end; }
+button.explain-toggle.is-on { background: var(--fg) !important; color: var(--bg-elevated) !important; border-color: var(--fg) !important; }
+button.sheet-points { display: flex; gap: var(--space-2); }
+.point-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 4.2rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.point-chip b { font-family: var(--font-voice); font-weight: 400; font-size: 1.5rem; line-height: 1.1; }
+.point-chip .label-caps { font-size: 0.6rem; }
+button.sheet-points:hover .point-chip { border-color: var(--gold-text); }
+
+/* A teaching line, shown only while the player asks the sheet to explain itself. */
+.sheet-teach {
+  margin: 0;
+  font-family: var(--font-voice);
+  font-style: italic;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+.sheet-attrs + .sheet-teach { text-align: center; max-width: 36rem; margin: 0 auto; }
+
+/* Conditions as plaques: dim until they apply, then lit in the colour of loss. */
+.sheet-conditions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-4) 0; }
+button.condition {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+  min-height: 2.2rem;
+}
+button.condition.is-lit {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+/* The Attributes as waystones: the Target Number carved big, the rating
+   a gold seal at the shoulder, what grows from it beneath. Sized against
+   the row (container query units) so three fit on a phone. */
+.sheet-attrs {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: start;
+}
+.stat-stone {
+  --stone: min(8rem, 26cqi);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.stat-name { font-family: var(--font-display); font-size: 1.15rem; letter-spacing: 0.06em; }
+button.waystone {
+  position: relative;
+  width: var(--stone);
+  height: calc(var(--stone) * 1.08);
+  margin-top: calc(var(--stone) * 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 2px solid var(--accent);
+  border-radius: calc(var(--stone) / 2) calc(var(--stone) / 2) var(--radius-md) var(--radius-md);
+  background: var(--bg-sunken);
+  /* A gilt double rule, like the frames the book draws round its numbers. */
+  box-shadow:
+    inset 0 0 0 3px var(--bg-sunken),
+    inset 0 0 0 4px color-mix(in srgb, var(--accent) 50%, transparent),
+    var(--shadow-sm);
+}
+button.waystone:hover,
+button.waystone[aria-expanded='true'] { color: inherit; border-color: var(--accent-strong); background: var(--bg-hover); }
+.waystone-label {
+  font-size: calc(var(--stone) * 0.1);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+  line-height: 1;
+}
+button.waystone > b {
+  font-family: var(--font-voice);
+  font-weight: 400;
+  font-variant-numeric: lining-nums;
+  font-size: calc(var(--stone) * 0.46);
+  line-height: 1;
+}
+.waystone-seal {
+  position: absolute;
+  top: calc(var(--stone) * -0.05);
+  left: calc(var(--stone) * -0.11);
+  width: calc(var(--stone) * 0.34);
+  height: calc(var(--stone) * 0.34);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  border: 2px solid var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--accent-strong), var(--shadow-sm);
+}
+.waystone-seal b {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  font-size: calc(var(--stone) * 0.17);
+  color: var(--accent-fg);
+  line-height: 1;
+}
+.stat-derived {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--border-strong);
+  min-width: 70%;
+}
+.stat-derived .label-caps { color: var(--fg-muted); font-size: 0.66rem; }
+.stat-derived b { font-family: var(--font-voice); font-weight: 400; font-size: 1.3rem; }
+.stat-edit { display: flex; align-items: center; gap: var(--space-1); }
+.stat-edit input { width: 3.5rem; font-size: 1.1rem; padding: 2px 4px; }
+/* Smaller stones for Parry and Protection, in the combat block. */
+button.waystone.is-small { --stone: 5.2rem; height: 5.4rem; margin-top: 0; border-color: var(--border-strong); box-shadow: inset 0 0 0 3px var(--bg-sunken), var(--shadow-sm); }
+button.waystone.is-small .waystone-label { font-size: 0.6rem; letter-spacing: 0.12em; }
+button.waystone.is-small > b { font-size: 2.1rem; }
+
+/* Endurance and Hope, one line each. */
+.sheet-pools { display: flex; flex-direction: column; gap: var(--space-4); }
+.pool-line { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.pool-label { font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 0.04em; min-width: 6.5rem; }
+button.pool-now { font-family: var(--font-voice); font-size: 2.5rem; line-height: 1; font-variant-numeric: lining-nums; }
+.pool-of { padding-bottom: 0.25rem; }
+.pool-chips { display: flex; gap: var(--space-2); margin-left: auto; }
+button.pool-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 3.4rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+button.pool-chip:hover { border-color: var(--gold-text); }
+button.pool-chip b { font-family: var(--font-voice); font-weight: 400; font-size: 1.35rem; line-height: 1.1; }
+button.pool-chip .label-caps { font-size: 0.58rem; }
+button.pool-chip.is-danger b { color: var(--danger); }
+.pool .pool-track { margin-top: var(--space-2); }
+
+/* Combat: Parry and Protection stones beside the war gear. */
+.combat-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.defence { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); }
+.defence-parts { font-size: 0.8rem; color: var(--fg-muted); text-align: center; max-width: 8rem; }
+.gear-table { flex: 1 1 18rem; border-collapse: collapse; font-size: 0.95rem; }
+.gear-table th,
+.gear-table td { text-align: left; padding: 0.3rem 0.4rem 0.3rem 0; border-bottom: 1px dotted var(--rule); vertical-align: top; }
+.gear-table thead th { font-size: 0.64rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-muted); border-bottom: 1px solid var(--border-strong); }
+.gear-table tbody th { font-weight: 400; }
+.gear-notes { display: block; font-size: 0.78rem; color: var(--fg-muted); }
+.gear-table .sheet-empty { color: var(--fg-muted); }
+
+/* Rewards beside Valour, Virtues beside Wisdom, as the sheet pairs them. */
+.sheet-growth { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4) var(--space-5); margin-top: var(--space-2); }
+.growth { display: flex; flex-direction: column; gap: var(--space-2); }
+.growth-head { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--border-strong); }
+.growth-head .sheet-section-title { flex: 1; }
+button.growth-rating { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-muted); border-bottom: 1px dotted var(--fg-subtle); }
+.seal-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.seal-list li { display: flex; align-items: center; gap: var(--space-2); }
+.seal-list li::before { content: ''; flex: none; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--danger); }
+.seal-list.is-virtue li::before { background: var(--success); }
+.seal-list li.empty { color: var(--fg-muted); }
+.seal-list li.empty::before { display: none; }
+
+/* The card a tapped number opens: under it on a wide screen, rising from
+   the bottom on a phone. */
+.note-card {
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-hover);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  font-family: var(--font-serif);
+  line-height: 1.45;
+}
+.note-card:focus { outline: none; }
+.note-card.is-pop { position: absolute; width: min(23rem, calc(100vw - 16px)); border-radius: var(--radius-md); }
+.note-card.is-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: 80vh;
+  overflow-y: auto;
+  border-radius: 10px 10px 0 0;
+  padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+.note-backdrop { position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, 0.4); }
+.note-title { margin: 0; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.15; }
+.note-card p { margin: 0; }
+.note-aside { font-size: 0.85rem; color: var(--fg-muted); }
+.note-stepper { display: flex; align-items: center; gap: var(--space-2); }
+.note-stepper > span { flex: 1; }
+.note-stepper b { min-width: 2rem; text-align: center; font-family: var(--font-voice); font-weight: 400; font-size: 1.5rem; }
+.note-stepper button.step { width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.3rem; letter-spacing: 0; }
+.note-check { display: flex; align-items: center; gap: var(--space-2); min-height: 2.2rem; }
+.note-done { align-self: flex-end; }
+/* The global engraved-button rule out-specifies these; the steppers in a
+   card need glyphs you can see. */
+.note-stepper button.step { font-size: 1.3rem !important; font-weight: 400 !important; letter-spacing: 0 !important; }
+.pool-label { min-width: 8.5rem; }
+/* On a phone the header is name, fields two abreast, then one row of
+   actions and points, so the stones come into view sooner. */
+@media (max-width: 40rem) {
+  .sheet-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
+  .sheet-side { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .sheet-actions { justify-content: flex-start; }
+  .sheet-name { font-size: 1.9rem; }
+  .pool-label { min-width: 0; font-size: 1.15rem; }
+  .pool-chips { margin-left: auto; }
+}

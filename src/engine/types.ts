@@ -34,7 +34,6 @@ export interface Resources {
   hopeMax: number;
   fatigue: number;
   shadow: number;
-  shadowPoints: number;
   shadowScars: number;
 }
 

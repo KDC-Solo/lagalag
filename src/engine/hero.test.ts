@@ -20,7 +20,6 @@ describe('createHero', () => {
       hopeMax: 0,
       fatigue: 0,
       shadow: 0,
-      shadowPoints: 0,
       shadowScars: 0,
     });
   });
@@ -65,6 +64,17 @@ describe('deriveHeroStates', () => {
     expect(deriveHeroStates(hero).miserable).toBe(true);
     hero.resources.shadow = 9;
     expect(deriveHeroStates(hero).miserable).toBe(false);
+  });
+
+  it('counts Scars as Shadow, and turns every roll Ill-favoured at maximum Hope (core p.137)', () => {
+    const hero = createHero({ name: 'Idis' });
+    hero.resources.hopeMax = 12;
+    hero.resources.hope = 6;
+    hero.resources.shadow = 4;
+    hero.resources.shadowScars = 2;
+    expect(deriveHeroStates(hero)).toMatchObject({ miserable: true, illFavoured: false, shadow: 6 });
+    hero.resources.shadow = 10;
+    expect(deriveHeroStates(hero).illFavoured).toBe(true);
   });
 });
 
