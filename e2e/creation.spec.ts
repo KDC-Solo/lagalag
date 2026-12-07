@@ -12,7 +12,7 @@ test('a new player loads cultures first, then is walked through creation', async
 
   // Nothing to make a hero from yet: the step waits on the pack.
   await expect(page.getByRole('button', { name: 'Make your hero →' })).toBeDisabled();
-  await page.getByLabel('Load a culture pack').setInputFiles(EXAMPLE_PACK);
+  await page.getByLabel('Load packs').setInputFiles(EXAMPLE_PACK);
 
   // Loading cultures before any hero exists goes straight into creation.
   const make = page.locator('.make');
@@ -150,7 +150,7 @@ test('a new player loads cultures first, then is walked through creation', async
 
 test('a hero variant changes the steps it touches and lands on the sheet', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Load a culture pack').setInputFiles(EXAMPLE_PACK);
+  await page.getByLabel('Load packs').setInputFiles(EXAMPLE_PACK);
   const make = page.locator('.make');
   await make.getByRole('button', { name: /Lantern-folk of the Example Vale/ }).click();
   await make.getByRole('button', { name: /^Lamp-warden/ }).click();
@@ -208,7 +208,7 @@ test('the quick start still gets a player rolling without a pack', async ({ page
 
 test('starting a new campaign returns to the welcome screen with cultures kept', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Load a culture pack').setInputFiles(EXAMPLE_PACK);
+  await page.getByLabel('Load packs').setInputFiles(EXAMPLE_PACK);
   await page.locator('.make').getByRole('button', { name: 'Back' }).click();
   await page.getByLabel('Name your hero').fill('Temp');
   await page.getByRole('button', { name: 'Start playing →' }).click();
@@ -220,6 +220,27 @@ test('starting a new campaign returns to the welcome screen with cultures kept',
   await page.getByRole('button', { name: 'Clear campaign, keep my content' }).click();
 
   await expect(page.getByRole('heading', { name: 'The road goes ever on.' })).toBeVisible();
-  await expect(page.getByText('1 culture loaded')).toBeVisible();
+  await expect(page.locator('.welcome-loaded')).toContainText('Loaded: 1 culture');
   await expect(page.getByRole('button', { name: 'Make your hero →' })).toBeEnabled();
+});
+
+test('a fresh browser loads every kind of pack from the welcome screen, several at once', async ({ page }) => {
+  // No hero yet means no tabs and so no Setup: the welcome screen is the
+  // only door, so it takes any pack, not just cultures.
+  const example = (name: string) => fileURLToPath(new URL(`../examples/${name}.example.json`, import.meta.url));
+  await page.goto('/');
+  await page.getByLabel('Load packs').setInputFiles([example('landmark-pack'), example('patron-pack'), example('tale-pack')]);
+  await expect(page.getByText(/Imported — .*patrons.*tale/)).toBeVisible();
+  const loaded = page.locator('.welcome-loaded');
+  await expect(loaded).toContainText('patron');
+  await expect(loaded).toContainText('1 tale');
+  await expect(loaded).toContainText('No cultures yet');
+  await expect(page.getByRole('button', { name: 'Make your hero →' })).toBeDisabled();
+
+  // Cultures arriving opens creation, as before; the rest stays loaded.
+  await page.getByLabel('Load packs').setInputFiles(EXAMPLE_PACK);
+  await page.locator('.make').getByRole('button', { name: 'Back' }).click();
+  await expect(loaded).toContainText('1 culture');
+  await expect(loaded).not.toContainText('No cultures yet');
+  await expect(page.getByText('Load more packs…')).toBeVisible();
 });

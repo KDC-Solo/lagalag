@@ -83,26 +83,39 @@ export function HomeLine({ chronicle, map, onApply, onJourneyHome }: {
   const hexes = hexesHome(chronicle, map);
   const atHome = hexes === 0 || chronicle.currentLocation === home.name;
   const canChange = (map.havens ?? []).length > 1;
+  const go = () => onApply({ ...chronicle, mapMarker: { map: home.map, x: home.x, y: home.y }, currentLocation: home.name });
+  // One slim line: where home is, and the ways back as words, not a panel.
   return (
     <div className="home-line">
-      <span>
+      <p>
         <b>Home:</b> {home.name}
         {atHome ? <> · you are here</> : hexes !== null && <> · {hexes} {hexes === 1 ? 'hex' : 'hexes'} away</>}
-      </span>
-      {!atHome && <span className="make-hint">The way home needs no rolls, unless you want the road to matter.</span>}
-      <div className="toolbar subtle">
-        {canChange && (
-          <button className="ghost" aria-expanded={changing} onClick={() => setChanging((c) => !c)}>
-            {changing ? 'Keep this home' : 'Change home…'}
-          </button>
+        {!atHome && (
+          <>
+            {' · '}
+            <button className="home-link" onClick={go} title="The way home needs no rolls">
+              Just go home
+            </button>{' '}
+            <span className="home-aside">(no rolls)</span>
+          </>
         )}
-        {!atHome && <button
-          onClick={() => onApply({ ...chronicle, mapMarker: { map: home.map, x: home.x, y: home.y }, currentLocation: home.name })}
-        >
-          Just go home
-        </button>}
-        {!atHome && onJourneyHome && hexes !== null && <button className="ghost" onClick={onJourneyHome}>Journey home</button>}
-      </div>
+        {!atHome && onJourneyHome && hexes !== null && (
+          <>
+            {' · '}
+            <button className="home-link" onClick={onJourneyHome}>
+              Journey home
+            </button>
+          </>
+        )}
+        {canChange && (
+          <>
+            {' · '}
+            <button className="home-link" aria-expanded={changing} onClick={() => setChanging((c) => !c)}>
+              {changing ? 'Keep this home' : 'Change home…'}
+            </button>
+          </>
+        )}
+      </p>
       {changing && (
         <div className="home-change">
           <p className="make-hint">A company can move its base. Choosing a new home does not move you; it changes where you rest and where the way home leads.</p>

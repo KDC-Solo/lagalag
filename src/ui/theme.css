@@ -2406,7 +2406,7 @@ button.seal:hover { transform: translateY(-1px) rotate(-2deg); background: radia
 button.seal:active { transform: translateY(1px); }
 
 /* Engraved plate: pressed metal, for ordinary actions. */
-button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab):not(.note-trigger) {
+button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab):not(.note-trigger):not(.home-link) {
   background: linear-gradient(180deg, var(--bg-hover), var(--bg-sunken));
   border: 1px solid var(--border-strong);
   box-shadow: 0 1px 0 rgba(255, 253, 246, 0.6) inset, 0 -1px 0 rgba(43, 38, 35, 0.14) inset;
@@ -2772,6 +2772,15 @@ details.make-more p { margin: var(--space-2) 0 0; line-height: 1.6; font-size: 0
   font-weight: 600;
 }
 .pack-picker:focus-within .primary-like { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
+/* Once cultures are in, loading more is no longer the step to take. */
+.pack-picker .secondary-like {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--fg);
+}
+.pack-picker:focus-within .secondary-like { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 
 /* Welcome: making a hero comes first, in the book's order. */
 .welcome-steps ol {
@@ -3861,7 +3870,17 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .road-fatigue { font-size: 0.9rem; color: var(--fg-muted); }
 .how-to-go { display: flex; flex-direction: column; gap: var(--space-3); margin-top: auto; }
 .how-to-go > .ghost { align-self: flex-start; }
-.home-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); }
+/* Home is one line of words under the page's heading, not a panel. */
+.home-line { margin: 0 0 var(--space-4); }
+.home-line > p { margin: 0; color: var(--fg-muted); }
+.home-line > p b { color: var(--fg); font-weight: 600; }
+.home-line button.home-link {
+  min-height: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  font: inherit; letter-spacing: normal; text-transform: none;
+  color: var(--gold-text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.home-line button.home-link:hover { color: var(--accent-strong); background: none; }
+.home-aside { font-size: 0.85rem; color: var(--fg-subtle); }
 .fellowship-where { display: flex; flex-direction: column; gap: var(--space-2); border: 0; padding: 0; }
 
 /* ---------- the floating dice ---------- */
@@ -3903,7 +3922,7 @@ button.dice-fab.is-open { background: var(--bg-elevated); color: var(--fg); bord
   .sheet-top .sheet-ident { flex: 1 1 10rem; }
 }
 .eye-panel.is-off { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-4); }
-.home-change { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
+.home-change { margin-top: var(--space-2); flex-basis: 100%; display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* ---------- patrons ---------- */
 .patron-panel { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); }

@@ -56,7 +56,7 @@ import {
 import { exportState, importContentPack, importState, serializeState } from './engine/export.ts';
 import type { SkillRollResult } from './engine/dice.ts';
 import type { TellingTableResult } from './engine/tellingTable.ts';
-import type { OracleTable } from './engine/oracleTable.ts';
+import { isTableEmpty, type OracleTable } from './engine/oracleTable.ts';
 import type { Journey } from './engine/journey.ts';
 import type { StepTemplate } from './engine/stepTemplate.ts';
 import type { ResourceField } from './engine/resources.ts';
@@ -671,39 +671,59 @@ export default function App() {
   }
 
   async function handleImportPack(file: File) {
-    // Every Load/Import button also takes a single character's file.
-    const text = await file.text();
-    try {
-      if (isHeroFile(JSON.parse(text))) return handleImportHero(text);
-    } catch {
-      // Not JSON: the pack import below says so.
+    return handleImportPacks([file]);
+  }
+
+  // Several packs can come at once (the welcome screen takes them all in
+  // one pick, since a fresh browser has no Setup tab yet). They load in
+  // turn, and one message says what all of them added.
+  async function handleImportPacks(files: File[]) {
+    if (files.length === 1) {
+      // Every Load/Import button also takes a single character's file.
+      const text = await files[0].text();
+      try {
+        if (isHeroFile(JSON.parse(text))) return handleImportHero(text);
+      } catch {
+        // Not JSON: the pack import below says so.
+      }
     }
-    try {
-      const r = await importContentPack(text);
-      await refresh();
-      // Loading cultures before any hero exists means "I want to make
-      // one now" — take them straight into creation.
-      if (r.culturesAdded > 0 && chronicle && chronicle.company.length === 0) setCreating(true);
-      const bits = [
-        r.tablesFilled && `filled ${r.tablesFilled} tables`,
-        r.tablesAdded && `added ${r.tablesAdded}`,
-        r.loreTablesFilled && 'filled the Lore Table',
-        r.culturesAdded && `${r.culturesAdded} cultures`,
-        r.callingsAdded && `${r.callingsAdded} callings`,
-        r.weaponsAdded && `${r.weaponsAdded} weapons`,
-        r.armourAdded && `${r.armourAdded} armour`,
-        r.bestiaryAdded && `${r.bestiaryAdded} adversaries`,
-        r.patronsAdded && `${r.patronsAdded} patrons`,
-        r.talesAdded && `${r.talesAdded} ${r.talesAdded === 1 ? 'tale' : 'tales'}`,
-        r.creationRulesLoaded && 'creation rules',
-        r.heroVariantsAdded && `${r.heroVariantsAdded} special hero ${r.heroVariantsAdded === 1 ? 'kind' : 'kinds'}`,
-        r.landmarksAdded && `${r.landmarksAdded} ${r.landmarksAdded === 1 ? 'landmark' : 'landmarks'}`,
-        r.mapsAdded && `${r.mapsAdded} ${r.mapsAdded === 1 ? 'map' : 'maps'}`,
-      ].filter(Boolean);
-      setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.` });
-    } catch (err) {
-      setStatus({ tone: 'error', text: `Import failed: ${err instanceof Error ? err.message : String(err)}` });
+    const total: Record<string, number> = {};
+    const failed: string[] = [];
+    for (const file of files) {
+      try {
+        const r = await importContentPack(await file.text());
+        for (const [k, v] of Object.entries(r)) total[k] = (total[k] ?? 0) + Number(v);
+      } catch (err) {
+        failed.push(`${file.name}: ${err instanceof Error ? err.message : String(err)}`);
+      }
     }
+    await refresh();
+    const n = (k: string) => total[k] ?? 0;
+    const bits = [
+      n('tablesFilled') && `filled ${n('tablesFilled')} tables`,
+      n('tablesAdded') && `added ${n('tablesAdded')}`,
+      n('loreTablesFilled') && 'filled the Lore Table',
+      n('culturesAdded') && `${n('culturesAdded')} cultures`,
+      n('callingsAdded') && `${n('callingsAdded')} callings`,
+      n('weaponsAdded') && `${n('weaponsAdded')} weapons`,
+      n('armourAdded') && `${n('armourAdded')} armour`,
+      n('bestiaryAdded') && `${n('bestiaryAdded')} adversaries`,
+      n('patronsAdded') && `${n('patronsAdded')} patrons`,
+      n('talesAdded') && `${n('talesAdded')} ${n('talesAdded') === 1 ? 'tale' : 'tales'}`,
+      n('creationRulesLoaded') && 'creation rules',
+      n('heroVariantsAdded') && `${n('heroVariantsAdded')} special hero ${n('heroVariantsAdded') === 1 ? 'kind' : 'kinds'}`,
+      n('landmarksAdded') && `${n('landmarksAdded')} ${n('landmarksAdded') === 1 ? 'landmark' : 'landmarks'}`,
+      n('mapsAdded') && `${n('mapsAdded')} ${n('mapsAdded') === 1 ? 'map' : 'maps'}`,
+    ].filter(Boolean);
+    if (failed.length) {
+      const done = bits.length ? ` The rest loaded: ${bits.join(', ')}.` : '';
+      setStatus({ tone: 'error', text: `Import failed — ${failed.join('; ')}.${done}` });
+      return;
+    }
+    setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.` });
+    // Loading cultures before any hero exists means "I want to make
+    // one now" — take them straight into creation.
+    if (n('culturesAdded') > 0 && chronicle && chronicle.company.length === 0) setCreating(true);
   }
 
   // The footer's Import takes either kind of file: a content pack (cultures,
@@ -857,8 +877,18 @@ export default function App() {
                 onFullSheet={() => setShowHeroForm(true)}
                 onGuidedCreation={cultures.length > 0 ? () => setCreating(true) : undefined}
                 onImportPack={handleImportPack}
+                onImportPacks={(files) => void handleImportPacks(files)}
                 onImportFile={(file) => void handleImportFile(file)}
                 culturesLoaded={cultures.length}
+                loaded={[
+                  cultures.length > 0 && `${cultures.length} ${cultures.length === 1 ? 'culture' : 'cultures'}`,
+                  landmarks.length > 0 && `${landmarks.length} ${landmarks.length === 1 ? 'place' : 'places'}`,
+                  maps.some((m) => !!m.hexGrid) && 'a world map',
+                  patrons.length > 0 && `${patrons.length} ${patrons.length === 1 ? 'patron' : 'patrons'}`,
+                  tales.length > 0 && `${tales.length} ${tales.length === 1 ? 'tale' : 'tales'}`,
+                  bestiary.length > 0 && `${bestiary.length} adversaries`,
+                  oracleTables.some((t) => !isTableEmpty(t)) && 'oracle tables filled in',
+                ].filter((x): x is string => !!x)}
               />
             )}
           </>

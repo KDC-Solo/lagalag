@@ -10,9 +10,14 @@ interface Props {
   /** Loading a culture pack is the first step of making a real hero, so
    * it lives here rather than behind a tab. */
   onImportPack: (file: File) => void;
+  /** Several packs in one pick. A fresh browser has no tabs (so no Setup)
+   * until a hero exists, so every kind of pack can be loaded here. */
+  onImportPacks: (files: File[]) => void;
   /** Any file: a full backup (restored after asking), or a pack or character. */
   onImportFile: (file: File) => void;
   culturesLoaded: number;
+  /** What the packs loaded so far hold, in words ("8 cultures", "a world map"). */
+  loaded: string[];
 }
 
 // The first thing a stranger sees, and its job is to answer three
@@ -25,7 +30,16 @@ interface Props {
 // doesn't own the books needs to know that *before* investing time, and a
 // visitor who does own them needs to know how much works immediately.
 
-export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportPack, onImportFile, culturesLoaded }: Props) {
+export function Welcome({
+  onQuickStart,
+  onFullSheet,
+  onGuidedCreation,
+  onImportPack,
+  onImportPacks,
+  onImportFile,
+  culturesLoaded,
+  loaded,
+}: Props) {
   const [name, setName] = useState('');
 
   function submit(e: React.FormEvent) {
@@ -54,26 +68,28 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportP
       <section className="welcome-steps" aria-label="Make your hero">
         <ol>
           <li className={culturesLoaded > 0 ? 'is-done' : ''}>
-            <strong>Load your Heroic Cultures</strong>
+            <strong>Load your packs</strong>
             <p>
               Every hero in <em>The One Ring</em> begins with a <b>Heroic Culture</b>: the folk they
               grew up among. The cultures are the publisher's text, so Lagalag can't include them. It
               reads them from a <b>culture pack</b>, a file made from your own books.
             </p>
-            {culturesLoaded > 0 ? (
+            <p>
+              Your other packs (places, maps, patrons, tales, adversaries, tables) can come now too, or
+              later from <b>Setup</b>. Pick as many files as you like at once.
+            </p>
+            {loaded.length > 0 && (
               <p className="welcome-loaded">
-                ✓ {culturesLoaded} {culturesLoaded === 1 ? 'culture' : 'cultures'} loaded.{' '}
-                <label className="linklike">
-                  Load another pack
-                  <PackInput onImportPack={onImportPack} />
-                </label>
+                ✓ Loaded: {loaded.join(' · ')}.
+                {culturesLoaded === 0 && <> No cultures yet: you need a culture pack to make a hero.</>}
               </p>
-            ) : (
-              <label className="pack-picker">
-                <span className="primary-like">Load a culture pack…</span>
-                <PackInput onImportPack={onImportPack} />
-              </label>
             )}
+            <label className="pack-picker">
+              <span className={culturesLoaded > 0 ? 'secondary-like' : 'primary-like'}>
+                {loaded.length > 0 ? 'Load more packs…' : 'Load your packs…'}
+              </span>
+              <PackInput onImportPacks={onImportPacks} label="Load packs" />
+            </label>
           </li>
           <li className={culturesLoaded > 0 ? '' : 'is-waiting'}>
             <strong>Make your hero, step by step</strong>
@@ -113,12 +129,12 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportP
           if you've already made one on paper. Saved a character from Lagalag before?{' '}
           <label className="linklike">
             Load a character
-            <PackInput onImportPack={onImportPack} label="Load a character" />
+            <PackInput onImportPacks={(files) => onImportPack(files[0])} label="Load a character" single />
           </label>
           . Played here before and saved a backup?{' '}
           <label className="linklike">
             Restore a backup
-            <PackInput onImportPack={onImportFile} label="Restore a backup" />
+            <PackInput onImportPacks={(files) => onImportFile(files[0])} label="Restore a backup" single />
           </label>
           .
         </p>
@@ -160,15 +176,16 @@ export function Welcome({ onQuickStart, onFullSheet, onGuidedCreation, onImportP
   );
 }
 
-function PackInput({ onImportPack, label = 'Load a culture pack' }: { onImportPack: (file: File) => void; label?: string }) {
+function PackInput({ onImportPacks, label, single = false }: { onImportPacks: (files: File[]) => void; label: string; single?: boolean }) {
   return (
     <input
       type="file"
       accept="application/json,.json"
+      multiple={!single}
       aria-label={label}
       onChange={(e) => {
-        const file = e.target.files?.[0];
-        if (file) onImportPack(file);
+        const files = [...(e.target.files ?? [])];
+        if (files.length) onImportPacks(files);
         e.target.value = '';
       }}
     />
