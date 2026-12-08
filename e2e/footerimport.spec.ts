@@ -104,3 +104,13 @@ test('a backup made in Setup restores from the welcome screen of a fresh browser
   await expect(other.locator('.sheet')).toContainText('Rhosgar');
   await fresh.close();
 });
+
+test('characters picked with other files join the company, each one', async ({ page }) => {
+  await createHero(page, 'Ottarr');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export character' }).click()]);
+  const file = JSON.parse(await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8')));
+  const as = (name: string) => ({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, hero: { ...file.hero, name } })) });
+  await importFile(page, [as('Invented One'), as('Invented Two'), { name: 'bestiary.json', mimeType: 'application/json', buffer: Buffer.from(BESTIARY) }]);
+  await expect(page.getByText(/Imported — 1 adversaries, Invented One and Invented Two joined the company/)).toBeVisible();
+  await expect(page.locator('.roster-tab')).toHaveText(['Ottarr', 'Invented One', 'Invented Two']);
+});

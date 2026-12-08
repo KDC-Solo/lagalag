@@ -73,7 +73,7 @@ import { TableEditor } from './ui/TableEditor.tsx';
 import { StepTemplateEditor } from './ui/StepTemplateEditor.tsx';
 import { FellowshipPlanner } from './ui/FellowshipPlanner.tsx';
 import { FellowshipRunner } from './ui/FellowshipRunner.tsx';
-import { heroFileName, isHeroFile, parseHeroFile, serializeHero } from './engine/heroFile.ts';
+import { HeroFileError, heroFileName, isHeroFile, parseHeroFile, serializeHero } from './engine/heroFile.ts';
 import { Road } from './ui/Road.tsx';
 import type { Patron } from './engine/patron.ts';
 import { Battle } from './ui/Battle.tsx';
@@ -131,6 +131,11 @@ function claimInitialSeed(): boolean {
 // Which pack is active is a small setting, so localStorage (PRD §9); the
 // packs themselves are user content and live in IndexedDB.
 const ACTIVE_DICE_PACK_KEY = 'lagalag.dicePack.active';
+
+/** "Ian", "Ian and Happy", "Ian, Happy and Kirsten". */
+function listInWords(names: string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('company');
@@ -685,9 +690,35 @@ export default function App() {
     }
     const total: Record<string, number> = {};
     const failed: string[] = [];
+    const joined: string[] = [];
+    // Characters in the pick join the company, each added to the company
+    // as the one before left it (not to the chronicle this render began with).
+    let company = chronicle;
     for (const file of files) {
+      const text = await file.text();
+      let hero: Hero | null = null;
       try {
-        const r = await importContentPack(await file.text());
+        if (isHeroFile(JSON.parse(text))) hero = parseHeroFile(text);
+      } catch (err) {
+        if (err instanceof HeroFileError) {
+          failed.push(`${file.name}: ${err.message}`);
+          continue;
+        }
+        // Not JSON: the pack import below says so.
+      }
+      if (hero) {
+        if (!company) continue;
+        try {
+          company = addHero(company, hero);
+          await persist(company, createLogEntry({ type: 'company-change', heroId: hero.id, payload: { action: 'add', heroName: hero.name } }));
+          joined.push(hero.name);
+        } catch (err) {
+          failed.push(`${hero.name}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+        continue;
+      }
+      try {
+        const r = await importContentPack(text);
         for (const [k, v] of Object.entries(r)) total[k] = (total[k] ?? 0) + Number(v);
       } catch (err) {
         failed.push(`${file.name}: ${err instanceof Error ? err.message : String(err)}`);
@@ -710,10 +741,15 @@ export default function App() {
       n('heroVariantsAdded') && `${n('heroVariantsAdded')} special hero ${n('heroVariantsAdded') === 1 ? 'kind' : 'kinds'}`,
       n('landmarksAdded') && `${n('landmarksAdded')} ${n('landmarksAdded') === 1 ? 'landmark' : 'landmarks'}`,
       n('mapsAdded') && `${n('mapsAdded')} ${n('mapsAdded') === 1 ? 'map' : 'maps'}`,
+      joined.length > 0 && `${listInWords(joined)} joined the company`,
     ].filter(Boolean);
+    if (joined.length > 0) {
+      setCreating(false);
+      setTab('company');
+    }
     if (failed.length) {
       const done = bits.length ? ` The rest loaded: ${bits.join(', ')}.` : '';
-      setStatus({ tone: 'error', text: `Import failed — ${failed.join('; ')}.${done}` });
+      setStatus({ tone: 'error', text: `Import failed — ${failed.map((f) => f.replace(/\.$/, '')).join('; ')}.${done}` });
       return;
     }
     setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.` });
