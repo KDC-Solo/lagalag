@@ -43,6 +43,26 @@ export interface Resources {
  * starting point (NG2: the app is not a rules teacher; the player's own
  * book is authoritative, and every field here is editable per N7).
  */
+/**
+ * A hero's portrait (see portrait.ts). `image` is what is shown: the framed
+ * square. `source` is the picture as chosen (scaled down) and `crop` the
+ * square cut from it, kept so the framing can be adjusted later without
+ * choosing the file again. Both images are embedded data: URLs, never links.
+ */
+export interface Portrait {
+  image: string;
+  source: string;
+  crop: PortraitCrop;
+}
+
+/** A square cut from a picture: its top-left corner as fractions of the
+ * picture's width (x) and height (y), its side as a fraction of the width. */
+export interface PortraitCrop {
+  x: number;
+  y: number;
+  size: number;
+}
+
 export interface Hero {
   id: string;
   name: string;
@@ -100,10 +120,9 @@ export interface Hero {
    * and hand-entered heroes, which skip guided creation. */
   age?: number;
   /** The player's own picture of the hero, chosen on the sheet or at
-   * creation: an embedded JPEG, PNG or WebP (a data: URL, never a link),
-   * scaled down when chosen. Stored on the hero so it travels in the
+   * creation and framed there. Stored on the hero so it travels in the
    * character file and in backups; shown in place of the culture's picture. */
-  portrait?: string;
+  portrait?: Portrait;
   /** The culture's blessing and the calling's Shadow Path, copied whole
    * at creation so the sheet can say what they *do* without the culture
    * library — same reasoning as storing gear whole. */

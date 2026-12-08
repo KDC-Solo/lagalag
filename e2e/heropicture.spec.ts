@@ -51,7 +51,7 @@ test("a hero shows the picture of their culture on the sheet and in battle", asy
   await expect(page.locator('.combatant.hero-side .book-picture summary img')).toBeVisible();
 });
 
-test("the player's own portrait takes the folk picture's place, stays, and travels with the hero", async ({ page }) => {
+test("the player's own portrait is framed, takes the folk picture's place, and travels with the hero", async ({ page }) => {
   await createHero(page, 'Idis');
   const sheet = page.locator('.sheet');
   // A big picture, as a phone photo would be: drawn in the page, then chosen.
@@ -62,33 +62,71 @@ test("the player's own portrait takes the folk picture's place, stays, and trave
     const ctx = c.getContext('2d')!;
     ctx.fillStyle = '#3a6';
     ctx.fillRect(0, 0, 2400, 1600);
+    ctx.fillStyle = '#fd2';
+    ctx.fillRect(1100, 300, 200, 200);
     return c.toDataURL('image/png').split(',')[1];
   });
+  const choose = () =>
+    sheet.getByLabel('Portrait picture').setInputFiles({ name: 'idis.png', mimeType: 'image/png', buffer: Buffer.from(big, 'base64') });
+  const framer = page.getByRole('dialog', { name: 'Frame the portrait' });
 
-  // Not a picture: said so, nothing changes.
+  // Not a picture: said so, nothing opens.
   await sheet.getByLabel('Portrait picture').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
   await expect(sheet.getByRole('alert')).toContainText('notes.txt is not a picture');
+  await expect(framer).toHaveCount(0);
 
-  await sheet.getByLabel('Portrait picture').setInputFiles({ name: 'idis.png', mimeType: 'image/png', buffer: Buffer.from(big, 'base64') });
+  // Chosen, then framing given up: nothing changes.
+  await choose();
+  await expect(framer).toBeVisible();
+  await framer.getByRole('button', { name: 'Cancel' }).click();
+  await expect(framer).toHaveCount(0);
+  await expect(sheet.locator('.sheet-picture')).toHaveCount(0);
+
+  // Chosen and framed: zoomed in, then dragged; the previews follow.
+  await choose();
+  await framer.getByRole('slider', { name: 'Zoom' }).fill('2');
+  const preview = framer.locator('.framer-preview.is-sheet img');
+  const before = await preview.getAttribute('style');
+  const stage = framer.locator('.framer-stage');
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 + 30, { steps: 4 });
+  await page.mouse.up();
+  await expect(preview).not.toHaveAttribute('style', before!);
+  await framer.getByRole('button', { name: 'Use this framing' }).click();
+  await expect(framer).toHaveCount(0);
+
   await expect(sheet.getByLabel('Picture of Idis: show it whole')).toBeVisible();
   await expect(sheet.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.roster-face')).toBeVisible();
-  // Kept small: the longer side scaled down to 720.
+  // What is shown is the framed square, kept small.
   await sheet.getByLabel('Picture of Idis: show it whole').click();
   const whole = sheet.getByRole('img', { name: 'Idis: portrait' });
   await expect(whole).toBeVisible();
-  expect(await whole.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([720, 480]);
+  expect(await whole.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([400, 400]);
 
-  // It survives a reload, and goes with the character file.
+  // It survives a reload, and goes with the character file, framing and all.
   await page.reload();
   await expect(page.locator('.sheet').getByLabel('Picture of Idis: show it whole')).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export character' }).click()]);
   const text = await (await download.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'));
-  expect(JSON.parse(text).hero.portrait).toMatch(/^data:image\/jpeg;base64,/);
+  const saved = JSON.parse(text).hero.portrait;
+  expect(saved.image).toMatch(/^data:image\/jpeg;base64,/);
+  expect(saved.source).toMatch(/^data:image\/jpeg;base64,/);
+  expect(saved.crop.size).toBeCloseTo(800 / 1200 / 2, 6);
 
-  // Removed in Edit, it is gone from the sheet and the tab.
+  // Framed again from Edit, on the picture already chosen: back to the whole square.
   await openTab(page, 'Company');
   await sheet.getByRole('button', { name: 'Edit' }).click();
+  await sheet.getByRole('button', { name: 'Frame portrait…' }).click();
+  await expect(framer.getByRole('slider', { name: 'Zoom' })).toHaveValue('2');
+  await framer.getByRole('slider', { name: 'Zoom' }).fill('1');
+  await framer.getByRole('button', { name: 'Use this framing' }).click();
+  await sheet.getByLabel('Picture of Idis: show it whole').click();
+  expect(await sheet.getByRole('img', { name: 'Idis: portrait' }).evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(600);
+
+  // Removed, it is gone from the sheet and the tab.
   await sheet.getByRole('button', { name: 'Remove portrait' }).click();
   await sheet.getByRole('button', { name: 'Done editing' }).click();
   await expect(sheet.locator('.sheet-picture')).toHaveCount(0);

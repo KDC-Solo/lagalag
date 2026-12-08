@@ -81,6 +81,7 @@ test('a new player loads cultures first, then is walked through creation', async
   await make.getByLabel('Age').fill('30');
   // A portrait of the player's own, chosen here, comes with the hero.
   await make.getByLabel('Portrait picture').setInputFiles({ name: 'dusk.png', mimeType: 'image/png', buffer: DOT_PNG });
+  await page.getByRole('dialog', { name: 'Frame the portrait' }).getByRole('button', { name: 'Use this framing' }).click();
   await expect(make.getByRole('img', { name: 'Dusk Oilpot: portrait' })).toBeVisible();
   await make.getByRole('button', { name: 'Then why they left home →' }).click();
 

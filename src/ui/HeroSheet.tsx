@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { BookPicture } from './BookPicture.tsx';
 import { NoteStepper, SheetNote } from './SheetNote.tsx';
 import { heroPicture, type Picture } from '../engine/portrait.ts';
-import { PortraitError, readPortrait } from './portraitImage.ts';
+import { usePortraitPicker } from './PortraitFramer.tsx';
 import type { Hero } from '../engine/types.ts';
 import { shieldParry, totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
 import { deriveHeroStates } from '../engine/hero.ts';
@@ -80,8 +80,7 @@ export function HeroSheet({
   const [note, setNote] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   const [newSkill, setNewSkill] = useState('');
   const [newProficiency, setNewProficiency] = useState('');
-  const portraitInput = useRef<HTMLInputElement>(null);
-  const [portraitError, setPortraitError] = useState('');
+  const portrait = usePortraitPicker((p) => onChange({ ...hero, portrait: p }));
   const shown = heroPicture(hero, picture);
 
   const favoured = useMemo(() => new Set(hero.favouredSkills ?? []), [hero.favouredSkills]);
@@ -97,16 +96,6 @@ export function HeroSheet({
 
   function setField<K extends keyof Hero>(key: K, value: Hero[K]) {
     onChange({ ...hero, [key]: value });
-  }
-
-  async function choosePortrait(file: File | undefined) {
-    if (!file) return;
-    setPortraitError('');
-    try {
-      setField('portrait', await readPortrait(file));
-    } catch (e) {
-      setPortraitError(e instanceof PortraitError ? e.message : 'That picture could not be used.');
-    }
   }
 
   function removePortrait() {
@@ -460,33 +449,27 @@ export function HeroSheet({
               Explain the sheet
             </button>
             {!preview && <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>}
-            {!preview && (editing || !hero.portrait) && (
-              <button
-                className="ghost"
-                onClick={() => portraitInput.current?.click()}
-                title="A picture of your own for this hero. It stays in this browser, and goes with the character file and backups."
-              >
+            {!preview && !hero.portrait && !editing && (
+              <button className="ghost" onClick={portrait.pick} title="A picture of your own for this hero. It stays in this browser, and goes with the character file and backups.">
+                Add a portrait…
+              </button>
+            )}
+            {!preview && editing && (
+              <button className="ghost" onClick={portrait.pick}>
                 {hero.portrait ? 'Change portrait…' : 'Add a portrait…'}
               </button>
             )}
             {!preview && editing && hero.portrait && (
-              <button className="ghost" onClick={removePortrait}>
-                Remove portrait
-              </button>
+              <>
+                <button className="ghost" onClick={() => hero.portrait && portrait.adjust(hero.portrait)}>
+                  Frame portrait…
+                </button>
+                <button className="ghost" onClick={removePortrait}>
+                  Remove portrait
+                </button>
+              </>
             )}
-            {!preview && (
-              <input
-                ref={portraitInput}
-                type="file"
-                accept="image/*"
-                hidden
-                aria-label="Portrait picture"
-                onChange={(e) => {
-                  void choosePortrait(e.target.files?.[0]);
-                  e.target.value = '';
-                }}
-              />
-            )}
+            {!preview && portrait.elements}
             {onExport && !editing && (
               <button className="ghost" onClick={onExport} title="Save this character alone to a file, to bring into another campaign or browser">
                 Export character
@@ -498,9 +481,9 @@ export function HeroSheet({
               </button>
             )}
           </div>
-          {portraitError && (
+          {portrait.error && (
             <p className="note-aside" role="alert">
-              {portraitError}
+              {portrait.error}
             </p>
           )}
           <button {...tap('points', `Adventure points ${hero.adventurePoints}, Skill points ${hero.skillPoints}`)} className="note-trigger sheet-points">

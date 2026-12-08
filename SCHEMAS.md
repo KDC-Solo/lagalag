@@ -338,9 +338,20 @@ Any Load or Import button takes the file (the welcome screen has **Load a charac
 adds the hero to the company with a fresh `id`, so one file can join a company twice. Only a
 name, numeric Strength/Heart/Wits, Endurance and Hope, rank maps for `skills` and
 `combatProficiencies`, and lists for `virtues`, `rewards` and `gear` are checked. An optional
-`portrait` is the player's own picture of the hero: it must be an embedded JPEG, PNG or WebP
-(`data:image/…;base64,…`), never a link, or the file is refused. The app scales a chosen picture
-to 720 pixels on its longer side and stores it as a JPEG.
+`portrait` is the player's own picture of the hero:
+
+```jsonc
+"portrait": {
+  "image": "data:image/jpeg;base64,…",   // what is shown: the framed square
+  "source": "data:image/jpeg;base64,…",  // the picture as chosen, for framing it again
+  "crop": { "x": 0.1, "y": 0.05, "size": 0.6 }
+}
+```
+
+Both images must be embedded JPEG, PNG or WebP (`data:image/…;base64,…`), never links, or the
+file is refused. `crop` is the square cut from `source`: its top-left corner as fractions of the
+source's width (`x`) and height (`y`), its side as a fraction of the width. The app keeps
+`source` at 1200 pixels on its longer side and `image` at most 600 pixels square.
 
 ## Dice texture pack
 

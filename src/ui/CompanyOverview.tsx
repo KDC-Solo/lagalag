@@ -50,7 +50,7 @@ export function CompanyOverview({
         return (
           <span key={hero.id} className={isActive ? 'roster-name is-active' : 'roster-name'}>
             <button role="tab" className="roster-tab" onClick={() => onSetActive(hero.id)} aria-selected={isActive} aria-pressed={isActive}>
-              {hero.portrait && <img className="roster-face" src={hero.portrait} alt="" />}
+              {hero.portrait && <img className="roster-face" src={hero.portrait.image} alt="" />}
               {hero.name}
               {weary && <i className="roster-flag"> · Weary</i>}
               {miserable && <i className="roster-flag"> · Miserable</i>}

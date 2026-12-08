@@ -30,17 +30,21 @@ describe('a character file', () => {
     expect(() => parseHeroFile(JSON.stringify({ format: 'lagalag', schemaVersion: 1e9, hero }))).toThrow(/newer/);
   });
 
-  it('carries a portrait only as an embedded picture, never a link', () => {
-    const portrait = 'data:image/jpeg;base64,/9j/AAAA';
-    expect(parseHeroFile(serializeHero({ ...hero, portrait })).portrait).toBe(portrait);
-    expect(() => parseHeroFile(serializeHero({ ...hero, portrait: 'https://example.com/me.jpg' }))).toThrow(/embedded/);
-    expect(() => parseHeroFile(JSON.stringify({ format: 'lagalag', hero: { ...hero, portrait: 7 } }))).toThrow(/portrait/);
+  it('carries a portrait only as embedded pictures, never links', () => {
+    const portrait = { image: 'data:image/jpeg;base64,/9j/AAAA', source: 'data:image/jpeg;base64,/9j/BBBB', crop: { x: 0.1, y: 0, size: 0.8 } };
+    expect(parseHeroFile(serializeHero({ ...hero, portrait })).portrait).toEqual(portrait);
+    const bad = (p: unknown) => () => parseHeroFile(JSON.stringify({ format: 'lagalag', hero: { ...hero, portrait: p } }));
+    expect(bad({ ...portrait, image: 'https://example.com/me.jpg' })).toThrow(/never links/);
+    expect(bad({ ...portrait, source: 'https://example.com/me.jpg' })).toThrow(/portrait/);
+    expect(bad({ ...portrait, crop: { x: 0, y: 0, size: 2 } })).toThrow(/portrait/);
+    expect(bad('data:image/jpeg;base64,AAAA')).toThrow(/portrait/);
   });
 
   it("shows the player's portrait in place of the folk's picture", () => {
     const folk = { name: 'Folk of the vale', image: 'data:image/png;base64,AAAA' };
+    const portrait = { image: 'data:image/jpeg;base64,BBBB', source: 'data:image/jpeg;base64,CCCC', crop: { x: 0, y: 0, size: 1 } };
     expect(heroPicture(hero, folk)).toBe(folk);
-    expect(heroPicture({ ...hero, portrait: 'data:image/jpeg;base64,BBBB' }, folk)).toEqual({ name: 'portrait', image: 'data:image/jpeg;base64,BBBB' });
+    expect(heroPicture({ ...hero, portrait }, folk)).toEqual({ name: 'portrait', image: portrait.image });
     expect(heroPicture(hero)).toBeUndefined();
   });
 });

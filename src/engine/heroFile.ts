@@ -1,5 +1,5 @@
 import { SCHEMA_VERSION, type Hero } from './types.ts';
-import { IMAGE_URL } from './worldMap.ts';
+import { isPortrait } from './portrait.ts';
 
 /**
  * One character in a file of its own: to keep a hero between campaigns, or
@@ -65,8 +65,8 @@ export function parseHeroFile(text: string): Hero {
     if (!Array.isArray(h[k])) throw new HeroFileError(`${who}: "${k}" must be a list.`);
   }
   // A portrait is only ever an embedded picture: a link would be fetched.
-  if (h.portrait !== undefined && (typeof h.portrait !== 'string' || !IMAGE_URL.test(h.portrait))) {
-    throw new HeroFileError(`${who}: the portrait must be an embedded JPEG, PNG or WebP picture, not a link.`);
+  if (h.portrait !== undefined && !isPortrait(h.portrait)) {
+    throw new HeroFileError(`${who}: the portrait must be embedded JPEG, PNG or WebP pictures (never links) with a crop inside the picture.`);
   }
   return { ...(h as unknown as Hero), id: crypto.randomUUID() };
 }
