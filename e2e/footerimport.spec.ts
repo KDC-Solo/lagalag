@@ -34,6 +34,33 @@ test('a content pack through Setup merges and keeps the hero', async ({ page }) 
   await expect(page.getByText('Ottarr').first()).toBeVisible();
 });
 
+const LANDMARK = JSON.stringify({
+  format: 'lagalag',
+  schemaVersion: 16,
+  landmarks: [{
+    id: 'invented-cairn', name: 'The Invented Cairn', landDanger: 'border', rumour: 'A heap of stones.', startLocation: 'top',
+    locations: [{ id: 'top', name: 'The Top', arrival: 'Wind.', exits: [] }],
+  }],
+});
+
+test('Setup loads several packs in one pick, and a backup only on its own', async ({ page }) => {
+  await createHero(page, 'Ottarr');
+  await importFile(page, [
+    { name: 'bestiary.json', mimeType: 'application/json', buffer: Buffer.from(BESTIARY) },
+    { name: 'cairn.json', mimeType: 'application/json', buffer: Buffer.from(LANDMARK) },
+  ]);
+  await expect(page.getByText(/Imported — 1 adversaries, 1 landmark/)).toBeVisible();
+
+  const backup = JSON.stringify({ format: 'lagalag', schemaVersion: 16, chronicle: {}, log: [] });
+  await page.getByLabel('Load a file').setInputFiles([
+    { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(backup) },
+    { name: 'cairn.json', mimeType: 'application/json', buffer: Buffer.from(LANDMARK) },
+  ]);
+  await expect(page.getByText(/backup\.json is a full backup: load it on its own/)).toBeVisible();
+  await openTab(page, 'Company');
+  await expect(page.getByText('Ottarr').first()).toBeVisible();
+});
+
 test('a backup through Setup asks, then restores', async ({ page }) => {
   await createHero(page, 'Ottarr');
   const backup = JSON.stringify({

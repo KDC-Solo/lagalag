@@ -34,7 +34,7 @@ interface Props {
   onCancel: () => void;
   /** Lets the empty state load a pack in place instead of sending the
    * player off to find an import button. */
-  onImportPack?: (file: File) => void;
+  onImportPacks?: (files: File[]) => void;
 }
 
 /**
@@ -78,7 +78,7 @@ export function CharacterCreation({
   companySize,
   onCreate,
   onCancel,
-  onImportPack,
+  onImportPacks,
 }: Props) {
   const [cultureId, setCultureId] = useState('');
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -126,7 +126,7 @@ export function CharacterCreation({
           among. Lagalag can't include the book's cultures (they're the publisher's text), so it reads
           them from a <b>culture pack</b>, a file made from your own copy of the books.
         </p>
-        {onImportPack && <PackPicker onImportPack={onImportPack} />}
+        {onImportPacks && <PackPicker onImportPacks={onImportPacks} />}
         <div className="make-actions">
           <button onClick={onCancel}>Back</button>
         </div>
@@ -1185,17 +1185,18 @@ function Rule({ kicker, rule }: { kicker: string; rule: RuleText }) {
   );
 }
 
-function PackPicker({ onImportPack }: { onImportPack: (file: File) => void }) {
+function PackPicker({ onImportPacks }: { onImportPacks: (files: File[]) => void }) {
   return (
     <label className="pack-picker">
       <span className="primary-like">Load a culture pack…</span>
       <input
         type="file"
         accept="application/json,.json"
+        multiple
         aria-label="Load a culture pack"
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onImportPack(file);
+          const files = [...(e.target.files ?? [])];
+          if (files.length) onImportPacks(files);
           e.target.value = '';
         }}
       />

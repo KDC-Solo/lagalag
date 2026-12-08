@@ -670,10 +670,6 @@ export default function App() {
     }
   }
 
-  async function handleImportPack(file: File) {
-    return handleImportPacks([file]);
-  }
-
   // Several packs can come at once (the welcome screen takes them all in
   // one pick, since a fresh browser has no Setup tab yet). They load in
   // turn, and one message says what all of them added.
@@ -726,9 +722,25 @@ export default function App() {
     if (n('culturesAdded') > 0 && chronicle && chronicle.company.length === 0) setCreating(true);
   }
 
-  // The footer's Import takes either kind of file: a content pack (cultures,
-  // tables, bestiary, landmarks) is merged in like every other "Load" button;
-  // a full backup from Export replaces everything, so it asks first.
+  // Setup's Load a file takes any kind: content packs (several at once) are
+  // merged in like every other "Load" button; a full backup from Export
+  // replaces everything, so it must come alone, and it asks first.
+  async function handleImportFiles(files: File[]) {
+    if (files.length === 1) return handleImportFile(files[0]);
+    for (const file of files) {
+      try {
+        const parsed: unknown = JSON.parse(await file.text());
+        if (typeof parsed === 'object' && parsed !== null && 'chronicle' in parsed && 'log' in parsed) {
+          setStatus({ tone: 'error', text: `${file.name} is a full backup: load it on its own, since it replaces everything. Nothing was loaded.` });
+          return;
+        }
+      } catch {
+        // Not JSON: the pack import says so, file by file.
+      }
+    }
+    return handleImportPacks(files);
+  }
+
   async function handleImportFile(file: File) {
     let isBackup = false;
     try {
@@ -738,7 +750,7 @@ export default function App() {
       setStatus({ tone: 'error', text: 'Import failed: that file is not JSON.' });
       return;
     }
-    if (!isBackup) return handleImportPack(file);
+    if (!isBackup) return handleImportPacks([file]);
     if (!window.confirm('This is a full backup. Restoring it replaces your current campaign and everything in this browser. Continue?')) return;
     try {
       await importState(await file.text());
@@ -794,18 +806,20 @@ export default function App() {
           ref={fileInputRef}
           type="file"
           accept="application/json,.json"
+          multiple
           hidden
           aria-label="Load a file"
           onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleImportFile(file);
+            const files = [...(e.target.files ?? [])];
+            if (files.length) void handleImportFiles(files);
             e.target.value = '';
           }}
         />
       </div>
       <p className="make-hint">
-        Load a file takes a backup (it asks before replacing everything), a content pack (cultures, places, maps, patrons: these
-        are added to what you have), or a character saved with Export character.
+        Load a file takes a backup (on its own: it asks before replacing everything), content packs (cultures, places, maps,
+        patrons, tales: pick as many as you like at once, and they are added to what you have), or a character saved with Export
+        character.
       </p>
       <p className="make-hint">{log.length} entries in your chronicle so far.</p>
     </section>
@@ -862,7 +876,7 @@ export default function App() {
                 heroVariants={heroVariants}
                 weaponLibrary={weapons}
                 armourLibrary={armour}
-                onImportPack={handleImportPack}
+                onImportPacks={(files) => void handleImportPacks(files)}
                 onCreate={(hero) => {
                   setCreating(false);
                   void handleAddHero(hero);
@@ -876,7 +890,6 @@ export default function App() {
                 onQuickStart={handleQuickStart}
                 onFullSheet={() => setShowHeroForm(true)}
                 onGuidedCreation={cultures.length > 0 ? () => setCreating(true) : undefined}
-                onImportPack={handleImportPack}
                 onImportPacks={(files) => void handleImportPacks(files)}
                 onImportFile={(file) => void handleImportFile(file)}
                 culturesLoaded={cultures.length}
@@ -911,7 +924,7 @@ export default function App() {
                       heroVariants={heroVariants}
                       weaponLibrary={weapons}
                       armourLibrary={armour}
-                      onImportPack={handleImportPack}
+                      onImportPacks={(files) => void handleImportPacks(files)}
                       onCreate={(hero) => {
                         setShowHeroForm(false);
                         void handleAddHero(hero);
@@ -1007,7 +1020,7 @@ export default function App() {
                 patrons={patrons}
                 tales={tales}
                 onBeginCombat={(c) => void handleBeginCombat(c)}
-                onImportPack={handleImportPack}
+                onImportPacks={(files) => void handleImportPacks(files)}
                 fightUnderWay={activeCombat?.status === 'in-progress' ? activeCombat.name : null}
                 onOpenBattle={() => setTab('combat')}
                 combats={combats}
@@ -1032,7 +1045,7 @@ export default function App() {
                   onCreate={handleCreateTable}
                   onUpdate={handleUpdateTable}
                   onDelete={handleDeleteTable}
-                  onImportPack={handleImportPack}
+                  onImportPacks={(files) => void handleImportPacks(files)}
                 />
               </>
             )}

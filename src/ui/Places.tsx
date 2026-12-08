@@ -58,7 +58,7 @@ interface Props {
   /** Save the chronicle (visits live on it) and append these entries. */
   onApply: (chronicle: Chronicle, entries: LogEntry[]) => Promise<void> | void;
   onBeginCombat: (combat: Combat) => void;
-  onImportPack: (file: File) => void;
+  onImportPacks: (files: File[]) => void;
   /** A fight is in progress on the Battle tab. */
   fightUnderWay?: string | null;
   /** Every fight, so a visit can tell when the one it began is over. */
@@ -84,7 +84,7 @@ const DANGER: Record<Landmark['landDanger'], { label: string; what: string }> = 
  * something the book never imagined, the Oracle answers, as in any
  * Strider Mode game.
  */
-export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPack, fightUnderWay, onOpenBattle, combats = [], pictureIds = [], onJourney, patrons = [], tales = [] }: Props) {
+export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginCombat, onImportPacks, fightUnderWay, onOpenBattle, combats = [], pictureIds = [], onJourney, patrons = [], tales = [] }: Props) {
   const visits = chronicle.landmarkVisits ?? [];
   const active = visits.find((v) => v.status === 'active') ?? null;
   const questTarget = chronicle.patron?.quest?.destination?.landmarkId ?? null;
@@ -187,10 +187,11 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
       <input
         type="file"
         accept="application/json,.json"
+        multiple
         aria-label="Load a map pack"
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) onImportPack(file);
+          const files = [...(e.target.files ?? [])];
+          if (files.length) onImportPacks(files);
           e.target.value = '';
         }}
       />
@@ -236,10 +237,11 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
           <input
             type="file"
             accept="application/json,.json"
+            multiple
             aria-label="Load a landmark pack"
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onImportPack(file);
+              const files = [...(e.target.files ?? [])];
+              if (files.length) onImportPacks(files);
               e.target.value = '';
             }}
           />

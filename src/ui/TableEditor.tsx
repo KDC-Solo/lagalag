@@ -17,14 +17,14 @@ interface Props {
   onDelete: (id: string) => void;
   /** Fills many tables at once from a pack file, merging into the
    * existing skeletons rather than replacing the campaign. */
-  onImportPack?: (file: File) => void;
+  onImportPacks?: (files: File[]) => void;
 }
 
 // F2.5/C3 — define new tables and edit their rows without leaving the
 // app, via both population paths: direct in-app row editing and bulk
 // paste/file import (BulkImportPanel; format documented in SCHEMAS.md).
 
-export function TableEditor({ tables, onCreate, onUpdate, onDelete, onImportPack }: Props) {
+export function TableEditor({ tables, onCreate, onUpdate, onDelete, onImportPacks }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const packRef = useRef<HTMLInputElement>(null);
   const [newName, setNewName] = useState('');
@@ -64,7 +64,7 @@ export function TableEditor({ tables, onCreate, onUpdate, onDelete, onImportPack
           </span>
         </summary>
 
-      {onImportPack && (
+      {onImportPacks && (
         <div className="toolbar">
           <button className="ghost" onClick={() => packRef.current?.click()}>
             Import table content…
@@ -74,10 +74,11 @@ export function TableEditor({ tables, onCreate, onUpdate, onDelete, onImportPack
             ref={packRef}
             type="file"
             accept="application/json,.json"
+            multiple
             hidden
             onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onImportPack(file);
+              const files = [...(e.target.files ?? [])];
+              if (files.length) onImportPacks(files);
               e.target.value = '';
             }}
           />

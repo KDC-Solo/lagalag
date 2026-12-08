@@ -9,7 +9,6 @@ interface Props {
   onGuidedCreation?: () => void;
   /** Loading a culture pack is the first step of making a real hero, so
    * it lives here rather than behind a tab. */
-  onImportPack: (file: File) => void;
   /** Several packs in one pick. A fresh browser has no tabs (so no Setup)
    * until a hero exists, so every kind of pack can be loaded here. */
   onImportPacks: (files: File[]) => void;
@@ -34,7 +33,6 @@ export function Welcome({
   onQuickStart,
   onFullSheet,
   onGuidedCreation,
-  onImportPack,
   onImportPacks,
   onImportFile,
   culturesLoaded,
@@ -129,7 +127,7 @@ export function Welcome({
           if you've already made one on paper. Saved a character from Lagalag before?{' '}
           <label className="linklike">
             Load a character
-            <PackInput onImportPacks={(files) => onImportPack(files[0])} label="Load a character" single />
+            <PackInput onImportPacks={onImportPacks} label="Load a character" single />
           </label>
           . Played here before and saved a backup?{' '}
           <label className="linklike">
