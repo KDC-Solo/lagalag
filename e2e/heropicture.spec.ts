@@ -133,3 +133,25 @@ test("the player's own portrait is framed, takes the folk picture's place, and t
   await expect(page.locator('.roster-face')).toHaveCount(0);
   await expect(sheet.getByRole('button', { name: 'Add a portrait…' })).toBeVisible();
 });
+
+test('a portrait stored in the wrong shape is shown as none, not a broken page', async ({ page }) => {
+  // The first portraits were saved as a bare picture: a hero carrying one must still load.
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await createHero(page, 'Idis');
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Setup' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a backup' }).click()]);
+  const backup = JSON.parse(await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8')));
+  backup.chronicle.company[0].portrait = DOT;
+  page.once('dialog', (d) => void d.accept());
+  await page.getByLabel('Load a file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await expect(page.getByText('Everything restored from your backup file.')).toBeVisible();
+  await page.reload();
+  await openTab(page, 'Company');
+  const sheet = page.locator('.sheet');
+  await expect(sheet).toContainText('Idis');
+  await expect(sheet.locator('.sheet-picture')).toHaveCount(0);
+  await expect(page.locator('.roster-face')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Add a portrait…' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

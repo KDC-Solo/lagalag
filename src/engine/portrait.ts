@@ -12,7 +12,18 @@ export interface Picture {
  * else the picture of their folk (their culture's, from the player's book).
  */
 export function heroPicture(hero: Hero, folk?: Picture): Picture | undefined {
-  return hero.portrait ? { name: 'portrait', image: hero.portrait.image } : folk;
+  const portrait = heroPortrait(hero);
+  return portrait ? { name: 'portrait', image: portrait.image } : folk;
+}
+
+/**
+ * The hero's portrait, if they carry a sound one. Everything that shows a
+ * portrait reads it through here, so a stored portrait of the wrong shape
+ * (a bare picture, as the first portraits were saved, or a damaged one)
+ * counts as none rather than breaking the page; the player adds it again.
+ */
+export function heroPortrait(hero: Hero): Portrait | undefined {
+  return isPortrait(hero.portrait) ? hero.portrait : undefined;
 }
 
 /** Is this a portrait a hero may carry: both images embedded, the crop inside the picture? */

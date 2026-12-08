@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createQuickStartHero } from './hero.ts';
-import { heroPicture } from './portrait.ts';
+import { heroPicture, heroPortrait } from './portrait.ts';
 import { HeroFileError, heroFileName, isHeroFile, parseHeroFile, serializeHero } from './heroFile.ts';
 
 describe('a character file', () => {
@@ -46,5 +46,9 @@ describe('a character file', () => {
     expect(heroPicture(hero, folk)).toBe(folk);
     expect(heroPicture({ ...hero, portrait }, folk)).toEqual({ name: 'portrait', image: portrait.image });
     expect(heroPicture(hero)).toBeUndefined();
+    // A portrait of the wrong shape (the first ones were a bare picture) counts as none.
+    const bare = { ...hero, portrait: 'data:image/jpeg;base64,BBBB' } as unknown as typeof hero;
+    expect(heroPortrait(bare)).toBeUndefined();
+    expect(heroPicture(bare, folk)).toBe(folk);
   });
 });

@@ -1,7 +1,7 @@
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { BookPicture } from './BookPicture.tsx';
 import { NoteStepper, SheetNote } from './SheetNote.tsx';
-import { heroPicture, type Picture } from '../engine/portrait.ts';
+import { heroPicture, heroPortrait, type Picture } from '../engine/portrait.ts';
 import { usePortraitPicker } from './PortraitFramer.tsx';
 import type { Hero } from '../engine/types.ts';
 import { shieldParry, totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
@@ -82,6 +82,7 @@ export function HeroSheet({
   const [newProficiency, setNewProficiency] = useState('');
   const portrait = usePortraitPicker((p) => onChange({ ...hero, portrait: p }));
   const shown = heroPicture(hero, picture);
+  const own = heroPortrait(hero);
 
   const favoured = useMemo(() => new Set(hero.favouredSkills ?? []), [hero.favouredSkills]);
   const states = deriveHeroStates(hero);
@@ -449,19 +450,19 @@ export function HeroSheet({
               Explain the sheet
             </button>
             {!preview && <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>}
-            {!preview && !hero.portrait && !editing && (
+            {!preview && !own && !editing && (
               <button className="ghost" onClick={portrait.pick} title="A picture of your own for this hero. It stays in this browser, and goes with the character file and backups.">
                 Add a portrait…
               </button>
             )}
             {!preview && editing && (
               <button className="ghost" onClick={portrait.pick}>
-                {hero.portrait ? 'Change portrait…' : 'Add a portrait…'}
+                {own ? 'Change portrait…' : 'Add a portrait…'}
               </button>
             )}
-            {!preview && editing && hero.portrait && (
+            {!preview && editing && own && (
               <>
-                <button className="ghost" onClick={() => hero.portrait && portrait.adjust(hero.portrait)}>
+                <button className="ghost" onClick={() => portrait.adjust(own)}>
                   Frame portrait…
                 </button>
                 <button className="ghost" onClick={removePortrait}>
