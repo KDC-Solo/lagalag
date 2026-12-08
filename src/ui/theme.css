@@ -3805,6 +3805,28 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
   box-shadow: 0 0 0 1px var(--border-strong), 0 6px 16px rgba(0, 0, 0, 0.25);
 }
 .sheet-top .book-picture.sheet-picture[open] { flex-basis: 100%; order: 10; }
+/* The player's own portrait: a small round face on the hero's tab, and a
+   framed one in creation's name step. */
+.roster-face {
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 20%;
+  vertical-align: middle;
+  margin-right: var(--space-2);
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+.make-portrait-thumb {
+  width: 6rem;
+  height: 6rem;
+  object-fit: cover;
+  object-position: center 15%;
+  border-radius: var(--radius-md);
+  border: 3px solid var(--paper, var(--bg-elevated));
+  box-shadow: 0 0 0 1px var(--border-strong);
+}
+.make-portrait-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sheet-top .sheet-ident { flex: 1 1 14rem; }
 .combatant.is-out .book-picture img {
   filter: grayscale(1) opacity(0.6);

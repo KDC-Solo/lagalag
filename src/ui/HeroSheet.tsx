@@ -1,7 +1,8 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { BookPicture } from './BookPicture.tsx';
 import { NoteStepper, SheetNote } from './SheetNote.tsx';
-import type { WorldMap } from '../engine/worldMap.ts';
+import { heroPicture, type Picture } from '../engine/portrait.ts';
+import { PortraitError, readPortrait } from './portraitImage.ts';
 import type { Hero } from '../engine/types.ts';
 import { shieldParry, totalLoad, totalProtection, type Armour, type Weapon } from '../engine/gear.ts';
 import { deriveHeroStates } from '../engine/hero.ts';
@@ -27,8 +28,9 @@ interface Props {
    * own, in which case the gear pickers simply don't appear. */
   weaponLibrary: Weapon[];
   armourLibrary: Armour[];
-  /** A picture of the hero's folk, from the player's own book. */
-  picture?: WorldMap;
+  /** A picture of the hero's folk, from the player's own book: shown
+   * until the player gives the hero a portrait of their own. */
+  picture?: Picture;
   /** Saves this character alone to a file, to bring into another campaign. */
   onExport?: () => void;
   onChange: (hero: Hero) => void;
@@ -78,6 +80,9 @@ export function HeroSheet({
   const [note, setNote] = useState<{ id: string; anchor: HTMLElement } | null>(null);
   const [newSkill, setNewSkill] = useState('');
   const [newProficiency, setNewProficiency] = useState('');
+  const portraitInput = useRef<HTMLInputElement>(null);
+  const [portraitError, setPortraitError] = useState('');
+  const shown = heroPicture(hero, picture);
 
   const favoured = useMemo(() => new Set(hero.favouredSkills ?? []), [hero.favouredSkills]);
   const states = deriveHeroStates(hero);
@@ -92,6 +97,21 @@ export function HeroSheet({
 
   function setField<K extends keyof Hero>(key: K, value: Hero[K]) {
     onChange({ ...hero, [key]: value });
+  }
+
+  async function choosePortrait(file: File | undefined) {
+    if (!file) return;
+    setPortraitError('');
+    try {
+      setField('portrait', await readPortrait(file));
+    } catch (e) {
+      setPortraitError(e instanceof PortraitError ? e.message : 'That picture could not be used.');
+    }
+  }
+
+  function removePortrait() {
+    const { portrait: _gone, ...rest } = hero;
+    onChange(rest);
   }
 
   function setSkill(name: string, rank: number) {
@@ -393,7 +413,7 @@ export function HeroSheet({
   return (
     <section className={preview ? 'sheet sheet-book is-preview' : 'sheet sheet-book'}>
       <header className="sheet-top">
-        {picture && <BookPicture picture={picture} name={hero.name} className="sheet-picture" />}
+        {shown && <BookPicture picture={shown} name={hero.name} className="sheet-picture" />}
         <div className="sheet-ident">
           {editing ? (
             <input className="sheet-name-input" value={hero.name} aria-label="Name" onChange={(e) => setField('name', e.target.value)} />
@@ -440,6 +460,33 @@ export function HeroSheet({
               Explain the sheet
             </button>
             {!preview && <button onClick={() => setEditing((e) => !e)}>{editing ? 'Done editing' : 'Edit'}</button>}
+            {!preview && (editing || !hero.portrait) && (
+              <button
+                className="ghost"
+                onClick={() => portraitInput.current?.click()}
+                title="A picture of your own for this hero. It stays in this browser, and goes with the character file and backups."
+              >
+                {hero.portrait ? 'Change portrait…' : 'Add a portrait…'}
+              </button>
+            )}
+            {!preview && editing && hero.portrait && (
+              <button className="ghost" onClick={removePortrait}>
+                Remove portrait
+              </button>
+            )}
+            {!preview && (
+              <input
+                ref={portraitInput}
+                type="file"
+                accept="image/*"
+                hidden
+                aria-label="Portrait picture"
+                onChange={(e) => {
+                  void choosePortrait(e.target.files?.[0]);
+                  e.target.value = '';
+                }}
+              />
+            )}
             {onExport && !editing && (
               <button className="ghost" onClick={onExport} title="Save this character alone to a file, to bring into another campaign or browser">
                 Export character
@@ -451,6 +498,11 @@ export function HeroSheet({
               </button>
             )}
           </div>
+          {portraitError && (
+            <p className="note-aside" role="alert">
+              {portraitError}
+            </p>
+          )}
           <button {...tap('points', `Adventure points ${hero.adventurePoints}, Skill points ${hero.skillPoints}`)} className="note-trigger sheet-points">
             <span className="point-chip">
               <b>{hero.adventurePoints}</b>

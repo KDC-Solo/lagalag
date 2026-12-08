@@ -337,7 +337,10 @@ The hero is stored whole: gear, Virtues and Rewards with their text, blessing an
 Any Load or Import button takes the file (the welcome screen has **Load a character**) and
 adds the hero to the company with a fresh `id`, so one file can join a company twice. Only a
 name, numeric Strength/Heart/Wits, Endurance and Hope, rank maps for `skills` and
-`combatProficiencies`, and lists for `virtues`, `rewards` and `gear` are checked.
+`combatProficiencies`, and lists for `virtues`, `rewards` and `gear` are checked. An optional
+`portrait` is the player's own picture of the hero: it must be an embedded JPEG, PNG or WebP
+(`data:image/…;base64,…`), never a link, or the file is refused. The app scales a chosen picture
+to 720 pixels on its longer side and stores it as a JPEG.
 
 ## Dice texture pack
 

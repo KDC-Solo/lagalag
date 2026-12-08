@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AttributeSet, Calling, Culture, RuleText } from '../engine/culture.ts';
 import { deriveEndurance, deriveHope, deriveParry } from '../engine/culture.ts';
 import { pointsSpent, variantAllows, type CreationRules, type HeroVariant } from '../engine/creation.ts';
@@ -7,6 +7,7 @@ import { createHeroFromChoices, finalAttributes, type AttributeKey } from '../en
 import { rollSuccessDie, targetNumber } from '../engine/dice.ts';
 import type { Hero } from '../engine/types.ts';
 import { HeroSheet } from './HeroSheet.tsx';
+import { PortraitError, readPortrait } from './portraitImage.ts';
 import { PreviousExperienceStep } from './PreviousExperienceStep.tsx';
 import { NO_GEAR, resolveGear, StartingGearStep, type GearChoices } from './StartingGearStep.tsx';
 import {
@@ -92,6 +93,9 @@ export function CharacterCreation({
   const [familyName, setFamilyName] = useState('');
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
+  const [portrait, setPortrait] = useState('');
+  const [portraitError, setPortraitError] = useState('');
+  const portraitInput = useRef<HTMLInputElement>(null);
   const [callingIds, setCallingIds] = useState<string[]>([]);
   const [callingFavoured, setCallingFavoured] = useState<Record<string, string[]>>({});
   const [featureChoices, setFeatureChoices] = useState<Record<string, string>>({});
@@ -283,7 +287,7 @@ export function CharacterCreation({
     const upgraded = creationRules
       ? resolveVirtuesRewards(virtuesRewards, creationRules, culture, packed.weapons, packed.armour)
       : { virtues: [], rewards: [], weapons: packed.weapons, armour: packed.armour };
-    return createHeroFromChoices({
+    const hero = createHeroFromChoices({
       name: heroName,
       culture,
       callings: chosenCallings,
@@ -307,6 +311,7 @@ export function CharacterCreation({
       virtues: upgraded.virtues,
       rewards: upgraded.rewards,
     });
+    return portrait ? { ...hero, portrait } : hero;
   }
 
   function submit() {
@@ -802,6 +807,41 @@ export function CharacterCreation({
             />
           </label>
           {culture?.adventuringAge.note && <p className="make-hint">{culture.adventuringAge.note}</p>}
+          <div className="make-field make-portrait">
+            <span className="label-caps">Portrait (optional)</span>
+            {portrait && <img className="make-portrait-thumb" src={portrait} alt={`${name.trim() || 'Your hero'}: portrait`} />}
+            <span className="make-portrait-tools">
+              <button className="ghost" onClick={() => portraitInput.current?.click()}>
+                {portrait ? 'Choose another picture…' : 'Choose a picture…'}
+              </button>
+              {portrait && (
+                <button className="ghost" onClick={() => setPortrait('')}>
+                  No portrait
+                </button>
+              )}
+            </span>
+            <input
+              ref={portraitInput}
+              type="file"
+              accept="image/*"
+              hidden
+              aria-label="Portrait picture"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (!file) return;
+                setPortraitError('');
+                readPortrait(file).then(setPortrait, (err: unknown) =>
+                  setPortraitError(err instanceof PortraitError ? err.message : 'That picture could not be used.'),
+                );
+              }}
+            />
+          </div>
+          {portraitError && <p className="make-hint" role="alert">{portraitError}</p>}
+          <p className="make-hint">
+            Your own picture of this hero, if you have one. It stays in this browser and goes with the character file
+            and backups; you can change it on the sheet later.
+          </p>
           {done.name && order.includes('calling') && (
             <button className="make-next" onClick={() => next('name')}>
               Then why they left home →

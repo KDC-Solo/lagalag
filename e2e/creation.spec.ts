@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 // make a hero in the book's order. Uses the invented example pack — real
 // cultures come from the player's own books and never enter the repo.
 const EXAMPLE_PACK = fileURLToPath(new URL('../examples/culture-pack.example.json', import.meta.url));
+const DOT_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
 test('a new player loads cultures first, then is walked through creation', async ({ page, isMobile }) => {
   await page.goto('/');
@@ -78,6 +79,9 @@ test('a new player loads cultures first, then is walked through creation', async
   await make.getByRole('button', { name: 'Oilpot', exact: true }).click();
   await expect(make.getByLabel('Name')).toHaveValue('Dusk Oilpot');
   await make.getByLabel('Age').fill('30');
+  // A portrait of the player's own, chosen here, comes with the hero.
+  await make.getByLabel('Portrait picture').setInputFiles({ name: 'dusk.png', mimeType: 'image/png', buffer: DOT_PNG });
+  await expect(make.getByRole('img', { name: 'Dusk Oilpot: portrait' })).toBeVisible();
   await make.getByRole('button', { name: 'Then why they left home →' }).click();
 
   // 7 — Calling, its two Favoured skills and its feature's sub-choice.
@@ -127,6 +131,7 @@ test('a new player loads cultures first, then is walked through creation', async
   // The sheet carries what creation decided, including the blessing.
   const sheet = page.locator('.sheet');
   await expect(sheet).toContainText('Dusk Oilpot');
+  await expect(sheet.getByLabel('Picture of Dusk Oilpot: show it whole')).toBeVisible();
   const fields = sheet.locator('.sheet-fields');
   for (const text of ['Lantern-folk of the Example Vale', 'Lamplighter', '30', 'Common', 'Steady Flame', 'The Guttering']) {
     await expect(fields).toContainText(text);

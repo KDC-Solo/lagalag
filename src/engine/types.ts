@@ -99,6 +99,11 @@ export interface Hero {
   /** Recorded at creation (core rules step 7). Absent for quick-start
    * and hand-entered heroes, which skip guided creation. */
   age?: number;
+  /** The player's own picture of the hero, chosen on the sheet or at
+   * creation: an embedded JPEG, PNG or WebP (a data: URL, never a link),
+   * scaled down when chosen. Stored on the hero so it travels in the
+   * character file and in backups; shown in place of the culture's picture. */
+  portrait?: string;
   /** The culture's blessing and the calling's Shadow Path, copied whole
    * at creation so the sheet can say what they *do* without the culture
    * library — same reasoning as storing gear whole. */

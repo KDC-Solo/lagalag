@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createQuickStartHero } from './hero.ts';
+import { heroPicture } from './portrait.ts';
 import { HeroFileError, heroFileName, isHeroFile, parseHeroFile, serializeHero } from './heroFile.ts';
 
 describe('a character file', () => {
@@ -27,5 +28,19 @@ describe('a character file', () => {
     expect(() => parseHeroFile(JSON.stringify({ format: 'other', hero }))).toThrow(/Not a Lagalag file/);
     expect(() => parseHeroFile(JSON.stringify({ format: 'lagalag', hero: { ...hero, attributes: { strength: 'x' } } }))).toThrow(/Strength/);
     expect(() => parseHeroFile(JSON.stringify({ format: 'lagalag', schemaVersion: 1e9, hero }))).toThrow(/newer/);
+  });
+
+  it('carries a portrait only as an embedded picture, never a link', () => {
+    const portrait = 'data:image/jpeg;base64,/9j/AAAA';
+    expect(parseHeroFile(serializeHero({ ...hero, portrait })).portrait).toBe(portrait);
+    expect(() => parseHeroFile(serializeHero({ ...hero, portrait: 'https://example.com/me.jpg' }))).toThrow(/embedded/);
+    expect(() => parseHeroFile(JSON.stringify({ format: 'lagalag', hero: { ...hero, portrait: 7 } }))).toThrow(/portrait/);
+  });
+
+  it("shows the player's portrait in place of the folk's picture", () => {
+    const folk = { name: 'Folk of the vale', image: 'data:image/png;base64,AAAA' };
+    expect(heroPicture(hero, folk)).toBe(folk);
+    expect(heroPicture({ ...hero, portrait: 'data:image/jpeg;base64,BBBB' }, folk)).toEqual({ name: 'portrait', image: 'data:image/jpeg;base64,BBBB' });
+    expect(heroPicture(hero)).toBeUndefined();
   });
 });

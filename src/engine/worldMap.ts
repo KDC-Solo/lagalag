@@ -43,7 +43,7 @@ export interface MapPoint {
 
 export class MapError extends Error {}
 
-const IMAGE_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+export const IMAGE_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export function validateWorldMap(raw: unknown): WorldMap {
   const m = raw as Partial<WorldMap> | null;

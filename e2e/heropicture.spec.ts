@@ -50,3 +50,48 @@ test("a hero shows the picture of their culture on the sheet and in battle", asy
   await page.getByRole('button', { name: 'To arms!' }).click();
   await expect(page.locator('.combatant.hero-side .book-picture summary img')).toBeVisible();
 });
+
+test("the player's own portrait takes the folk picture's place, stays, and travels with the hero", async ({ page }) => {
+  await createHero(page, 'Idis');
+  const sheet = page.locator('.sheet');
+  // A big picture, as a phone photo would be: drawn in the page, then chosen.
+  const big = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 2400;
+    c.height = 1600;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#3a6';
+    ctx.fillRect(0, 0, 2400, 1600);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+
+  // Not a picture: said so, nothing changes.
+  await sheet.getByLabel('Portrait picture').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  await expect(sheet.getByRole('alert')).toContainText('notes.txt is not a picture');
+
+  await sheet.getByLabel('Portrait picture').setInputFiles({ name: 'idis.png', mimeType: 'image/png', buffer: Buffer.from(big, 'base64') });
+  await expect(sheet.getByLabel('Picture of Idis: show it whole')).toBeVisible();
+  await expect(sheet.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.roster-face')).toBeVisible();
+  // Kept small: the longer side scaled down to 720.
+  await sheet.getByLabel('Picture of Idis: show it whole').click();
+  const whole = sheet.getByRole('img', { name: 'Idis: portrait' });
+  await expect(whole).toBeVisible();
+  expect(await whole.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight])).toEqual([720, 480]);
+
+  // It survives a reload, and goes with the character file.
+  await page.reload();
+  await expect(page.locator('.sheet').getByLabel('Picture of Idis: show it whole')).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export character' }).click()]);
+  const text = await (await download.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'));
+  expect(JSON.parse(text).hero.portrait).toMatch(/^data:image\/jpeg;base64,/);
+
+  // Removed in Edit, it is gone from the sheet and the tab.
+  await openTab(page, 'Company');
+  await sheet.getByRole('button', { name: 'Edit' }).click();
+  await sheet.getByRole('button', { name: 'Remove portrait' }).click();
+  await sheet.getByRole('button', { name: 'Done editing' }).click();
+  await expect(sheet.locator('.sheet-picture')).toHaveCount(0);
+  await expect(page.locator('.roster-face')).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Add a portrait…' })).toBeVisible();
+});

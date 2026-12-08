@@ -1,11 +1,12 @@
-import type { WorldMap } from '../engine/worldMap.ts';
+import type { Picture } from '../engine/portrait.ts';
 import { useObjectUrl } from './WorldMapView.tsx';
 
 /**
- * A picture from the player's own book (a foe's kind, a hero's folk): a strip
- * across the top of its card, shown whole on a tap.
+ * A picture from the player's own book (a foe's kind, a hero's folk) or the
+ * player's own portrait of a hero: a strip across the top of its card, shown
+ * whole on a tap.
  */
-export function BookPicture({ picture, name, className = '' }: { picture: WorldMap; name: string; className?: string }) {
+export function BookPicture({ picture, name, className = '' }: { picture: Picture; name: string; className?: string }) {
   const src = useObjectUrl(picture.image);
   if (!src) return null;
   return (

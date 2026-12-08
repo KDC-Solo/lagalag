@@ -77,6 +77,7 @@ import type { Chronicle, Hero, LogEntry } from '../engine/types.ts';
 import { RollPanel } from './RollPanel.tsx';
 import { BookPicture } from './BookPicture.tsx';
 import { culturePicture, type Culture } from '../engine/culture.ts';
+import { heroPicture, type Picture } from '../engine/portrait.ts';
 import type { WorldMap } from '../engine/worldMap.ts';
 
 export interface BattleApply {
@@ -153,7 +154,7 @@ export function Battle({ chronicle, combat, bestiary, log, dicePack, onBegin, on
         <div className="battle-side">
           {combat.heroes.map((ch) => {
             const hero = heroOf(ch.heroId);
-            return hero ? <HeroCard key={ch.heroId} combat={combat} ch={ch} hero={hero} picture={culturePicture(hero.culture, cultures, pictures)} /> : null;
+            return hero ? <HeroCard key={ch.heroId} combat={combat} ch={ch} hero={hero} picture={heroPicture(hero, culturePicture(hero.culture, cultures, pictures))} /> : null;
           })}
         </div>
         <div className="battle-vs" aria-hidden="true">
@@ -235,7 +236,7 @@ function Bar({ value, max, tone, mark }: { value: number; max: number; tone: 'en
   );
 }
 
-function HeroCard({ combat, ch, hero, picture }: { combat: Combat; ch: CombatHero; hero: Hero; picture?: WorldMap }) {
+function HeroCard({ combat, ch, hero, picture }: { combat: Combat; ch: CombatHero; hero: Hero; picture?: Picture }) {
   const states = deriveHeroStates(hero);
   const flags = [
     ch.out === 'unconscious' && 'Unconscious',
