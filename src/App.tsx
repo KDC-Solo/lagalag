@@ -84,6 +84,7 @@ import { LorePanel } from './ui/LorePanel.tsx';
 import { DicePackEditor } from './ui/DicePackEditor.tsx';
 import { Nav, FOCUS_ON_CREATION, type TabId } from './ui/Nav.tsx';
 import { FirstScene } from './ui/FirstScene.tsx';
+import { CompanyGlance } from './ui/CompanyGlance.tsx';
 import {
   FIRST_SCENE_CLOSING,
   FIRST_SCENE_OPENING,
@@ -1094,6 +1095,7 @@ export default function App() {
                     onBringBack={(h) => void handleBringBack(h)}
                 />
                 )}
+                {chronicle.company.length > 1 && <CompanyGlance chronicle={chronicle} onOpen={handleSetActive} />}
                 {(() => {
                   const scene = firstSceneShowing(chronicle);
                   const sceneHero = scene && chronicle.company.find((h) => h.id === scene.heroId);

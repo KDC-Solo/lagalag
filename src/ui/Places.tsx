@@ -36,6 +36,7 @@ import { TalePanel } from './TalePanel.tsx';
 import { chapterProgress, currentChapter, type Tale } from '../engine/tale.ts';
 import type { Patron } from '../engine/patron.ts';
 import { RollPanel } from './RollPanel.tsx';
+import { ActorPicker } from './ActorPicker.tsx';
 import { FeatChip } from './DieChips.tsx';
 import { rollFeatDie, type FeatDieFace } from '../engine/dice.ts';
 import { faceArt, featFaceKey } from '../engine/dicePack.ts';
@@ -571,7 +572,11 @@ function VisitView({
           {trying && hero ? (
             <div className="visit-try">
               <p className="make-teach">{trying.prompt}</p>
+              {!pending && (
+                <ActorPicker company={chronicle.company} activeId={hero.id} skills={trying.skills} onPick={(id: string) => void save(visit, [], { ...chronicle, activeHeroId: id })} />
+              )}
               <RollPanel
+                key={hero.id}
                 hero={hero}
                 companySize={chronicle.company.length}
                 diceInputMode={chronicle.diceInputMode}
@@ -857,7 +862,9 @@ function StepView({
     return frame(
       <>
         <p className="visit-narration">{step.prompt}</p>
+        {!pending && <ActorPicker company={chronicle.company} activeId={hero.id} skills={step.skills} onPick={(id: string) => void save(visit, [], { ...chronicle, activeHeroId: id })} />}
         <RollPanel
+          key={hero.id}
           hero={hero}
           companySize={chronicle.company.length}
           diceInputMode={chronicle.diceInputMode}
@@ -896,9 +903,12 @@ function StepView({
           successful roll counts once, plus once for every six (Success icon) on it.
         </p>
         {continueButton}
+        {state === 'open' && !pending && (
+          <ActorPicker company={chronicle.company} activeId={hero.id} skills={step.skills} onPick={(id: string) => void save(visit, [], { ...chronicle, activeHeroId: id })} />
+        )}
         {state === 'open' && !pending ? (
           <RollPanel
-            key={p.attempts}
+            key={`${p.attempts}-${hero.id}`}
             hero={hero}
             companySize={chronicle.company.length}
             diceInputMode={chronicle.diceInputMode}

@@ -2420,7 +2420,7 @@ button.seal:hover { transform: translateY(-1px) rotate(-2deg); background: radia
 button.seal:active { transform: translateY(1px); }
 
 /* Engraved plate: pressed metal, for ordinary actions. */
-button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab):not(.note-trigger):not(.home-link):not(.die-take) {
+button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab):not(.note-trigger):not(.home-link):not(.die-take):not(.linklike) {
   background: linear-gradient(180deg, var(--bg-hover), var(--bg-sunken));
   border: 1px solid var(--border-strong);
   box-shadow: 0 1px 0 rgba(255, 253, 246, 0.6) inset, 0 -1px 0 rgba(43, 38, 35, 0.14) inset;
@@ -4509,3 +4509,25 @@ label.linklike:focus-within { outline: 2px solid var(--focus, var(--accent)); ou
 .toast-details { margin: var(--space-2) 0 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--fg-muted); max-height: 12rem; overflow-y: auto; }
 .toast-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2) !important; }
 .toast .toast-actions button.linklike { min-height: 2.75rem; }
+
+/* The company at a glance: one row a hero, above the sheet. */
+.company-glance { margin: 0 0 var(--space-4); }
+.company-glance > summary { cursor: pointer; font-family: var(--font-display); color: var(--gold-text); padding: var(--space-1) 0; }
+.company-glance table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.company-glance th, .company-glance td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--rule, var(--border)); white-space: nowrap; }
+.company-glance thead th { font-family: var(--font-ui); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); }
+.company-glance tr.is-active th { border-left: 3px solid var(--accent); }
+.company-glance .linklike { min-height: 2.75rem; }
+@media (max-width: 640px) {
+  .company-glance { overflow-x: auto; }
+}
+
+/* Who makes a roll at a landmark: one chip a hero. */
+.actor-picker { border: 0; padding: 0; margin: var(--space-2) 0 var(--space-3); }
+.actor-picker legend { font-family: var(--font-ui); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-muted); margin-bottom: var(--space-2); }
+.actor-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.actor-chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-height: 2.75rem; padding: 0.35rem 0.7rem; text-align: left; }
+.actor-chip.is-chosen { outline: 2px solid var(--accent); }
+.actor-name { font-weight: 600; }
+.actor-rank { font-size: 0.8rem; color: var(--fg-muted); }
+.actor-ails { font-size: 0.75rem; color: var(--danger); }
