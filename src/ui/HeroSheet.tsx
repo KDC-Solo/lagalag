@@ -410,6 +410,11 @@ export function HeroSheet({
           ) : (
             <h3 className="sheet-name">{hero.name}</h3>
           )}
+          {hero.sample && (
+            <p className="sheet-sample">
+              <b>Sample hero</b>: made-up numbers to try Lagalag with, not a hero from your book.
+            </p>
+          )}
           <dl className="sheet-fields">
             <Field label="Culture">
               {editing ? <input value={hero.culture} aria-label="Culture" onChange={(e) => setField('culture', e.target.value)} /> : hero.culture || '—'}

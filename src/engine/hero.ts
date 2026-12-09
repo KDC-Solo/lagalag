@@ -83,6 +83,7 @@ export function createQuickStartHero(name: string): Hero {
   }
   return {
     ...hero,
+    sample: true,
     attributes: { strength: 4, heart: 4, wits: 4 },
     skills,
     // Wits + 12, the commonest culture base: enough that foes can miss.

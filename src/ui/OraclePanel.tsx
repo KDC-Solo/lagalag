@@ -7,13 +7,15 @@ import { FeatDiePicker } from './DicePickers.tsx';
 interface Props {
   diceInputMode: DiceInputMode;
   onLog: (result: TellingTableResult, prose: string) => void;
+  /** A question to start from (the first scene suggests one); still editable. */
+  initialQuestion?: string;
 }
 
 // F2.1/F2.2/F2.3 — ask a yes/no question, weighted by a named chance band,
 // with an optional free-text interpretation attached before logging.
 
-export function OraclePanel({ diceInputMode, onLog }: Props) {
-  const [question, setQuestion] = useState('');
+export function OraclePanel({ diceInputMode, onLog, initialQuestion = '' }: Props) {
+  const [question, setQuestion] = useState(initialQuestion);
   const [chance, setChance] = useState<ChanceBand>(DEFAULT_CHANCE_BAND);
   const [awaitingFace, setAwaitingFace] = useState(false);
   const [result, setResult] = useState<TellingTableResult | null>(null);

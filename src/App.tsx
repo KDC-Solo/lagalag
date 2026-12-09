@@ -83,6 +83,20 @@ import { ChroniclePanel } from './ui/ChroniclePanel.tsx';
 import { LorePanel } from './ui/LorePanel.tsx';
 import { DicePackEditor } from './ui/DicePackEditor.tsx';
 import { Nav, FOCUS_ON_CREATION, type TabId } from './ui/Nav.tsx';
+import { FirstScene } from './ui/FirstScene.tsx';
+import {
+  FIRST_SCENE_CLOSING,
+  FIRST_SCENE_OPENING,
+  FIRST_SCENE_TITLE,
+  chooseApproach,
+  closeFirstScene,
+  finishFirstScene,
+  firstSceneShowing,
+  outcomeText,
+  settleRoll,
+  startFirstScene,
+  type FirstSceneState,
+} from './engine/firstScene.ts';
 import { BrandMark } from './ui/BrandMark.tsx';
 import { Welcome } from './ui/Welcome.tsx';
 import { BuildInfo } from './ui/BuildInfo.tsx';
@@ -287,8 +301,10 @@ export default function App() {
     return entry.sessionId || !sessionId ? entry : { ...entry, sessionId };
   }
 
-  async function persist(next: Chronicle, entry?: LogEntry) {
-    const stamped = entry ? stampSession(entry, next) : undefined;
+  /** Save the chronicle with the log entries that explain the change, all in one transaction. */
+  async function persist(next: Chronicle, entry?: LogEntry | LogEntry[]) {
+    const entries = entry === undefined ? [] : Array.isArray(entry) ? entry : [entry];
+    const stamped = entries.map((e) => stampSession(e, next));
     try {
       await saveChronicleAndEntry(next, stamped);
     } catch (err) {
@@ -297,15 +313,46 @@ export default function App() {
       setStatus({ tone: 'error', text: saveFailureText(err) });
       throw err;
     }
-    if (stamped) setLog((l) => [...l, stamped]);
+    if (stamped.length) setLog((l) => [...l, ...stamped]);
     setChronicle(next);
   }
 
   /** The activation path: name in, playable hero out, straight to the
    * Company tab with a roll ready. */
+  /** The activation path: a sample hero, and their first scene ready on the Company tab. */
   async function handleQuickStart(name: string) {
-    await handleAddHero(createQuickStartHero(name));
+    if (!chronicle) return;
+    const hero = createQuickStartHero(name);
+    const next = startFirstScene(addHero(chronicle, hero), hero.id);
+    await persist(next, [
+      createLogEntry({ type: 'company-change', heroId: hero.id, payload: { action: 'add', heroName: hero.name } }),
+      createLogEntry({ type: 'prose', prose: `${FIRST_SCENE_TITLE}. ${FIRST_SCENE_OPENING}` }),
+    ]);
     setTab('company');
+  }
+
+  async function handleSceneChange(scene: FirstSceneState, prose?: string) {
+    if (!chronicle) return;
+    await persist({ ...chronicle, firstScene: scene }, prose ? createLogEntry({ type: 'prose', prose }) : undefined);
+  }
+
+  /** The first scene's roll: logged like any roll, with what came of it in the same save. */
+  async function handleSceneRolled(params: { skillName: string; result: SkillRollResult; inputMode: DiceInputMode }) {
+    const scene = chronicle?.firstScene;
+    if (!chronicle || !scene) return;
+    const entry = recordSkillRoll(scene.heroId, params.skillName, params.result, params.inputMode);
+    const hope = spendHopeIfUsed(chronicle, scene.heroId, params.result);
+    let next = hope.chronicle;
+    const entries = [entry, ...hope.entries];
+    const settled = settleRoll(scene, params.result.success);
+    if (settled.enduranceLost > 0) {
+      const lost = changeResource(next, scene.heroId, 'endurance', -settled.enduranceLost, params.inputMode);
+      next = lost.chronicle;
+      entries.push(lost.logEntry);
+    }
+    next = { ...next, firstScene: settled.scene };
+    entries.push(createLogEntry({ type: 'prose', prose: outcomeText(settled.scene) }));
+    await persist(next, entries);
   }
 
   async function handleAddHero(hero: Hero) {
@@ -395,12 +442,7 @@ export default function App() {
     const eye = next.eyeAwareness;
     const increase = eye?.enabled ? eyeIncreaseForRoll({ eye: params.result.eye, inCombat: false }) : 0;
     if (eye && increase > 0) next = { ...next, eyeAwareness: adjustEyeScore(eye, increase) };
-    await persist(next, entry);
-    for (const e of hope.entries) {
-      const stamped = stampSession(e, next);
-      await appendLogEntry(stamped);
-      setLog((l) => [...l, stamped]);
-    }
+    await persist(next, [entry, ...hope.entries]);
     if (eye && increase > 0) {
       await appendEyeEntry(
         `The Eye stirs — Eye Awareness ${eye.score} → ${next.eyeAwareness!.score} (threshold ${huntThreshold(next.eyeAwareness!)}).`,
@@ -1013,6 +1055,29 @@ export default function App() {
                     onBringBack={(h) => void handleBringBack(h)}
                 />
                 )}
+                {(() => {
+                  const scene = firstSceneShowing(chronicle);
+                  const sceneHero = scene && chronicle.company.find((h) => h.id === scene.heroId);
+                  if (!scene || !sceneHero) return null;
+                  return (
+                    <FirstScene
+                      scene={scene}
+                      hero={sceneHero}
+                      companySize={chronicle.company.length}
+                      diceInputMode={chronicle.diceInputMode}
+                      dicePack={activeDicePack}
+                      onChoose={(approach, skill, deed) => void handleSceneChange(chooseApproach(scene, approach, skill, deed))}
+                      onBack={() => void handleSceneChange({ ...scene, stage: 'choose' })}
+                      onRolled={(params) => void handleSceneRolled(params)}
+                      onOracleLog={(result, prose) => void handleOracleLog(result, prose)}
+                      onFinish={() => void handleSceneChange(finishFirstScene(scene), FIRST_SCENE_CLOSING)}
+                      onClose={() => void handleSceneChange(closeFirstScene(scene))}
+                      onGo={(t) => setTab(t)}
+                      onMakeHero={cultures.length > 0 ? () => setShowHeroForm(true) : undefined}
+                      onImportPacks={(files) => void handleImportPacks(files)}
+                    />
+                  );
+                })()}
                 {activeHero && (
                   <div className="at-table">
                     <div className="at-table-sheet">

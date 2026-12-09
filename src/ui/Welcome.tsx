@@ -60,83 +60,82 @@ export function Welcome({
         campaign down as you go.
       </p>
 
-      {/* Making a hero the way the book does comes first: a beginner
-          reading along in their rulebook should meet the same steps in
-          the same order, starting with their Heroic Culture. */}
-      <section className="welcome-steps" aria-label="Make your hero">
-        <ol>
-          <li className={culturesLoaded > 0 ? 'is-done' : ''}>
-            <strong>Load your packs</strong>
-            <p>
-              Every hero in <em>The One Ring</em> begins with a <b>Heroic Culture</b>: the folk they
-              grew up among. The cultures are the publisher's text, so Lagalag can't include them. It
-              reads them from a <b>culture pack</b>, a file made from your own books.
-            </p>
-            <p>
-              Your other packs (places, maps, patrons, tales, adversaries, tables) can come now too, or
-              later from <b>Setup</b>. Pick as many files as you like at once.
-            </p>
-            {loaded.length > 0 && (
-              <p className="welcome-loaded">
-                ✓ Loaded: {loaded.join(' · ')}.
-                {culturesLoaded === 0 && <> No cultures yet: you need a culture pack to make a hero.</>}
-              </p>
-            )}
-            <label className="pack-picker">
-              <span className={culturesLoaded > 0 ? 'secondary-like' : 'primary-like'}>
-                {loaded.length > 0 ? 'Load more packs…' : 'Load your packs…'}
-              </span>
-              <PackInput onImportPacks={onImportPacks} label="Load packs" />
-            </label>
-          </li>
-          <li className={culturesLoaded > 0 ? '' : 'is-waiting'}>
-            <strong>Make your hero, step by step</strong>
-            <p>
-              The same steps as your rulebook, in the same order, each one explained as you go. No
-              need to have read the rules first.
-            </p>
-            <button
-              type="button"
-              className="primary big"
-              onClick={onGuidedCreation}
-              disabled={!onGuidedCreation}
-            >
-              Make your hero →
+      {/* Three ways in, side by side (audit of 85668c8, P0-02): the first
+          needs no files at all, so it no longer waits below the pack step;
+          the book's own way needs a culture pack and says so, with the
+          picker right there; and a hero made on paper comes straight in. */}
+      <section className="welcome-paths" aria-label="Ways to begin">
+        <form className="welcome-path" onSubmit={submit}>
+          <h2>Try a first scene</h2>
+          <p>
+            No files needed. A sample hero with made-up numbers meets a short scene: you choose what to do, roll the
+            dice, and see what comes of it.
+          </p>
+          <label htmlFor="quickstart-name" className="label-caps">
+            Name your hero
+          </label>
+          <div className="quickstart-row">
+            <input
+              id="quickstart-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Beran of Bree"
+              autoComplete="off"
+            />
+            <button type="submit" className="primary">
+              Start playing →
             </button>
-          </li>
-        </ol>
-      </section>
+          </div>
+        </form>
 
-      <form className="quickstart quickstart-secondary" onSubmit={submit}>
-        <label htmlFor="quickstart-name">Just want to try the dice first? Name your hero</label>
-        <div className="quickstart-row">
-          <input
-            id="quickstart-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Beran of Bree"
-            autoComplete="off"
-          />
-          <button type="submit">Start playing →</button>
+        <div className={`welcome-path${culturesLoaded > 0 ? ' is-ready' : ''}`}>
+          <h2>Make your hero, step by step</h2>
+          <p>
+            The same steps as your rulebook, in the same order, each one explained as you go. Every hero begins with
+            a <b>Heroic Culture</b>, the folk they grew up among. That is the publisher's text, so Lagalag reads it
+            from a <b>culture pack</b>, a file made from your own book.
+          </p>
+          {loaded.length > 0 && (
+            <p className="welcome-loaded">
+              ✓ Loaded: {loaded.join(' · ')}.
+              {culturesLoaded === 0 && <> No cultures yet: you need a culture pack to make a hero.</>}
+            </p>
+          )}
+          <label className="pack-picker">
+            <span className={culturesLoaded > 0 ? 'secondary-like' : 'primary-like'}>
+              {loaded.length > 0 ? 'Load more packs…' : 'Load your packs…'}
+            </span>
+            <PackInput onImportPacks={onImportPacks} label="Load packs" />
+          </label>
+          <p className="welcome-path-note">
+            Places, maps, patrons, tales and tables can come in the same pick, or later from Setup.
+          </p>
+          <button type="button" className="primary big" onClick={onGuidedCreation} disabled={!onGuidedCreation}>
+            Make your hero →
+          </button>
         </div>
-        <p className="quickstart-note">
-          A placeholder hero with sample numbers, not one from your book. Or{' '}
-          <button type="button" className="linklike" onClick={onFullSheet}>
-            enter your character sheet now
-          </button>{' '}
-          if you've already made one on paper. Saved a character from Lagalag before?{' '}
-          <label className="linklike">
-            Load a character
-            <PackInput onImportPacks={onImportPacks} label="Load a character" single />
-          </label>
-          . Played here before and saved a backup?{' '}
-          <label className="linklike">
-            Restore a backup
-            <PackInput onImportPacks={(files) => onImportFile(files[0])} label="Restore a backup" single />
-          </label>
-          .
-        </p>
-      </form>
+
+        <div className="welcome-path">
+          <h2>Bring a hero you have</h2>
+          <p>Made a hero on paper already? Copy the sheet in: the numbers are yours to enter.</p>
+          <button type="button" onClick={onFullSheet}>
+            Enter your character sheet
+          </button>
+          <p className="welcome-path-note">
+            Saved a character from Lagalag?{' '}
+            <label className="linklike">
+              Load a character
+              <PackInput onImportPacks={onImportPacks} label="Load a character" single />
+            </label>
+            . Played here before?{' '}
+            <label className="linklike">
+              Restore a backup
+              <PackInput onImportPacks={(files) => onImportFile(files[0])} label="Restore a backup" single />
+            </label>
+            .
+          </p>
+        </div>
+      </section>
 
       <div className="welcome-split">
         <div>

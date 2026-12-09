@@ -1,3 +1,4 @@
+import type { FirstSceneState } from './firstScene.ts';
 import type { PatronState } from './patron.ts';
 import type { TaleState } from './tale.ts';
 import type { MapPoint } from './worldMap.ts';
@@ -119,6 +120,9 @@ export interface Hero {
   /** Recorded at creation (core rules step 7). Absent for quick-start
    * and hand-entered heroes, which skip guided creation. */
   age?: number;
+  /** The quick start's hero: made-up numbers to try the app with, labelled
+   * as such on the sheet so nobody mistakes them for a book's hero. */
+  sample?: boolean;
   /** The player's own picture of the hero, chosen on the sheet or at
    * creation and framed there. Stored on the hero so it travels in the
    * character file and in backups; shown in place of the culture's picture. */
@@ -162,6 +166,8 @@ export interface Chronicle {
   tale?: TaleState | null;
   /** The journey under way on the Road (core rules p.109-115), if any. */
   road?: RoadJourney | null;
+  /** The quick-start hero's first scene and how far it has gone (firstScene.ts). */
+  firstScene?: FirstSceneState | null;
   /** Where the company is on a world map, when the player has put them there. A landmark visit in progress shows there instead. */
   mapMarker?: MapPoint;
   phaseCount: number;

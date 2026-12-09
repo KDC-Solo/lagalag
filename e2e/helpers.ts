@@ -29,7 +29,7 @@ export async function createHero(page: Page, name = 'Idis') {
 /** The "I have my character sheet" path, for tests that need exact stats. */
 export async function createHeroFromSheet(page: Page, name = 'Idis') {
   await page.goto('/');
-  await page.getByRole('button', { name: 'enter your character sheet now' }).click();
+  await page.getByRole('button', { name: 'Enter your character sheet' }).click();
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Heart').fill('5');
   await page.getByLabel('Endurance').fill('24');

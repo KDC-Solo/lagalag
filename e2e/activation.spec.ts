@@ -43,7 +43,7 @@ test('an unnamed hero still starts, rather than blocking on a required field', a
 
 test('the character-sheet path is still available for players with a real hero', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'enter your character sheet now' }).click();
+  await page.getByRole('button', { name: 'Enter your character sheet' }).click();
   await page.getByLabel('Name').fill('Idis');
   await page.getByLabel('Heart').fill('5');
   await page.getByRole('button', { name: 'Add to company' }).click();

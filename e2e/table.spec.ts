@@ -18,7 +18,7 @@ test('text size scales the whole page and is remembered', async ({ page }) => {
 test('tapping a skill loads it into the roll, against its own Attribute', async ({ page }) => {
   await createHero(page, 'Idis');
   await page.locator('.sheet').getByRole('button', { name: 'Roll Persuade' }).click();
-  const roll = page.locator('.roll-panel').first();
+  const roll = page.locator('.dice-drawer .roll-panel-main');
   await expect(roll.getByRole('combobox').first()).toHaveValue('Persuade');
   // Persuade is a Wits skill (core p.60-61).
   await expect(roll.getByRole('combobox').nth(1)).toHaveValue('wits');

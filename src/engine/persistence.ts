@@ -215,11 +215,11 @@ export async function putChronicle(chronicle: Chronicle): Promise<void> {
  * one transaction: either both are kept or neither is, so the log never
  * tells of a change the chronicle lost, or the other way round.
  */
-export async function saveChronicleAndEntry(chronicle: Chronicle, entry?: LogEntry): Promise<void> {
+export async function saveChronicleAndEntry(chronicle: Chronicle, entry?: LogEntry | LogEntry[]): Promise<void> {
   const db = await getDb();
   const tx = db.transaction([CHRONICLE_STORE, LOG_STORE], 'readwrite');
   const writes: Promise<unknown>[] = [tx.objectStore(CHRONICLE_STORE).put(chronicle, SINGLETON_KEY)];
-  if (entry) writes.push(tx.objectStore(LOG_STORE).add(entry));
+  for (const e of entry === undefined ? [] : Array.isArray(entry) ? entry : [entry]) writes.push(tx.objectStore(LOG_STORE).add(e));
   await allOrNothing(tx, writes);
 }
 
