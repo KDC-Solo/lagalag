@@ -169,30 +169,29 @@ export function RollPanel({
     onResolved({ skillName, result, inputMode: diceInputMode });
   }
 
+  // Faces the player taps are only gathered here: nothing is recorded until
+  // they have seen them all and pressed Record (audit of 85668c8, P0-03: the
+  // last tap used to commit at once, so a mis-tap moved the story on).
   function addFeatDie(face: FeatDieFace) {
-    if (phase.kind !== 'collecting') return;
-    const featDice = [...phase.featDice, face];
-    if (featDice.length >= phase.requirement.featDiceCount) {
-      if (diceInputMode === 'hybrid') {
-        finish(phase.requirement, featDice, phase.successDice);
-      } else if (phase.requirement.successDiceCount === 0) {
-        finish(phase.requirement, featDice, []);
-      } else {
-        setPhase({ ...phase, featDice });
-      }
-    } else {
-      setPhase({ ...phase, featDice });
-    }
+    if (phase.kind !== 'collecting' || phase.featDice.length >= phase.requirement.featDiceCount) return;
+    setPhase({ ...phase, featDice: [...phase.featDice, face] });
   }
 
   function addSuccessDie(face: SuccessDieFace) {
+    if (phase.kind !== 'collecting' || phase.successDice.length >= phase.requirement.successDiceCount) return;
+    setPhase({ ...phase, successDice: [...phase.successDice, face] });
+  }
+
+  /** Take back a die the player entered; the app's own dice (hybrid) stay as rolled. */
+  function takeBack(kind: 'feat' | 'success', index: number) {
     if (phase.kind !== 'collecting') return;
-    const successDice = [...phase.successDice, face];
-    if (successDice.length >= phase.requirement.successDiceCount) {
-      finish(phase.requirement, phase.featDice, successDice);
-    } else {
-      setPhase({ ...phase, successDice });
-    }
+    if (kind === 'feat') setPhase({ ...phase, featDice: phase.featDice.filter((_, i) => i !== index) });
+    else setPhase({ ...phase, successDice: phase.successDice.filter((_, i) => i !== index) });
+  }
+
+  function clearEntered() {
+    if (phase.kind !== 'collecting') return;
+    setPhase({ ...phase, featDice: [], successDice: diceInputMode === 'hybrid' ? phase.successDice : [] });
   }
 
   function reset() {
@@ -332,13 +331,23 @@ export function RollPanel({
         <>
           {/* F1.11 — the requirement, stated unambiguously before input. */}
           <p>
-            Roll {phase.requirement.featDiceCount} Feat die
-            {phase.requirement.featDiceCount > 1 ? 'e' : ''} and{' '}
-            {diceInputMode === 'hybrid' ? 0 : phase.requirement.successDiceCount} Success{' '}
-            {diceInputMode === 'hybrid' ? '(handled automatically)' : 'die'}. Target Number{' '}
-            {phase.requirement.targetNumber}.
+            {(() => {
+              const req = phase.requirement;
+              const feat = `${req.featDiceCount} Feat ${req.featDiceCount === 1 ? 'die' : 'dice'}`;
+              const success =
+                diceInputMode === 'hybrid'
+                  ? 'the app rolls the Success dice'
+                  : `${req.successDiceCount} Success ${req.successDiceCount === 1 ? 'die' : 'dice'}`;
+              return `Roll ${feat} and ${success}. Target Number ${req.targetNumber}.`;
+            })()}
             {phase.requirement.favourMode !== 'normal' && ` (${phase.requirement.favourMode})`}
           </p>
+          <EnteredDice
+            phase={phase}
+            appRolledSuccess={diceInputMode === 'hybrid'}
+            dicePack={dicePack}
+            onTakeBack={takeBack}
+          />
           {phase.featDice.length < phase.requirement.featDiceCount && (
             <FeatDiePicker
               label={`Feat die ${phase.featDice.length + 1}`}
@@ -355,6 +364,41 @@ export function RollPanel({
                 dicePack={dicePack}
               />
             )}
+          {collectingComplete(phase) && (() => {
+            const preview = resolveSkillRoll({
+              featDice: phase.featDice,
+              favourMode: effectiveFavour,
+              successDice: phase.successDice,
+              targetNumber: phase.requirement.targetNumber,
+              weary,
+              miserable,
+              hopeSpent,
+            });
+            return (
+              <p className="roll-preview" aria-live="polite">
+                That reads as{' '}
+                <b>{preview.success ? DEGREE_LABEL[preview.degreeOfSuccess] ?? 'Success' : 'Failure'}</b>: {preview.total} against
+                TN {preview.targetNumber}
+                {preview.rune ? ', and the rune is a success whatever the total' : ''}. Tap a die above to take it back if it is
+                wrong.
+              </p>
+            );
+          })()}
+          <div className="toolbar">
+            {collectingComplete(phase) && (
+              <button className="primary" onClick={() => finish(phase.requirement, phase.featDice, phase.successDice)} autoFocus>
+                Record this roll
+              </button>
+            )}
+            {(phase.featDice.length > 0 || (diceInputMode !== 'hybrid' && phase.successDice.length > 0)) && (
+              <button className="ghost" onClick={clearEntered}>
+                Clear the dice
+              </button>
+            )}
+            <button className="ghost" onClick={reset}>
+              Cancel this roll
+            </button>
+          </div>
         </>
       )}
 
@@ -362,6 +406,57 @@ export function RollPanel({
         <RollResult result={phase.result} skillName={phase.skillName} dicePack={dicePack} onReset={oneShot ? undefined : reset} />
       )}
     </section>
+  );
+}
+
+type Collecting = Extract<Phase, { kind: 'collecting' }>;
+
+function collectingComplete(phase: Collecting): boolean {
+  return phase.featDice.length >= phase.requirement.featDiceCount && phase.successDice.length >= phase.requirement.successDiceCount;
+}
+
+/**
+ * The dice entered so far, in order: the player's own are buttons that take
+ * the die back, the app's (the Success dice in hybrid) are shown as rolled.
+ */
+function EnteredDice({
+  phase,
+  appRolledSuccess,
+  dicePack,
+  onTakeBack,
+}: {
+  phase: Collecting;
+  appRolledSuccess: boolean;
+  dicePack: DicePack | null;
+  onTakeBack: (kind: 'feat' | 'success', index: number) => void;
+}) {
+  if (phase.featDice.length === 0 && phase.successDice.length === 0) return null;
+  const featName = (f: FeatDieFace) => (f === 'eye' ? 'Eye' : f === 'rune' ? 'Rune' : String(f));
+  return (
+    <div className="roll-dice roll-entered" aria-label="Dice entered so far">
+      {phase.featDice.length > 0 && (
+        <DiceGroup label={phase.featDice.length === 1 ? 'Feat die' : 'Feat dice'}>
+          {phase.featDice.map((f, i) => (
+            <button key={i} className="die-take" aria-label={`Take back Feat die ${featName(f)}`} onClick={() => onTakeBack('feat', i)}>
+              <FeatChip face={f} art={faceArt(dicePack, featFaceKey(f))} />
+            </button>
+          ))}
+        </DiceGroup>
+      )}
+      {phase.successDice.length > 0 && (
+        <DiceGroup label={appRolledSuccess ? 'Success dice, rolled by the app' : phase.successDice.length === 1 ? 'Success die' : 'Success dice'}>
+          {phase.successDice.map((f, i) =>
+            appRolledSuccess ? (
+              <SuccessChip key={i} face={f} art={faceArt(dicePack, successFaceKey(f))} />
+            ) : (
+              <button key={i} className="die-take" aria-label={`Take back Success die ${f}`} onClick={() => onTakeBack('success', i)}>
+                <SuccessChip face={f} art={faceArt(dicePack, successFaceKey(f))} />
+              </button>
+            ),
+          )}
+        </DiceGroup>
+      )}
+    </div>
   );
 }
 

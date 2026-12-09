@@ -2414,7 +2414,7 @@ button.seal:hover { transform: translateY(-1px) rotate(-2deg); background: radia
 button.seal:active { transform: translateY(1px); }
 
 /* Engraved plate: pressed metal, for ordinary actions. */
-button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab):not(.note-trigger):not(.home-link) {
+button:not(.primary):not(.ghost):not(.pip):not(.rune):not(.seal):not(.icon):not(.chip):not(.dice-fab):not(.roster-tab):not(.note-trigger):not(.home-link):not(.die-take) {
   background: linear-gradient(180deg, var(--bg-hover), var(--bg-sunken));
   border: 1px solid var(--border-strong);
   box-shadow: 0 1px 0 rgba(255, 253, 246, 0.6) inset, 0 -1px 0 rgba(43, 38, 35, 0.14) inset;
@@ -4468,3 +4468,21 @@ button.growth-rating { font-size: 0.66rem; letter-spacing: 0.16em; text-transfor
   .framer-zoom { flex: 1 1 100%; }
   .framer > .toolbar { bottom: calc(-1 * (var(--space-4) + env(safe-area-inset-bottom))); padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom)); margin-bottom: calc(-1 * (var(--space-4) + env(safe-area-inset-bottom))); }
 }
+
+/* Dice the player has entered, waiting to be recorded: each one a button that takes it back. */
+.roll-entered { margin: var(--space-2) 0 var(--space-3); }
+.die-take {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.die-take:hover .die-chip,
+.die-take:focus-visible .die-chip { outline: 0.15rem dashed var(--danger); outline-offset: 0.15rem; }
+.roll-preview { margin: var(--space-2) 0; }
