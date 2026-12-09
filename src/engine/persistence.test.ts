@@ -24,6 +24,7 @@ import {
   putOracleTable,
   putRoute,
   putStepTemplate,
+  saveChronicleAndEntry,
 } from './persistence.ts';
 
 beforeEach(async () => {
@@ -46,6 +47,18 @@ describe('chronicle persistence', () => {
     const second = createChronicle();
     await putChronicle(second);
     expect(await getChronicle()).toEqual(second);
+  });
+  it('saves a chronicle and its log entry together, or neither', async () => {
+    const first = createChronicle();
+    const entry = createLogEntry({ type: 'system' });
+    await saveChronicleAndEntry(first, entry);
+    expect(await getChronicle()).toEqual(first);
+    expect(await getAllLogEntries()).toEqual([entry]);
+
+    // The log only adds, so the same entry again fails: the new chronicle must not be kept.
+    await expect(saveChronicleAndEntry(createChronicle(), entry)).rejects.toThrow();
+    expect(await getChronicle()).toEqual(first);
+    expect(await getAllLogEntries()).toEqual([entry]);
   });
 });
 

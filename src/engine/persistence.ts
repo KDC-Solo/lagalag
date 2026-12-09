@@ -1,7 +1,7 @@
 import type { Patron } from './patron.ts';
 import type { Tale } from './tale.ts';
 import type { WorldMap } from './worldMap.ts';
-import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+import { openDB, type DBSchema, type IDBPDatabase, type StoreNames } from 'idb';
 import type { Chronicle, LogEntry } from './types.ts';
 import type { OracleTable } from './oracleTable.ts';
 import type { StepTemplate } from './stepTemplate.ts';
@@ -208,6 +208,19 @@ export async function getChronicle(): Promise<Chronicle | undefined> {
 export async function putChronicle(chronicle: Chronicle): Promise<void> {
   const db = await getDb();
   await db.put(CHRONICLE_STORE, chronicle, SINGLETON_KEY);
+}
+
+/**
+ * Save the chronicle and the log entry that explains the change together, in
+ * one transaction: either both are kept or neither is, so the log never
+ * tells of a change the chronicle lost, or the other way round.
+ */
+export async function saveChronicleAndEntry(chronicle: Chronicle, entry?: LogEntry): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction([CHRONICLE_STORE, LOG_STORE], 'readwrite');
+  const writes: Promise<unknown>[] = [tx.objectStore(CHRONICLE_STORE).put(chronicle, SINGLETON_KEY)];
+  if (entry) writes.push(tx.objectStore(LOG_STORE).add(entry));
+  await allOrNothing(tx, writes);
 }
 
 /** The only way to add a log entry — there is deliberately no update/delete
@@ -461,6 +474,86 @@ export async function clearPlayData(): Promise<void> {
 }
 
 /** Full local-state reset — play data *and* authored content. */
+/** Wait for a transaction's writes; on any failure undo all of them. */
+async function allOrNothing(tx: { done: Promise<void>; abort: () => void }, writes: Promise<unknown>[]): Promise<void> {
+  try {
+    await Promise.all(writes);
+  } catch (err) {
+    try {
+      tx.abort();
+    } catch {
+      // Already finished or aborted by the browser itself.
+    }
+    await tx.done.catch(() => undefined);
+    throw err;
+  }
+  await tx.done;
+}
+
+/** Everything a backup restores, already checked: what `replaceAllData` writes. */
+export interface WholeState {
+  chronicle: Chronicle;
+  log: LogEntry[];
+  oracleTables: OracleTable[];
+  stepTemplates: StepTemplate[];
+  journeys: Journey[];
+  routes: Route[];
+  fellowshipPhases: FellowshipPhase[];
+  combats: Combat[];
+  loreTables: LoreTable[];
+  dicePacks: DicePack[];
+  cultures: Culture[];
+  callings: Calling[];
+  weapons: Weapon[];
+  armour: Armour[];
+  bestiary: AdversaryTemplate[];
+  creationRules: CreationRules | null;
+  heroVariants: HeroVariant[];
+  landmarks: Landmark[];
+  maps: WorldMap[];
+  patrons: Patron[];
+  tales: Tale[];
+}
+
+/**
+ * Replace the whole campaign in one transaction: every store is cleared and
+ * refilled together, so a failure part-way (a full disk, a record the
+ * browser refuses) leaves the campaign exactly as it was, never half wiped.
+ */
+export async function replaceAllData(state: WholeState): Promise<void> {
+  const db = await getDb();
+  const many: [StoreNames<LagalagDB>, { id: string }[]][] = [
+    [ORACLE_TABLE_STORE, state.oracleTables],
+    [STEP_TEMPLATE_STORE, state.stepTemplates],
+    [JOURNEY_STORE, state.journeys],
+    [ROUTE_STORE, state.routes],
+    [FELLOWSHIP_PHASE_STORE, state.fellowshipPhases],
+    [COMBAT_STORE, state.combats],
+    [LORE_TABLE_STORE, state.loreTables],
+    [DICE_PACK_STORE, state.dicePacks],
+    [CULTURE_STORE, state.cultures],
+    [CALLING_STORE, state.callings],
+    [WEAPON_STORE, state.weapons],
+    [ARMOUR_STORE, state.armour],
+    [BESTIARY_STORE, state.bestiary],
+    [HERO_VARIANT_STORE, state.heroVariants],
+    [LANDMARK_STORE, state.landmarks],
+    [MAP_STORE, state.maps],
+    [PATRON_STORE, state.patrons],
+    [TALE_STORE, state.tales],
+  ];
+  const names: StoreNames<LagalagDB>[] = [CHRONICLE_STORE, LOG_STORE, CREATION_RULES_STORE, ...many.map(([name]) => name)];
+  const tx = db.transaction(names, 'readwrite');
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const store = (name: StoreNames<LagalagDB>) => tx.objectStore(name) as any;
+  const writes: Promise<unknown>[] = names.map((name) => store(name).clear());
+  writes.push(store(CHRONICLE_STORE).put(state.chronicle, SINGLETON_KEY));
+  for (const entry of state.log) writes.push(store(LOG_STORE).add(entry));
+  if (state.creationRules) writes.push(store(CREATION_RULES_STORE).put(state.creationRules, SINGLETON_KEY));
+  for (const [name, records] of many) for (const record of records) writes.push(store(name).put(record));
+  await allOrNothing(tx, writes);
+}
+
 export async function clearAll(): Promise<void> {
   const db = await getDb();
   await db.clear(CHRONICLE_STORE);

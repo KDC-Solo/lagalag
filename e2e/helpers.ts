@@ -52,7 +52,9 @@ export async function openTab(page: Page, label: string) {
   };
   const nav = page.getByRole('navigation', { name: 'Sections' });
   if (await nav.isVisible().catch(() => false)) {
-    await nav.getByRole('button', { name: shown[label] ?? label, exact: true }).click();
+    // A tab with something under way carries a dot ("Battle ●").
+    const name = (shown[label] ?? label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await nav.getByRole('button', { name: new RegExp(`^${name}( ●)?$`) }).click();
   }
 }
 

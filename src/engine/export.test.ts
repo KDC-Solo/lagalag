@@ -166,4 +166,32 @@ describe('export/import round trip', () => {
     expect(await getChronicle()).not.toEqual(other);
     expect(await getAllLogEntries()).toHaveLength(1);
   });
+  it('leaves the campaign on the device untouched when the backup has a bad part', async () => {
+    const here = createChronicle();
+    await putChronicle(here);
+    await appendLogEntry(createLogEntry({ type: 'system' }));
+    const backup = JSON.parse(serializeState(await exportState()));
+    backup.chronicle = createChronicle();
+    backup.log = [];
+    backup.landmarks = [{ id: 'broken', name: 'A landmark with nothing in it' }];
+
+    await expect(importState(JSON.stringify(backup))).rejects.toThrow();
+    expect(await getChronicle()).toEqual(here);
+    expect(await getAllLogEntries()).toHaveLength(1);
+  });
+
+  it('leaves the campaign untouched when a write fails part-way', async () => {
+    const here = createChronicle();
+    await putChronicle(here);
+    const entry = createLogEntry({ type: 'system' });
+    await appendLogEntry(entry);
+    const backup = JSON.parse(serializeState(await exportState()));
+    backup.chronicle = createChronicle();
+    // The same log entry twice: the log only adds, so the second write fails.
+    backup.log = [entry, entry];
+
+    await expect(importState(JSON.stringify(backup))).rejects.toThrow();
+    expect(await getChronicle()).toEqual(here);
+    expect(await getAllLogEntries()).toEqual([entry]);
+  });
 });

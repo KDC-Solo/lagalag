@@ -45,6 +45,7 @@ import {
   getAllStepTemplates,
   getChronicle,
   putChronicle,
+  saveChronicleAndEntry,
   putCombat,
   putFellowshipPhase,
   deleteDicePack,
@@ -151,6 +152,13 @@ async function chronicleOrNew(): Promise<Chronicle> {
     firstChronicle = null;
   });
   return firstChronicle;
+}
+
+/** What the player is told when the browser refuses to save. */
+function saveFailureText(err: unknown): string {
+  const full = err instanceof DOMException && err.name === 'QuotaExceededError';
+  const why = full ? "this browser's storage for Lagalag is full" : err instanceof Error ? err.message : String(err);
+  return `That change was not saved: ${why}. What you see is the last thing that was saved. Save a backup from Setup if you can.`;
 }
 
 function listInWords(names: string[]): string {
@@ -280,12 +288,16 @@ export default function App() {
   }
 
   async function persist(next: Chronicle, entry?: LogEntry) {
-    await putChronicle(next);
-    if (entry) {
-      const stamped = stampSession(entry, next);
-      await appendLogEntry(stamped);
-      setLog((l) => [...l, stamped]);
+    const stamped = entry ? stampSession(entry, next) : undefined;
+    try {
+      await saveChronicleAndEntry(next, stamped);
+    } catch (err) {
+      // Nothing was kept, and the screen still shows the last saved state:
+      // say so, rather than leave a tap that seems to do nothing.
+      setStatus({ tone: 'error', text: saveFailureText(err) });
+      throw err;
     }
+    if (stamped) setLog((l) => [...l, stamped]);
     setChronicle(next);
   }
 

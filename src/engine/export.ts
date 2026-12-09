@@ -21,8 +21,7 @@ import {
   type Weapon,
 } from './gear.ts';
 import {
-  appendLogEntry,
-  clearAll,
+  replaceAllData,
   getAllCombats,
   getAllCallings,
   getAllArmour,
@@ -44,8 +43,6 @@ import {
   getAllRoutes,
   getAllStepTemplates,
   getChronicle,
-  putChronicle,
-  putCombat,
   putCalling,
   putArmour,
   putBestiaryEntry,
@@ -57,13 +54,8 @@ import {
   putPatron,
   putTale,
   putWeapon,
-  putDicePack,
-  putFellowshipPhase,
-  putJourney,
   putLoreTable,
   putOracleTable,
-  putRoute,
-  putStepTemplate,
 } from './persistence.ts';
 
 /**
@@ -417,68 +409,39 @@ export async function importContentPack(json: string): Promise<ContentPackResult
 }
 
 /** Replaces local state wholesale with the imported envelope. */
+/**
+ * Restore a backup. Everything in it is checked before anything is touched,
+ * and it is written in one transaction: a bad file or a failed write leaves
+ * the campaign already on the device as it was (audit of 85668c8, P0-04 —
+ * this used to wipe first and check while writing, so a bad backup could
+ * leave half a campaign).
+ */
 export async function importState(json: string): Promise<void> {
   const envelope = parseStateEnvelope(json);
-  await clearAll();
-  await putChronicle(envelope.chronicle);
-  for (const entry of envelope.log) {
-    await appendLogEntry(entry);
-  }
-  for (const table of envelope.oracleTables ?? []) {
-    await putOracleTable(table);
-  }
-  for (const template of envelope.stepTemplates ?? []) {
-    await putStepTemplate(template);
-  }
-  for (const journey of envelope.journeys ?? []) {
-    await putJourney(journey);
-  }
-  for (const route of envelope.routes ?? []) {
-    await putRoute(route);
-  }
-  for (const phase of envelope.fellowshipPhases ?? []) {
-    await putFellowshipPhase(phase);
-  }
-  for (const combat of envelope.combats ?? []) {
-    await putCombat(combat);
-  }
-  for (const loreTable of envelope.loreTables ?? []) {
-    await putLoreTable(loreTable);
-  }
-  for (const culture of envelope.cultures ?? []) {
-    await putCulture(validateCulture(culture));
-  }
-  for (const calling of envelope.callings ?? []) {
-    await putCalling(validateCalling(calling));
-  }
-  for (const weapon of envelope.weapons ?? []) {
-    await putWeapon(validateWeapon(weapon));
-  }
-  for (const piece of envelope.armour ?? []) {
-    await putArmour(validateArmour(piece));
-  }
-  for (const entry of envelope.bestiary ?? (envelope as { adversaries?: AdversaryTemplate[] }).adversaries ?? []) {
-    await putBestiaryEntry(validateAdversaryTemplate(entry));
-  }
-  if (envelope.creationRules) await putCreationRules(validateCreationRules(envelope.creationRules));
-  for (const variant of envelope.heroVariants ?? []) {
-    await putHeroVariant(validateHeroVariant(variant));
-  }
-  for (const landmark of envelope.landmarks ?? []) {
-    await putLandmark(validateLandmark(landmark));
-  }
-  for (const map of envelope.maps ?? []) {
-    await putMap(validateWorldMap(map));
-  }
-  for (const tale of envelope.tales ?? []) {
-    await putTale(validateTale(tale));
-  }
-  for (const patron of envelope.patrons ?? []) {
-    await putPatron(validatePatron(patron));
-  }
-  for (const pack of envelope.dicePacks ?? []) {
+  const legacyBestiary = (envelope as { adversaries?: AdversaryTemplate[] }).adversaries;
+  await replaceAllData({
+    chronicle: envelope.chronicle,
+    log: envelope.log,
+    oracleTables: envelope.oracleTables ?? [],
+    stepTemplates: envelope.stepTemplates ?? [],
+    journeys: envelope.journeys ?? [],
+    routes: envelope.routes ?? [],
+    fellowshipPhases: envelope.fellowshipPhases ?? [],
+    combats: envelope.combats ?? [],
+    loreTables: envelope.loreTables ?? [],
     // Validated on the way in: packs are the one part of the envelope a
     // third party is expected to author by hand (C4).
-    await putDicePack(validateDicePack(pack));
-  }
+    dicePacks: (envelope.dicePacks ?? []).map(validateDicePack),
+    cultures: (envelope.cultures ?? []).map(validateCulture),
+    callings: (envelope.callings ?? []).map(validateCalling),
+    weapons: (envelope.weapons ?? []).map(validateWeapon),
+    armour: (envelope.armour ?? []).map(validateArmour),
+    bestiary: (envelope.bestiary ?? legacyBestiary ?? []).map(validateAdversaryTemplate),
+    creationRules: envelope.creationRules ? validateCreationRules(envelope.creationRules) : null,
+    heroVariants: (envelope.heroVariants ?? []).map(validateHeroVariant),
+    landmarks: (envelope.landmarks ?? []).map(validateLandmark),
+    maps: (envelope.maps ?? []).map(validateWorldMap),
+    tales: (envelope.tales ?? []).map(validateTale),
+    patrons: (envelope.patrons ?? []).map(validatePatron),
+  });
 }
