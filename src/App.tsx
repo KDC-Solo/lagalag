@@ -168,6 +168,26 @@ async function chronicleOrNew(): Promise<Chronicle> {
   return firstChronicle;
 }
 
+/** What a content pack brought, in words, from its counts (by importContentPack's field names). */
+function packBits(n: (k: string) => number): string[] {
+  return [
+    n('tablesFilled') && `filled ${n('tablesFilled')} tables`,
+    n('tablesAdded') && `added ${n('tablesAdded')}`,
+    n('loreTablesFilled') && 'filled the Lore Table',
+    n('culturesAdded') && `${n('culturesAdded')} cultures`,
+    n('callingsAdded') && `${n('callingsAdded')} callings`,
+    n('weaponsAdded') && `${n('weaponsAdded')} weapons`,
+    n('armourAdded') && `${n('armourAdded')} armour`,
+    n('bestiaryAdded') && `${n('bestiaryAdded')} adversaries`,
+    n('patronsAdded') && `${n('patronsAdded')} patrons`,
+    n('talesAdded') && `${n('talesAdded')} ${n('talesAdded') === 1 ? 'tale' : 'tales'}`,
+    n('creationRulesLoaded') && 'creation rules',
+    n('heroVariantsAdded') && `${n('heroVariantsAdded')} special hero ${n('heroVariantsAdded') === 1 ? 'kind' : 'kinds'}`,
+    n('landmarksAdded') && `${n('landmarksAdded')} ${n('landmarksAdded') === 1 ? 'landmark' : 'landmarks'}`,
+    n('mapsAdded') && `${n('mapsAdded')} ${n('mapsAdded') === 1 ? 'map' : 'maps'}`,
+  ].filter((b): b is string => !!b);
+}
+
 /** What the player is told when the browser refuses to save. */
 function saveFailureText(err: unknown): string {
   const full = err instanceof DOMException && err.name === 'QuotaExceededError';
@@ -775,6 +795,10 @@ export default function App() {
     const total: Record<string, number> = {};
     const failed: string[] = [];
     const joined: string[] = [];
+    /** What became of each file, in the order picked (audit of 85668c8, P1-09). */
+    const lines: string[] = [];
+    const notLoaded = (file: File, err: unknown) =>
+      lines.push(`${file.name}: not loaded. ${(err instanceof Error ? err.message : String(err)).replace(/\.$/, '')}.`);
     // Characters in the pick join the company, each added to the company
     // as the one before left it (not to the chronicle this render began with).
     let company = chronicle;
@@ -786,6 +810,7 @@ export default function App() {
       } catch (err) {
         if (err instanceof HeroFileError) {
           failed.push(`${file.name}: ${err.message}`);
+          notLoaded(file, err);
           continue;
         }
         // Not JSON: the pack import below says so.
@@ -796,47 +821,46 @@ export default function App() {
           company = addHero(company, hero);
           await persist(company, createLogEntry({ type: 'company-change', heroId: hero.id, payload: { action: 'add', heroName: hero.name } }));
           joined.push(hero.name);
+          lines.push(`${file.name}: ${hero.name} joined the company.`);
         } catch (err) {
           failed.push(`${hero.name}: ${err instanceof Error ? err.message : String(err)}`);
+          notLoaded(file, err);
         }
         continue;
       }
       try {
         const r = await importContentPack(text);
         for (const [k, v] of Object.entries(r)) total[k] = (total[k] ?? 0) + Number(v);
+        const got = packBits((k) => Number((r as unknown as Record<string, number | boolean>)[k] ?? 0));
+        lines.push(`${file.name}: ${got.length ? got.join(', ') : 'nothing new'}.`);
       } catch (err) {
         failed.push(`${file.name}: ${err instanceof Error ? err.message : String(err)}`);
+        notLoaded(file, err);
       }
     }
     await refresh();
     const n = (k: string) => total[k] ?? 0;
-    const bits = [
-      n('tablesFilled') && `filled ${n('tablesFilled')} tables`,
-      n('tablesAdded') && `added ${n('tablesAdded')}`,
-      n('loreTablesFilled') && 'filled the Lore Table',
-      n('culturesAdded') && `${n('culturesAdded')} cultures`,
-      n('callingsAdded') && `${n('callingsAdded')} callings`,
-      n('weaponsAdded') && `${n('weaponsAdded')} weapons`,
-      n('armourAdded') && `${n('armourAdded')} armour`,
-      n('bestiaryAdded') && `${n('bestiaryAdded')} adversaries`,
-      n('patronsAdded') && `${n('patronsAdded')} patrons`,
-      n('talesAdded') && `${n('talesAdded')} ${n('talesAdded') === 1 ? 'tale' : 'tales'}`,
-      n('creationRulesLoaded') && 'creation rules',
-      n('heroVariantsAdded') && `${n('heroVariantsAdded')} special hero ${n('heroVariantsAdded') === 1 ? 'kind' : 'kinds'}`,
-      n('landmarksAdded') && `${n('landmarksAdded')} ${n('landmarksAdded') === 1 ? 'landmark' : 'landmarks'}`,
-      n('mapsAdded') && `${n('mapsAdded')} ${n('mapsAdded') === 1 ? 'map' : 'maps'}`,
-      joined.length > 0 && `${listInWords(joined)} joined the company`,
-    ].filter(Boolean);
+    const bits = [...packBits(n), ...(joined.length > 0 ? [`${listInWords(joined)} joined the company`] : [])];
+    // Where to go for what the files made possible, once there are tabs to go to.
+    const actions: { label: string; onClick: () => void }[] = [];
+    if ((chronicle?.company.length ?? 0) > 0 || joined.length > 0) {
+      if (n('landmarksAdded') || n('patronsAdded') || n('talesAdded')) actions.push({ label: 'Places →', onClick: () => setTab('places') });
+      if (n('mapsAdded')) actions.push({ label: 'The Road →', onClick: () => setTab('journey') });
+      if (n('tablesFilled') || n('tablesAdded') || n('loreTablesFilled')) actions.push({ label: 'The Oracle →', onClick: () => setTab('oracle') });
+      if (n('bestiaryAdded')) actions.push({ label: 'Battle →', onClick: () => setTab('combat') });
+      if (n('culturesAdded')) actions.push({ label: 'Make a hero →', onClick: () => { setTab('company'); setShowHeroForm(true); } });
+    }
+    const details = files.length > 1 ? lines : undefined;
     if (joined.length > 0) {
       setCreating(false);
       setTab('company');
     }
     if (failed.length) {
       const done = bits.length ? ` The rest loaded: ${bits.join(', ')}.` : '';
-      setStatus({ tone: 'error', text: `Import failed — ${failed.map((f) => f.replace(/\.$/, '')).join('; ')}.${done}` });
+      setStatus({ tone: 'error', text: `Import failed — ${failed.map((f) => f.replace(/\.$/, '')).join('; ')}.${done}`, details, actions });
       return;
     }
-    setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.` });
+    setStatus({ tone: 'success', text: `Imported — ${bits.join(', ')}. Saved to this browser.`, details, actions });
     // Loading cultures before any hero exists means "I want to make
     // one now" — take them straight into creation.
     if (n('culturesAdded') > 0 && chronicle && chronicle.company.length === 0) setCreating(true);

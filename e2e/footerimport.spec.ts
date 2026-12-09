@@ -114,3 +114,41 @@ test('characters picked with other files join the company, each one', async ({ p
   await expect(page.getByText(/Imported — 1 adversaries, Invented One and Invented Two joined the company/)).toBeVisible();
   await expect(page.locator('.roster-tab')).toHaveText(['Ottarr', 'Invented One', 'Invented Two']);
 });
+
+test('a mixed pick says what became of each file, keeps the good ones, and points to what they opened up', async ({ page }) => {
+  await createHero(page, 'Ottarr');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export character' }).click()]);
+  const character = (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf8'));
+  const hero = JSON.parse(await character);
+  await importFile(page, [
+    { name: 'bestiary.json', mimeType: 'application/json', buffer: Buffer.from(BESTIARY) },
+    { name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{ not json') },
+    { name: 'shopping.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ apples: 3 })) },
+    { name: 'friend.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...hero, hero: { ...hero.hero, name: 'Invented Friend' } })) },
+  ]);
+  const toast = page.locator('.toast');
+  await expect(toast).toContainText('Import failed');
+  const lines = toast.locator('.toast-details li');
+  await expect(lines).toHaveCount(4);
+  await expect(lines.nth(0)).toHaveText('bestiary.json: 1 adversaries.');
+  await expect(lines.nth(1)).toContainText('broken.json: not loaded.');
+  await expect(lines.nth(2)).toContainText('shopping.json: not loaded.');
+  await expect(lines.nth(3)).toHaveText('friend.json: Invented Friend joined the company.');
+  // The message is read out, but does not take the focus.
+  expect(await page.evaluate(() => !!document.activeElement?.closest('.toast'))).toBe(false);
+
+  // The good files stayed loaded, and the link goes where they can be used.
+  await toast.getByRole('button', { name: 'Battle →' }).click();
+  await expect(toast).toHaveCount(0);
+  await expect(page.getByLabel('Foes from your bestiary').locator('option', { hasText: 'Invented Marsh-thing' })).toHaveCount(1);
+  await openTab(page, 'Company');
+  await expect(page.locator('.roster-tab')).toHaveText(['Ottarr', 'Invented Friend']);
+
+  // Trying again with the broken file mended loads it.
+  await importFile(page, [
+    { name: 'cairn.json', mimeType: 'application/json', buffer: Buffer.from(LANDMARK) },
+    { name: 'bestiary.json', mimeType: 'application/json', buffer: Buffer.from(BESTIARY) },
+  ]);
+  await expect(toast).toContainText('Imported');
+  await expect(toast.getByRole('button', { name: 'Places →' })).toBeVisible();
+});

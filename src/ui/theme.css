@@ -1242,7 +1242,9 @@ button.ghost.icon {
 .toast {
   position: fixed;
   z-index: 50;
-  inset-block-start: var(--space-4);
+  /* At the foot of the screen: at the top, a message that stays (an error,
+     or one with links) covered the tabs. */
+  inset-block-end: var(--space-4);
   inset-inline: var(--space-4);
   margin-inline: auto;
   max-width: 30rem;
@@ -1260,8 +1262,12 @@ button.ghost.icon {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(8px);
   }
+}
+/* On a phone, clear of the round dice button in the corner. */
+@media (max-width: 640px) {
+  .toast { inset-inline-end: 5.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4497,3 +4503,9 @@ label.linklike input[type='file'] { position: absolute; width: 1px; height: 1px;
 label.linklike:focus-within { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 .first-scene .make-teach + .make-teach { margin-top: var(--space-3); }
 .first-scene > .primary { margin-top: var(--space-3); }
+
+/* A load of several files: one line each, then where to go next. */
+.toast-body { flex: 1; min-width: 0; }
+.toast-details { margin: var(--space-2) 0 0; padding-left: 1.1rem; font-size: 0.9rem; color: var(--fg-muted); max-height: 12rem; overflow-y: auto; }
+.toast-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2) !important; }
+.toast .toast-actions button.linklike { min-height: 2.75rem; }
