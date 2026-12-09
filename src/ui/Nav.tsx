@@ -27,8 +27,9 @@ export const TABS: TabDef[] = [
 export const FOCUS_ON_CREATION = true;
 
 // Landmarks run as the Loremaster, so they need the Oracle (for what the
-// book doesn't cover) and Battle (for what waits there).
-const FOCUSED_TABS: readonly TabId[] = ['company', 'places', 'journey', 'oracle', 'combat', 'templates'];
+// book doesn't cover) and Battle (for what waits there); the Red Book is
+// where play is kept, and it was missed when it was hidden (audit of 85668c8).
+const FOCUSED_TABS: readonly TabId[] = ['company', 'places', 'journey', 'oracle', 'combat', 'chronicle', 'templates'];
 
 interface Props {
   active: TabId;

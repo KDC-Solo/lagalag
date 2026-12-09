@@ -133,6 +133,26 @@ function claimInitialSeed(): boolean {
 const ACTIVE_DICE_PACK_KEY = 'lagalag.dicePack.active';
 
 /** "Ian", "Ian and Happy", "Ian, Happy and Kirsten". */
+/**
+ * The first-run chronicle, made once however many times the mount effect runs
+ * (StrictMode runs it twice in development, and both runs found no chronicle,
+ * so the Red Book opened on two "Chronicle created." lines).
+ */
+let firstChronicle: Promise<Chronicle> | null = null;
+async function chronicleOrNew(): Promise<Chronicle> {
+  const stored = await getChronicle();
+  if (stored) return stored;
+  firstChronicle ??= (async () => {
+    const c = createChronicle();
+    await putChronicle(c);
+    await appendLogEntry(createLogEntry({ type: 'system', prose: 'Chronicle created.' }));
+    return c;
+  })().finally(() => {
+    firstChronicle = null;
+  });
+  return firstChronicle;
+}
+
 function listInWords(names: string[]): string {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
@@ -179,12 +199,7 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function refresh() {
-    let c = await getChronicle();
-    if (!c) {
-      c = createChronicle();
-      await putChronicle(c);
-      await appendLogEntry(createLogEntry({ type: 'system', prose: 'Chronicle created.' }));
-    }
+    const c = await chronicleOrNew();
     setChronicle(c);
     setLog(await getAllLogEntries());
 
@@ -1167,7 +1182,7 @@ export default function App() {
                 />
               ))}
 
-            {!FOCUS_ON_CREATION && tab === 'chronicle' && (
+            {tab === 'chronicle' && (
               <>
                 <div className="view-intro">
                   <h2>Chronicle</h2>
