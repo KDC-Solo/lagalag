@@ -20,7 +20,7 @@ import {
   foeCount,
   rest,
   shadowGain,
-  startVisit,
+  comeToLandmark,
   type Landmark,
   type LandmarkVisit,
   type Reveal,
@@ -154,20 +154,17 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
   }, [maps, landmarks, chronicle.mapMarker]);
 
   /** Arrive at a landmark: a new visit, or back to an old one. */
-  function enter(l: Landmark, past: LandmarkVisit | undefined, entries: LogEntry[] = [], base: Chronicle = chronicle) {
+  function enter(l: Landmark, entries: LogEntry[] = [], base: Chronicle = chronicle) {
     setChoosing(null);
     setRollingFor(null);
-    const at = { ...base, currentLocation: l.name, mapMarker: l.mapPosition ?? base.mapMarker };
-    if (past) return void saveVisit({ ...past, status: 'active' }, [...entries, prose(past, `The company returns to ${l.name}.`)], at);
-    const v = startVisit(l);
-    const here = l.locations.find((x) => x.id === v.location);
-    void saveVisit(v, [...entries, prose(v, `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim())], at);
+    const came = comeToLandmark(base, l);
+    void onApply(came.chronicle, [...entries, prose(came.visit, came.prose)]);
   }
 
   /** Going somewhere beyond the company's hex asks how, as Strider Mode p.16 does. */
-  function goTo(l: Landmark, past: LandmarkVisit | undefined) {
+  function goTo(l: Landmark) {
     const d = distances.get(l.id);
-    if (d === undefined || d === 0) enter(l, past);
+    if (d === undefined || d === 0) enter(l);
     else setChoosing(l.id);
   }
 
@@ -345,11 +342,11 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
                         rolling={rollingFor === l.id}
                         onJourney={onJourney ? () => onJourney(l.id) : undefined}
                         onRoll={() => setRollingFor(l.id)}
-                        onArrive={(entries, base) => enter(l, past, entries, base)}
+                        onArrive={(entries, base) => enter(l, entries, base)}
                         onCancel={() => setChoosing(null)}
                       />
                     ) : (
-                      <button className="primary" onClick={() => goTo(l, past)}>
+                      <button className="primary" onClick={() => goTo(l)}>
                         {past ? 'Return to' : 'Go to'} {l.name}
                       </button>
                     )}

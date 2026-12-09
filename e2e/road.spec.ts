@@ -52,7 +52,7 @@ test('a journey: plan it on the hex map, march, meet events, arrive', async ({ p
   }
   await expect(page.getByRole('heading', { name: "Journey's end" })).toBeVisible();
   await page.locator('.roll-cta').first().click();
-  await page.getByRole('button', { name: /Arrive, and go on at The Far Tower/ }).click();
+  await page.getByRole('button', { name: 'Arrive, and stop outside for now' }).click();
 
   // The company stands at the tower, and Places takes it from there.
   await expect(page.getByRole('button', { name: 'Go to The Far Tower' })).toBeVisible();

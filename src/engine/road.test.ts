@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hexAt, hexCentre, landAt, neighbours, passable, perilousAt, shortestPath, validateHexGrid, type HexGrid } from './hexGrid.ts';
 import {
   eventOutcome, eventTarget, eventTypeFor, fatigueAtEnd, favourForLand, journeyDays, march, marchDistance,
-  roleProblems, rollEvent, settleEvent, skillInDetail, startJourney, type RoadJourney,
+  paperRoute, roleProblems, rollEvent, settleEvent, skillInDetail, startJourney, type RoadJourney,
 } from './road.ts';
 
 // An invented strip of land: border in the west, a mountain wall with one
@@ -115,5 +115,35 @@ describe('the journey rules', () => {
     expect(fatigueAtEnd(j, 'a', 2, { success: true, icons: 1 })).toBe(1);
     expect(fatigueAtEnd(j, 'b', 0, { success: false, icons: 0 })).toBe(1);
     expect(fatigueAtEnd({ ...j, forcedMarch: true }, 'b', 0, { success: false, icons: 0 })).toBe(6);
+  });
+});
+
+describe('a journey read off a paper map', () => {
+  const route = paperRoute([{ hexes: 2, land: 'border' }, { hexes: 3, land: 'dark' }]);
+
+  it('lays the stretches end to end, the start first, each hex in its land', () => {
+    expect(route.path).toHaveLength(5);
+    expect(route.path.map((h) => landAt(route.grid, h))).toEqual(['border', 'border', 'dark', 'dark', 'dark']);
+    expect(validateHexGrid(route.grid, 'paper')).toEqual(route.grid);
+  });
+
+  it('marches and meets events by the same rules as on the map', () => {
+    const j = startJourney({
+      map: '', from: route.from, path: route.path, destination: 'Somewhere', season: 'summer', mounted: false, forcedMarch: false,
+      hardHexes: 1, heroIds: ['a'], roles: {}, paper: { from: 'Home', grid: route.grid },
+    });
+    // A failed Travel roll in summer: 2 hexes, then an event in the land there.
+    const on = march(route.grid, j, false, 0);
+    expect(on.position).toBe(2);
+    expect(on.phase).toBe('event');
+    expect(rollEvent(route.grid, on, 5, 3, null).event?.land).toBe('border');
+    // Far enough, and the road ends with no event.
+    expect(march(route.grid, on, true, 3).phase).toBe('arrival');
+    expect(j.paper?.from).toBe('Home');
+  });
+
+  it('refuses a route of no hexes, or one too long to be a single journey', () => {
+    expect(() => paperRoute([{ hexes: 0, land: 'wild' }])).toThrow();
+    expect(() => paperRoute([{ hexes: 100, land: 'wild' }])).toThrow();
   });
 });

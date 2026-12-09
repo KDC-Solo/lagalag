@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import examplePackRaw from '../../examples/landmark-pack.example.json?raw';
+import { createChronicle } from './chronicle.ts';
 import {
   attemptReveal,
+  comeToLandmark,
   chanceOutcome,
   availableChoices,
   availableExits,
@@ -238,5 +240,22 @@ describe('the Places shelves', () => {
     ]);
     expect(shelves.map((s) => s.book)).toEqual(['The One Ring core rules', 'Realms of the Three Rings', 'Ruins of the Lost Realm', 'Other places']);
     expect(shelves[2].landmarks.map((l) => l.name)).toEqual(['Fields', 'Mount']);
+  });
+});
+
+describe('coming to a landmark', () => {
+  it('begins a visit there the first time, and takes the old one up again after', () => {
+    const first = comeToLandmark(createChronicle(), landmark);
+    expect(first.chronicle.currentLocation).toBe(landmark.name);
+    expect(first.chronicle.landmarkVisits).toEqual([first.visit]);
+    expect(first.visit.status).toBe('active');
+    expect(first.prose).toMatch(new RegExp(`^The company comes to ${landmark.name}\\.`));
+
+    const left = { ...first.chronicle, landmarkVisits: [{ ...first.visit, status: 'left' as const }] };
+    const again = comeToLandmark(left, landmark);
+    expect(again.visit.id).toBe(first.visit.id);
+    expect(again.visit.status).toBe('active');
+    expect(again.chronicle.landmarkVisits).toHaveLength(1);
+    expect(again.prose).toBe(`The company returns to ${landmark.name}.`);
   });
 });

@@ -111,6 +111,9 @@ export interface RoadJourney {
   landmarkId?: string;
   /** Every hex walked through, not counting the start. */
   path: Hex[];
+  /** A journey read off the player's paper map, with no map pack: the route
+   * they described, laid out as a row of hexes so every rule above applies. */
+  paper?: { from: string; grid: HexGrid };
   /** Hexes travelled so far: 0 at the start, path.length on arrival. */
   position: number;
   season: Season;
@@ -162,12 +165,14 @@ export function startJourney(input: {
   hardHexes: number;
   heroIds: string[];
   roles: Record<string, JourneyRole[]>;
+  paper?: { from: string; grid: HexGrid };
 }): RoadJourney {
   const solo = input.heroIds.length === 1;
   return {
     id: crypto.randomUUID(),
     startedAt: new Date().toISOString(),
     map: input.map,
+    ...(input.paper ? { paper: input.paper } : {}),
     from: input.from,
     destination: input.destination,
     ...(input.landmarkId ? { landmarkId: input.landmarkId } : {}),
@@ -333,3 +338,29 @@ export function pathSummary(g: HexGrid, path: Hex[]): { border: number; wild: nu
 }
 
 export { hexKey };
+
+/** A stretch of a route read off a paper map: so many hexes, in one kind of land. */
+export interface PaperStretch {
+  hexes: number;
+  land: 'border' | 'wild' | 'dark';
+}
+
+/** The most hexes a paper route may run to: far beyond any single journey. */
+export const PAPER_MAX_HEXES = 99;
+
+/**
+ * A route the player read off their own map (audit of 85668c8, P1-06): the
+ * stretches laid end to end as one row of hexes, the start first. The Road's
+ * rules then run on it unchanged: marching counts hexes, and each event
+ * takes its land from the stretch it falls in. Nothing is guessed: the
+ * hexes and the lands are the player's, from the book's map.
+ */
+export function paperRoute(stretches: PaperStretch[]): { grid: HexGrid; from: Hex; path: Hex[] } {
+  const letter = { border: 'b', wild: 'w', dark: 'd' } as const;
+  const lands = stretches.flatMap((s) => Array.from({ length: Math.max(0, Math.floor(s.hexes)) }, () => letter[s.land]));
+  if (lands.length === 0) throw new Error('A journey needs at least one hex.');
+  if (lands.length > PAPER_MAX_HEXES) throw new Error(`A journey of more than ${PAPER_MAX_HEXES} hexes is several journeys.`);
+  const row = lands[0] + lands.join('');
+  const grid: HexGrid = { hexWidth: 1 / (row.length + 1), originX: 0.5 / (row.length + 1), originY: 0.5, cols: row.length, rows: 1, land: [row], perilous: [], mileage: 20 };
+  return { grid, from: { c: 0, r: 0 }, path: lands.map((_, i) => ({ c: i + 1, r: 0 })) };
+}

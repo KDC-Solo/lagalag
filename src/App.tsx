@@ -1226,6 +1226,7 @@ export default function App() {
                 onApply={(next, entries) => void handleLandmarkApply(next, entries)}
                 onGoToPlaces={() => setTab('places')}
                 target={roadTarget}
+                onImportPacks={(files) => void handleImportPacks(files)}
               />
             )}
             {tab === 'combat' && practising && activeHero && (

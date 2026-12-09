@@ -4,13 +4,13 @@ import { woundSeverity } from '../engine/combat.ts';
 import { rollFeatDie, rollSuccessDie, type FavourMode, type FeatDieFace, type SkillRollResult } from '../engine/dice.ts';
 import { adjustEyeScore, eyeIncreaseForRoll } from '../engine/eyeAwareness.ts';
 import { hexAt, hexCentre, hexCorners, hexKey, landAt, perilousAt, sameHex, shortestPath, type Hex, type HexGrid, type Land } from '../engine/hexGrid.ts';
-import { shadowGain, type Landmark } from '../engine/landmark.ts';
+import { comeToLandmark, shadowGain, type Landmark } from '../engine/landmark.ts';
 import { createLogEntry } from '../engine/log.ts';
 import type { OracleTable } from '../engine/oracleTable.ts';
 import {
   currentHex, eventOutcome, eventTypeFor, fatigueAtEnd, favourForLand, heroesInRole, hexesLeft, journeyDays, JOURNEY_EVENTS, march,
-  pathSummary, ROLE_LABEL, ROLE_TEACH, roleProblems, rollEvent, settleEvent, startJourney,
-  type EventSkill, type JourneyRole, type RoadJourney,
+  paperRoute, pathSummary, PAPER_MAX_HEXES, ROLE_LABEL, ROLE_TEACH, roleProblems, rollEvent, settleEvent, startJourney,
+  type EventSkill, type JourneyRole, type PaperStretch, type RoadJourney,
 } from '../engine/road.ts';
 import type { Chronicle, Hero, LogEntry, Season } from '../engine/types.ts';
 import type { DicePack } from '../engine/dicePack.ts';
@@ -30,6 +30,8 @@ interface Props {
   onGoToPlaces: () => void;
   /** A landmark to plan the journey to (from Places' "Journey there"). */
   target?: string | null;
+  /** The map pack can be loaded right here when there is none. */
+  onImportPacks: (files: File[]) => void;
 }
 
 const LAND_WORDS: Record<Land, string> = {
@@ -55,27 +57,40 @@ function loremasterFeat(mode: FavourMode): FeatDieFace {
  * a path over the map's hex grid, then march it, meeting events as the
  * Guide's Travel rolls decide, and count the cost at the end.
  */
-export function Road({ chronicle, landmarks, maps, oracleTables, dicePack, onApply, onGoToPlaces, target }: Props) {
+export function Road({ chronicle, landmarks, maps, oracleTables, dicePack, onApply, onGoToPlaces, target, onImportPacks }: Props) {
   const world = maps.find((m) => m.hexGrid && m.id === chronicle.mapMarker?.map) ?? maps.find((m) => m.hexGrid) ?? null;
-  if (!world || !world.hexGrid) {
+  // A journey can be read off the player's paper map instead (audit of 85668c8, P1-06).
+  const [onPaper, setOnPaper] = useState(false);
+  const j = chronicle.road ?? null;
+  if (j?.paper) {
+    return <Journey chronicle={chronicle} journey={j} map={null} grid={j.paper.grid} landmarks={landmarks} oracleTables={oracleTables} dicePack={dicePack} onApply={onApply} onGoToPlaces={onGoToPlaces} />;
+  }
+  if (j && world?.hexGrid) {
+    return <Journey chronicle={chronicle} journey={j} map={world} grid={world.hexGrid} landmarks={landmarks} oracleTables={oracleTables} dicePack={dicePack} onApply={onApply} onGoToPlaces={onGoToPlaces} />;
+  }
+  if (!world?.hexGrid || onPaper) {
     return (
-      <section className="road">
-        <header className="places-head">
-          <h2>The Road</h2>
-          <p className="make-teach">
-            Journeys are counted in <b>hexes</b> of 20 miles on a hex map, and the land each hex lies in (Border, Wild or Dark)
-            colours what happens there. Load your <b>map pack</b> with the journey grid (built from your own Loremaster map) to
-            plan a journey here.
-          </p>
-        </header>
-      </section>
+      <PaperPlanner
+        key={target ?? 'free'}
+        chronicle={chronicle}
+        landmarks={landmarks}
+        onApply={onApply}
+        target={target ?? null}
+        onUseMap={world?.hexGrid ? () => setOnPaper(false) : undefined}
+        onImportPacks={onImportPacks}
+      />
     );
   }
-  const j = chronicle.road ?? null;
-  return j ? (
-    <Journey chronicle={chronicle} journey={j} map={world} grid={world.hexGrid} landmarks={landmarks} oracleTables={oracleTables} dicePack={dicePack} onApply={onApply} onGoToPlaces={onGoToPlaces} />
-  ) : (
-    <Planner key={target ?? 'free'} chronicle={chronicle} map={world} grid={world.hexGrid} landmarks={landmarks} onApply={onApply} target={target ?? null} />
+  return (
+    <>
+      <Planner key={target ?? 'free'} chronicle={chronicle} map={world} grid={world.hexGrid} landmarks={landmarks} onApply={onApply} target={target ?? null} />
+      <p className="make-hint road-paper-link">
+        Rather count the hexes on your own map?{' '}
+        <button className="linklike" onClick={() => setOnPaper(true)}>
+          Plan from your paper map
+        </button>
+      </p>
+    </>
   );
 }
 
@@ -232,74 +247,249 @@ function Planner({ chronicle, map, grid, landmarks, onApply, target }: { chronic
                 Stepping into one stops the march, and you face as many events as its peril before you are through.
               </p>
             )}
-            <div className="road-options">
-              <label className="make-field">
-                <span className="label-caps">Season</span>
-                <select value={season} onChange={(e) => setSeason(e.target.value as Season)}>
-                  {SEASONS.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
-                </select>
-              </label>
-              <label className="make-field">
-                <span className="label-caps">Hard going</span>
-                <input type="number" min={0} max={path.length} value={hard} onChange={(e) => setHard(Math.max(0, Number(e.target.value) || 0))} />
-              </label>
-              <label className="battle-check"><input type="checkbox" checked={mounted} onChange={(e) => setMounted(e.target.checked)} /> Everyone rides</label>
-              <label className="battle-check"><input type="checkbox" checked={forced} onChange={(e) => setForced(e.target.checked)} /> Forced march</label>
-            </div>
-            <p className="make-hint">
-              <b>Hard going:</b> how many of these hexes are hills, woods or marshes on the map; each adds a day. In autumn and
-              winter a failed Travel roll gets you less far. Riding halves the days, but only on roads and good paths. A forced
-              march halves them too, at 1 Fatigue a day for everyone.
-            </p>
+            <RoadOptions hexes={path.length} season={season} setSeason={setSeason} hard={hard} setHard={setHard} mounted={mounted} setMounted={setMounted} forced={forced} setForced={setForced} />
           </>
         )}
       </div>
 
-      {path && !solo && (
-        <div className="road-panel">
-          <h3>Who does what</h3>
-          <p className="make-teach">
-            Every journey needs four jobs covered. There is exactly one <b>Guide</b>; one hero can do several of the other jobs.
-            When something happens on the road, a die picks which job it falls on, and a hero doing that job makes the roll.
-          </p>
-          <table className="road-roles">
-            <thead>
-              <tr>
-                <th />
-                {(['guide', 'scout', 'look-out', 'hunter'] as const).map((r) => <th key={r} title={ROLE_TEACH[r]}>{ROLE_LABEL[r]}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {heroes.map((h) => (
-                <tr key={h.id}>
-                  <td>{h.name}</td>
-                  {(['guide', 'scout', 'look-out', 'hunter'] as const).map((r) => (
-                    <td key={r}>
-                      <input
-                        type={r === 'guide' ? 'radio' : 'checkbox'}
-                        name={r === 'guide' ? 'road-guide' : undefined}
-                        aria-label={`${h.name}: ${ROLE_LABEL[r]}`}
-                        checked={roles[h.id]?.includes(r) ?? false}
-                        onChange={() => setRoles((cur) => toggleRole(cur, h.id, r))}
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <ul className="road-facts">
-            {(['guide', 'scout', 'look-out', 'hunter'] as const).map((r) => <li key={r}><b>{ROLE_LABEL[r]}:</b> {ROLE_TEACH[r]}</li>)}
-          </ul>
-          {problems.map((p) => <p key={p} className="make-hint">{p}</p>)}
-        </div>
-      )}
+      {path && !solo && <RolesTable heroes={heroes} roles={roles} setRoles={setRoles} problems={problems} />}
 
       {path && (
         <button className="primary" disabled={problems.length > 0 || path.length === 0} onClick={begin}>
           Set out for {dest!.name}
         </button>
       )}
+    </section>
+  );
+}
+
+function RoadOptions(p: {
+  hexes: number; season: Season; setSeason: (s: Season) => void; hard: number; setHard: (n: number) => void;
+  mounted: boolean; setMounted: (b: boolean) => void; forced: boolean; setForced: (b: boolean) => void;
+}) {
+  return (
+    <>
+      <div className="road-options">
+        <label className="make-field">
+          <span className="label-caps">Season</span>
+          <select value={p.season} onChange={(e) => p.setSeason(e.target.value as Season)}>
+            {SEASONS.map((s) => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}
+          </select>
+        </label>
+        <label className="make-field">
+          <span className="label-caps">Hard going</span>
+          <input type="number" min={0} max={p.hexes} value={p.hard} onChange={(e) => p.setHard(Math.max(0, Number(e.target.value) || 0))} />
+        </label>
+        <label className="battle-check"><input type="checkbox" checked={p.mounted} onChange={(e) => p.setMounted(e.target.checked)} /> Everyone rides</label>
+        <label className="battle-check"><input type="checkbox" checked={p.forced} onChange={(e) => p.setForced(e.target.checked)} /> Forced march</label>
+      </div>
+      <p className="make-hint">
+        <b>Hard going:</b> how many of these hexes are hills, woods or marshes on the map; each adds a day. In autumn and
+        winter a failed Travel roll gets you less far. Riding halves the days, but only on roads and good paths. A forced
+        march halves them too, at 1 Fatigue a day for everyone.
+      </p>
+    </>
+  );
+}
+
+function RolesTable({ heroes, roles, setRoles, problems }: {
+  heroes: Hero[]; roles: Record<string, JourneyRole[]>; setRoles: (f: (cur: Record<string, JourneyRole[]>) => Record<string, JourneyRole[]>) => void; problems: string[];
+}) {
+  return (
+    <div className="road-panel">
+      <h3>Who does what</h3>
+      <p className="make-teach">
+        Every journey needs four jobs covered. There is exactly one <b>Guide</b>; one hero can do several of the other jobs.
+        When something happens on the road, a die picks which job it falls on, and a hero doing that job makes the roll.
+      </p>
+      <table className="road-roles">
+        <thead>
+          <tr>
+            <th />
+            {(['guide', 'scout', 'look-out', 'hunter'] as const).map((r) => <th key={r} title={ROLE_TEACH[r]}>{ROLE_LABEL[r]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {heroes.map((h) => (
+            <tr key={h.id}>
+              <td>{h.name}</td>
+              {(['guide', 'scout', 'look-out', 'hunter'] as const).map((r) => (
+                <td key={r}>
+                  <input
+                    type={r === 'guide' ? 'radio' : 'checkbox'}
+                    name={r === 'guide' ? 'road-guide' : undefined}
+                    aria-label={`${h.name}: ${ROLE_LABEL[r]}`}
+                    checked={roles[h.id]?.includes(r) ?? false}
+                    onChange={() => setRoles((cur) => toggleRole(cur, h.id, r))}
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="road-facts">
+        {(['guide', 'scout', 'look-out', 'hunter'] as const).map((r) => <li key={r}><b>{ROLE_LABEL[r]}:</b> {ROLE_TEACH[r]}</li>)}
+      </ul>
+      {problems.map((p) => <p key={p} className="make-hint">{p}</p>)}
+    </div>
+  );
+}
+
+const PAPER_LANDS: { land: PaperStretch['land']; label: string }[] = [
+  { land: 'border', label: 'Border Land' },
+  { land: 'wild', label: 'Wild Land' },
+  { land: 'dark', label: 'Dark Land' },
+];
+
+/**
+ * A journey from the player's own paper map, with no map pack: where from and
+ * where to, how many hexes the way runs on their map, and the kind of land
+ * each stretch crosses. The app guesses none of it; the rules that follow are
+ * the same as on the map.
+ */
+function PaperPlanner({ chronicle, landmarks, onApply, target, onUseMap, onImportPacks }: {
+  chronicle: Chronicle; landmarks: Landmark[]; onApply: Props['onApply']; target: string | null;
+  onUseMap?: () => void; onImportPacks: (files: File[]) => void;
+}) {
+  const home = chronicle.safeHaven?.name ?? null;
+  const targetLandmark = landmarks.find((l) => l.id === target);
+  const [from, setFrom] = useState(chronicle.currentLocation || '');
+  const [destId, setDestId] = useState<string>(targetLandmark?.id ?? (target === 'home' && home ? 'home' : ''));
+  const [destName, setDestName] = useState('');
+  const [stretches, setStretches] = useState<PaperStretch[]>([{ hexes: 3, land: 'wild' }]);
+  const [season, setSeason] = useState<Season>(chronicle.season);
+  const [mounted, setMounted] = useState(false);
+  const [forced, setForced] = useState(false);
+  const [hard, setHard] = useState(0);
+  const heroes = chronicle.company;
+  const [roles, setRoles] = useState<Record<string, JourneyRole[]>>(() => suggestRoles(heroes));
+  const solo = heroes.length === 1;
+  const total = stretches.reduce((n, s) => n + s.hexes, 0);
+  const landmark = landmarks.find((l) => l.id === destId);
+  const destination = landmark?.name ?? (destId === 'home' && home ? home : destName.trim());
+  const problems = [
+    ...(destination ? [] : ['Say where you are going.']),
+    ...(total < 1 ? ['Count at least one hex.'] : total > PAPER_MAX_HEXES ? [`More than ${PAPER_MAX_HEXES} hexes is several journeys.`] : []),
+    ...(hard > total ? ['There cannot be more hard hexes than hexes.'] : []),
+    ...(solo ? [] : roleProblems(roles, heroes.map((h) => h.id))),
+  ];
+  const setStretch = (i: number, patch: Partial<PaperStretch>) => setStretches((all) => all.map((s, k) => (k === i ? { ...s, ...patch } : s)));
+
+  function begin() {
+    if (problems.length) return;
+    const route = paperRoute(stretches);
+    const where = from.trim() || 'where the company stands';
+    const j = startJourney({
+      map: '', from: route.from, path: route.path, destination, landmarkId: landmark?.id, season, mounted, forcedMarch: forced,
+      hardHexes: hard, heroIds: heroes.map((h) => h.id), roles, paper: { from: where, grid: route.grid },
+    });
+    onApply({ ...chronicle, season, road: j }, [
+      createLogEntry({
+        type: 'prose',
+        journeyId: j.id,
+        prose: `The company sets out from ${where} for ${destination}: ${total} hexes on the map, some ${total * 20} miles${solo ? '' : `, ${guideName(j, heroes)} guiding`}.`,
+      }),
+    ]);
+  }
+
+  return (
+    <section className="road">
+      <header className="places-head">
+        <h2>The Road</h2>
+        <p className="make-teach">
+          A journey is counted in <b>hexes</b> on the map, each about 20 miles. Then your <b>Guide</b> rolls <b>Travel</b> again
+          and again: each roll says how far you get before something happens on the road. What happens depends on the land:
+          kinder in a <b>Border Land</b>, crueller in a <b>Dark Land</b>. Tiredness (<b>Fatigue</b>) builds up as you go, and is
+          counted when you arrive.
+        </p>
+        {onUseMap ? (
+          <p className="make-hint">
+            <button className="linklike" onClick={onUseMap}>Plan on the map instead</button>
+          </p>
+        ) : (
+          <p className="make-hint">
+            With your <b>map pack</b> (the journey grid made from your own map), the app counts the hexes for you.{' '}
+            <label className="linklike">
+              Load your map pack
+              <input
+                type="file"
+                accept="application/json,.json"
+                multiple
+                aria-label="Load your map pack"
+                onChange={(e) => {
+                  const files = [...(e.target.files ?? [])];
+                  if (files.length) onImportPacks(files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            . Or read the way off your paper map below.
+          </p>
+        )}
+      </header>
+
+      <div className="road-panel">
+        <h3>From your paper map</h3>
+        <div className="road-options">
+          <label className="make-field">
+            <span className="label-caps">Setting out from</span>
+            <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Where the company is now" />
+          </label>
+          <label className="make-field">
+            <span className="label-caps">Going to</span>
+            <select value={destId} onChange={(e) => setDestId(e.target.value)}>
+              <option value="">Somewhere else…</option>
+              {home && <option value="home">Home: {home}</option>}
+              {landmarks.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </label>
+          {!landmark && destId !== 'home' && (
+            <label className="make-field">
+              <span className="label-caps">The place's name</span>
+              <input value={destName} onChange={(e) => setDestName(e.target.value)} placeholder="Where you are going" />
+            </label>
+          )}
+        </div>
+        <p className="make-teach">
+          Count the hexes on your map along the way you would walk, around mountains and water, not counting the hex you start in.
+          If the way crosses more than one kind of land, give each stretch in order.
+        </p>
+        <ol className="paper-stretches">
+          {stretches.map((st, i) => (
+            <li key={i}>
+              <label className="make-field">
+                <span className="label-caps">Hexes</span>
+                <input type="number" min={1} max={PAPER_MAX_HEXES} value={st.hexes} aria-label={`Stretch ${i + 1}: hexes`} onChange={(e) => setStretch(i, { hexes: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />
+              </label>
+              <label className="make-field">
+                <span className="label-caps">Land</span>
+                <select value={st.land} aria-label={`Stretch ${i + 1}: land`} onChange={(e) => setStretch(i, { land: e.target.value as PaperStretch['land'] })}>
+                  {PAPER_LANDS.map((l) => <option key={l.land} value={l.land}>{l.label}</option>)}
+                </select>
+              </label>
+              {stretches.length > 1 && (
+                <button className="ghost" onClick={() => setStretches((all) => all.filter((_, k) => k !== i))}>Remove this stretch</button>
+              )}
+            </li>
+          ))}
+        </ol>
+        <button onClick={() => setStretches((all) => [...all, { hexes: 1, land: all[all.length - 1]?.land ?? 'wild' }])}>Add a stretch in other land</button>
+        <ul className="road-facts">
+          <li><b>{total}</b> {total === 1 ? 'hex' : 'hexes'}, about <b>{total * 20}</b> miles</li>
+        </ul>
+        <p className="make-hint">
+          <b>Border Lands</b> are the settled, watched country near safe places; <b>Wild Lands</b> are empty and untended;
+          <b> Dark Lands</b> are where the Shadow is strong. Your map or your book says which is which.
+        </p>
+        <RoadOptions hexes={total} season={season} setSeason={setSeason} hard={hard} setHard={setHard} mounted={mounted} setMounted={setMounted} forced={forced} setForced={setForced} />
+      </div>
+
+      {!solo && <RolesTable heroes={heroes} roles={roles} setRoles={setRoles} problems={[]} />}
+      {problems.map((p) => <p key={p} className="make-hint">{p}</p>)}
+      <button className="primary" disabled={problems.length > 0} onClick={begin}>
+        Set out{destination ? ` for ${destination}` : ''}
+      </button>
     </section>
   );
 }
@@ -349,7 +539,8 @@ function describeHex(g: HexGrid, h: Hex, landmarks: Landmark[], mapId: string, a
 interface JourneyProps {
   chronicle: Chronicle;
   journey: RoadJourney;
-  map: WorldMap;
+  /** Null for a journey read off the player's paper map. */
+  map: WorldMap | null;
   grid: HexGrid;
   landmarks: Landmark[];
   oracleTables: OracleTable[];
@@ -359,7 +550,7 @@ interface JourneyProps {
 }
 
 function Journey({ chronicle, journey: j, map, grid, landmarks, oracleTables, dicePack, onApply, onGoToPlaces }: JourneyProps) {
-  const aspect = map.width / map.height;
+  const aspect = map ? map.width / map.height : 1;
   const heroes = chronicle.company;
   const hero = (id: string) => heroes.find((h) => h.id === id);
   const here = hexCentre(grid, currentHex(j), aspect);
@@ -376,6 +567,7 @@ function Journey({ chronicle, journey: j, map, grid, landmarks, oracleTables, di
     return up > 0 ? { ...c, eyeAwareness: adjustEyeScore(eye, up) } : c;
   }
   function save(next: RoadJourney, entries: LogEntry[], base: Chronicle = chronicle) {
+    if (!map) return onApply({ ...base, road: next }, entries);
     const at = hexCentre(grid, currentHex(next), aspect);
     onApply({ ...base, road: next, mapMarker: { map: map.id, x: at.x, y: at.y } }, entries);
   }
@@ -393,7 +585,11 @@ function Journey({ chronicle, journey: j, map, grid, landmarks, oracleTables, di
         <p className="place-meta">The Road · {j.season[0].toUpperCase() + j.season.slice(1)} · {LAND_WORDS[landAt(grid, currentHex(j))]}</p>
         <h2>To {j.destination}</h2>
       </header>
-      <WorldMapView map={map} landmarks={landmarks} visits={chronicle.landmarkVisits} here={{ map: map.id, ...here }} hereLabel="on the road" overlay={overlay} focusOn={here} />
+      {map ? (
+        <WorldMapView map={map} landmarks={landmarks} visits={chronicle.landmarkVisits} here={{ map: map.id, ...here }} hereLabel="on the road" overlay={overlay} focusOn={here} />
+      ) : (
+        <PaperProgress journey={j} grid={grid} />
+      )}
       <ul className="road-facts">
         <li><b>{j.position}</b> of {j.path.length} hexes</li>
         <li>{j.events} {j.events === 1 ? 'event' : 'events'} so far</li>
@@ -662,7 +858,7 @@ function ShadowTests({ chronicle, journey: j, dicePack, onDone }: {
 }
 
 function Arrival({ chronicle, journey: j, map, grid, landmarks, dicePack, onApply, prose, onGoToPlaces }: {
-  chronicle: Chronicle; journey: RoadJourney; map: WorldMap; grid: HexGrid; landmarks: Landmark[]; dicePack: DicePack | null;
+  chronicle: Chronicle; journey: RoadJourney; map: WorldMap | null; grid: HexGrid; landmarks: Landmark[]; dicePack: DicePack | null;
   onApply: Props['onApply']; prose: (t: string) => LogEntry; onGoToPlaces: () => void;
 }) {
   const heroes = chronicle.company;
@@ -670,9 +866,13 @@ function Arrival({ chronicle, journey: j, map, grid, landmarks, dicePack, onAppl
   const [rolls, setRolls] = useState<Record<string, { success: boolean; icons: number; entries: LogEntry[] }>>({});
   const days = journeyDays(j);
   const next = heroes.find((h) => !rolls[h.id]);
-  const aspect = map.width / map.height;
+  const aspect = map ? map.width / map.height : 1;
+  // One arrival, however fast the button is pressed: the Fatigue is laid on once.
+  const [arrived, setArrived] = useState(false);
 
-  function finish() {
+  function finish(goIn: boolean) {
+    if (arrived) return;
+    setArrived(true);
     let c: Chronicle = chronicle;
     const entries: LogEntry[] = [];
     const kept: string[] = [];
@@ -688,9 +888,16 @@ function Arrival({ chronicle, journey: j, map, grid, landmarks, dicePack, onAppl
       }
     }
     const l = landmarks.find((x) => x.id === j.landmarkId);
-    const end = l?.mapPosition ?? { map: map.id, ...hexCentre(grid, j.path[j.path.length - 1] ?? j.from, aspect) };
+    const end = l?.mapPosition ?? (map ? { map: map.id, ...hexCentre(grid, j.path[j.path.length - 1] ?? j.from, aspect) } : c.mapMarker);
     entries.push(prose(`The company arrives at ${j.destination} after ${days} ${days === 1 ? 'day' : 'days'} on the road. Fatigue kept: ${kept.join(', ')}.`));
-    onApply({ ...c, road: null, mapMarker: end, currentLocation: j.destination }, entries);
+    let after: Chronicle = { ...c, road: null, mapMarker: end, currentLocation: j.destination };
+    // Going straight in begins the visit in the same save, so Places opens on it.
+    if (l && goIn) {
+      const came = comeToLandmark(after, l);
+      after = came.chronicle;
+      entries.push(createLogEntry({ type: 'prose', prose: came.prose, journeyId: came.visit.id, heroId: c.activeHeroId ?? undefined }));
+    }
+    onApply(after, entries);
     if (l) onGoToPlaces();
   }
 
@@ -735,11 +942,37 @@ function Arrival({ chronicle, journey: j, map, grid, landmarks, dicePack, onAppl
               </li>
             ))}
           </ul>
-          <button className="primary" onClick={finish}>
-            {j.landmarkId ? `Arrive, and go on at ${j.destination}` : 'End the journey'}
-          </button>
+          {j.landmarkId ? (
+            <div className="toolbar">
+              <button className="primary" disabled={arrived} onClick={() => finish(true)}>
+                Arrive, and go in at {j.destination}
+              </button>
+              <button disabled={arrived} onClick={() => finish(false)}>
+                Arrive, and stop outside for now
+              </button>
+            </div>
+          ) : (
+            <button className="primary" disabled={arrived} onClick={() => finish(false)}>
+              End the journey
+            </button>
+          )}
         </>
       )}
+    </div>
+  );
+}
+
+/** A paper journey's progress: one square a hex, shaded by its land, the walked ones filled. */
+function PaperProgress({ journey: j, grid }: { journey: RoadJourney; grid: HexGrid }) {
+  return (
+    <div className="paper-progress" role="img" aria-label={`${j.position} of ${j.path.length} hexes from ${j.paper?.from ?? 'the start'} to ${j.destination}`}>
+      <span className="paper-end">{j.paper?.from}</span>
+      <span className="paper-hexes">
+        {j.path.map((h, i) => (
+          <span key={i} className={`paper-hex land-${landAt(grid, h)}${i < j.position ? ' walked' : ''}${i === j.position - 1 ? ' here' : ''}`} />
+        ))}
+      </span>
+      <span className="paper-end">{j.destination}</span>
     </div>
   );
 }

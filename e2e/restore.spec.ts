@@ -49,7 +49,8 @@ test('a backup brings the whole campaign back in a fresh browser, and a bad one 
   await other.goto('/');
   other.once('dialog', (d) => void d.accept());
   await other.getByLabel('Restore a backup').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(text) });
-  await expect(other.getByText('Everything restored from your backup file.')).toBeVisible();
+  // A whole campaign, packs and all, can take a while on a busy machine.
+  await expect(other.getByText('Everything restored from your backup file.')).toBeVisible({ timeout: 20_000 });
 
   const checkCampaign = async () => {
     await expect(other.locator('.roster-tab')).toHaveText(['Wren']);

@@ -13,6 +13,7 @@ import { validateMapPoint, type MapPoint } from './worldMap.ts';
 import type { AdversaryTemplate } from './gear.ts';
 import { validateAdversaryTemplate } from './gear.ts';
 import type { FeatDieFace } from './dice.ts';
+import type { Chronicle } from './types.ts';
 
 export type LandDanger = 'border' | 'wild' | 'dark';
 export type ShadowSource = 'Dread' | 'Greed' | 'Sorcery' | 'Misdeed';
@@ -742,4 +743,27 @@ function sketchLayout(landmark: Landmark): Map<string, { x: number; y: number }>
     });
   }
   return out;
+}
+
+/**
+ * The company comes to a landmark: a new visit, or the last one taken up
+ * again. Pure: the chronicle with the visit active and the company there,
+ * and the line for the chronicle. Places and the end of a journey both use it.
+ */
+export function comeToLandmark(chronicle: Chronicle, l: Landmark): { chronicle: Chronicle; visit: LandmarkVisit; prose: string } {
+  const visits = chronicle.landmarkVisits ?? [];
+  const past = visits.find((v) => v.landmarkId === l.id);
+  const visit: LandmarkVisit = past ? { ...past, status: 'active' } : startVisit(l);
+  const here = l.locations.find((x) => x.id === visit.location);
+  const prose = past ? `The company returns to ${l.name}.` : `The company comes to ${l.name}. ${here?.arrival ?? ''}`.trim();
+  return {
+    chronicle: {
+      ...chronicle,
+      currentLocation: l.name,
+      mapMarker: l.mapPosition ?? chronicle.mapMarker,
+      landmarkVisits: [...visits.filter((v) => v.id !== visit.id), visit],
+    },
+    visit,
+    prose,
+  };
 }
