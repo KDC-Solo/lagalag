@@ -15,6 +15,12 @@ export default defineConfig({
   workers: process.env.CI ? undefined : 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
+  // A local machine short of memory can stall a reload or a save for
+  // many seconds; that made tests fail while the app was fine. Locally,
+  // wait twice as long before calling a step failed (CI keeps the stock
+  // limits, and its retries).
+  timeout: process.env.CI ? 30_000 : 60_000,
+  expect: { timeout: process.env.CI ? 5_000 : 10_000 },
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:5173',

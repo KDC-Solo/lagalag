@@ -50,12 +50,16 @@ export async function openTab(page: Page, label: string) {
     Combat: 'Battle',
     Chronicle: 'The Red Book',
   };
+  // Wait for the tabs rather than skip them: after a reload or a slow
+  // save they can take a moment, and a silent skip left the test on the
+  // wrong page, failing later somewhere that had nothing to do with it.
   const nav = page.getByRole('navigation', { name: 'Sections' });
-  if (await nav.isVisible().catch(() => false)) {
-    // A tab with something under way carries a dot ("Battle ●").
-    const name = (shown[label] ?? label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    await nav.getByRole('button', { name: new RegExp(`^${name}( ●)?$`) }).click();
-  }
+  await expect(nav).toBeVisible({ timeout: 15_000 });
+  // A tab with something under way carries a dot ("Battle ●").
+  const name = (shown[label] ?? label).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const tab = nav.getByRole('button', { name: new RegExp(`^${name}( ●)?$`) });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-current', 'page');
 }
 
 /**

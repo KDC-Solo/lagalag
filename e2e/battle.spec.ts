@@ -42,7 +42,10 @@ test('a round: stance, the hero acts, the foe attacks, the next round', async ({
 
   // Follow the dice wherever they go, until the round ends.
   const next = page.getByRole('button', { name: 'Next round' });
-  for (let i = 0; i < 8 && !(await next.isVisible().catch(() => false)); i++) {
+  // Bounded by time, not by a count of tries: on a busy machine a try can
+  // land while the panel is still changing, and eight of them ran out.
+  const until = Date.now() + 45_000;
+  while (Date.now() < until && !(await next.isVisible().catch(() => false))) {
     const step = page
       .getByRole('button', { name: /^Take the blow/ })
       .or(page.locator('.roll-cta'))
