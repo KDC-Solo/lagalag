@@ -217,6 +217,21 @@ export default function App() {
   const [showHeroForm, setShowHeroForm] = useState(false);
   /** The roll panel opens on demand: from Roll dice, or by tapping a skill on the sheet. */
   const [rollOpen, setRollOpen] = useState(false);
+  const diceFab = useRef<HTMLButtonElement>(null);
+  /** Close the dice drawer and give focus back to the button that opens it. */
+  function closeDice() {
+    setRollOpen(false);
+    requestAnimationFrame(() => diceFab.current?.focus());
+  }
+  // Escape closes the drawer, as it does the other cards that open over the page.
+  useEffect(() => {
+    if (!rollOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('[role="dialog"]')) closeDice();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [rollOpen]);
   const [lastResourceChange, setLastResourceChange] = useState<LogEntry | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1103,7 +1118,7 @@ export default function App() {
                     from the bottom on a phone), so the sheet keeps its room. */}
                 {activeHero && rollOpen && (
                   <aside className="dice-drawer" aria-label="Dice">
-                    <button className="ghost dice-drawer-close" onClick={() => setRollOpen(false)}>
+                    <button className="ghost dice-drawer-close" onClick={closeDice}>
                       Put the dice away
                     </button>
                     <RollPanel
@@ -1117,13 +1132,10 @@ export default function App() {
                     />
                   </aside>
                 )}
-                {activeHero && (
-                  <button
-                    className={`dice-fab${rollOpen ? ' is-open' : ''}`}
-                    aria-label={rollOpen ? 'Put the dice away' : 'Roll dice'}
-                    aria-expanded={rollOpen}
-                    onClick={() => setRollOpen((o) => !o)}
-                  >
+                {/* Hidden while the drawer is open: the drawer has its own close,
+                    and on a phone the button sat over the drawer's controls. */}
+                {activeHero && !rollOpen && (
+                  <button ref={diceFab} className="dice-fab" aria-label="Roll dice" aria-expanded={false} onClick={() => setRollOpen(true)}>
                     🎲
                   </button>
                 )}

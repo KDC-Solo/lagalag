@@ -3330,11 +3330,17 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
 }
 .rolled { display: flex; flex-direction: column; gap: var(--space-1); }
 
-/* Phones: the tabs get their own line so the text-size control fits. */
-@media (max-width: 640px) {
+/* Below a wide desktop the logo, every tab and the text-size control do not
+   fit one line (a tablet clipped tab names and pushed A+ off the edge): the
+   tabs get a line of their own and wrap, so every name shows whole. */
+@media (max-width: 75rem) {
   .app-header { flex-wrap: wrap; row-gap: var(--space-2); }
-  .app-header .nav { order: 3; flex-basis: 100%; overflow-x: auto; }
+  .app-header .nav { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow-x: visible; }
   .text-size { margin-left: auto; }
+}
+/* Phones: one line of tabs that scrolls sideways (Nav keeps the current tab in view). */
+@media (max-width: 640px) {
+  .app-header .nav { flex-wrap: nowrap; overflow-x: auto; }
 }
 
 /* ===== MAPS: the player's own world map, and the landmark sketch ===== */
