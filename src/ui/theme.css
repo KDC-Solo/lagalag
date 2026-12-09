@@ -2283,6 +2283,14 @@ button.chip {
   background: transparent;
 }
 
+.roster-full {
+  align-self: center;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
 .roster-flag {
   font-family: var(--font-ui);
   font-size: 0.7rem;

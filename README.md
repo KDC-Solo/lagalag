@@ -5,7 +5,7 @@ journeys, resource tracking, and a chronicle of the campaign, without any licens
 shipping in the app. See [`strider-mode-companion-prd.md`](strider-mode-companion-prd.md) for
 the full product requirements and design rationale.
 
-**Status: Phase 4 of 7.** Create a company of up to four heroes, roll skills in any of the
+**Status: Phase 4 of 7.** Create a company of up to five heroes, roll skills in any of the
 three dice input modes, track live resources with Weary/Miserable and single-step undo, ask
 the Telling Table a yes/no question, roll on (or define your own) oracle tables, run full
 journeys (waypoints, a configurable step-by-step template per leg, pause/resume/abandon,

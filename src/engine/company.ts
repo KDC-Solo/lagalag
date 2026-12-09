@@ -1,10 +1,10 @@
 import type { Chronicle, Hero } from './types.ts';
 
-export const MAX_COMPANY_SIZE = 4;
+export const MAX_COMPANY_SIZE = 5;
 
 export class CompanyError extends Error {}
 
-/** F1.2 — up to four heroes per chronicle. Pure: returns a new Chronicle. */
+/** F1.2 — up to five heroes per chronicle (D23). Pure: returns a new Chronicle. */
 export function addHero(chronicle: Chronicle, hero: Hero): Chronicle {
   if (chronicle.company.length >= MAX_COMPANY_SIZE) {
     throw new CompanyError(`A company may not exceed ${MAX_COMPANY_SIZE} heroes.`);

@@ -1,3 +1,4 @@
+import { MAX_COMPANY_SIZE } from '../engine/company.ts';
 import { heroPortrait } from '../engine/portrait.ts';
 import { useRef, useState } from 'react';
 import { deriveHeroStates } from '../engine/hero.ts';
@@ -40,7 +41,7 @@ export function CompanyOverview({
   const [confirming, setConfirming] = useState<string | null>(null);
   const multiple = chronicle.company.length > 1;
   const doomed = chronicle.company.find((h) => h.id === confirming) ?? null;
-  const room = chronicle.company.length < 4;
+  const room = chronicle.company.length < MAX_COMPANY_SIZE;
 
   return (
     <>
@@ -89,6 +90,7 @@ export function CompanyOverview({
             />
           </>
         )}
+        {!room && <span className="roster-full">The company is full: {MAX_COMPANY_SIZE} heroes at most.</span>}
         {canUndo && (
           <button className="ghost" onClick={onUndo} title="Undo the last change to Endurance, Hope, Shadow or Fatigue">
             ↩ Undo

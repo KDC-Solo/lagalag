@@ -22,10 +22,11 @@ describe('addHero', () => {
     expect(chronicle.company).toHaveLength(2);
   });
 
-  it('refuses a fifth hero (F1.2 — one to four)', () => {
+  it('takes a fifth hero and refuses a sixth (F1.2, D23 — one to five)', () => {
     let chronicle = createChronicle();
-    for (let i = 0; i < 4; i++) chronicle = addHero(chronicle, createHero({ name: `Hero ${i}` }));
-    expect(() => addHero(chronicle, createHero({ name: 'Fifth' }))).toThrow(CompanyError);
+    for (let i = 0; i < 5; i++) chronicle = addHero(chronicle, createHero({ name: `Hero ${i}` }));
+    expect(chronicle.company).toHaveLength(5);
+    expect(() => addHero(chronicle, createHero({ name: 'Sixth' }))).toThrow(CompanyError);
   });
 
   it('refuses adding the same hero twice', () => {
