@@ -124,6 +124,10 @@ test('a new player loads cultures first, then is walked through creation', async
   await make.getByRole('button', { name: /^Keen Sense/ }).click();
   await make.getByRole('button', { name: 'Wits', exact: true }).click();
   await make.getByRole('button', { name: /^Heavy Head/ }).click();
+  // A Reward with a piece it fits must go on one: not ready until it does.
+  await expect(make.getByText(/Choose the piece of gear that gets Heavy Head/)).toBeVisible();
+  await expect(make.getByText('Ready. They can take to the road.')).toHaveCount(0);
+  await expect(make.getByRole('button', { name: 'Take to the road' })).toBeDisabled();
   await make.getByLabel('Item for reward 1').selectOption({ label: 'Hatchet' });
 
   await expect(make.getByText('Ready. They can take to the road.')).toBeVisible();

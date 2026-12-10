@@ -193,7 +193,14 @@ export function CharacterCreation({
     gear: !hasGearStep || gearFinished,
     virtues:
       !hasVirtueStep ||
-      (!!culture && !!creationRules && virtuesRewardsDone(virtuesRewards, creationRules, culture, variant, wisdom)),
+      (!!culture && !!creationRules && virtuesRewardsDone(
+          virtuesRewards,
+          creationRules,
+          culture,
+          variant,
+          wisdom,
+          carried ? [...carried.weapons, ...carried.armour] : [],
+        )),
   };
   const order: Stage[] = (
     ['culture', 'attributes', 'skills', 'combat', 'features', 'name', 'calling', 'experience', 'gear', 'virtues'] as Stage[]

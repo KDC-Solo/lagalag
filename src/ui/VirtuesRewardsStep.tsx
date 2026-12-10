@@ -36,6 +36,21 @@ const ATTRS: { key: AttributeKey; label: string }[] = [
   { key: 'wits', label: 'Wits' },
 ];
 
+/** The pieces of gear Reward `i` could go on: the kinds it applies to, less
+ * any piece another pick of the same Reward already took. */
+export function rewardFits(
+  rules: CreationRules,
+  picks: RewardPick[],
+  i: number,
+  items: (Weapon | Armour)[],
+): (Weapon | Armour)[] {
+  const pick = picks[i];
+  const reward = pick && rules.startingRewards.find((r) => r.name === pick.name);
+  if (!reward) return [];
+  const usedOn = new Set(picks.filter((r, j) => j !== i && r.name === pick.name && r.itemId).map((r) => r.itemId));
+  return items.filter((it) => reward.appliesTo.includes(gearKind(it)) && !usedOn.has(it.id));
+}
+
 /** Which Virtues this hero may start with: the common list, plus the
  * culture's own once Wisdom is high enough. */
 export function virtuePool(
@@ -55,6 +70,7 @@ export function virtuesRewardsDone(
   culture: Culture,
   variant: HeroVariant | null,
   wisdom: number,
+  items: (Weapon | Armour)[],
 ): boolean {
   const { common, cultural } = virtuePool(rules, culture, wisdom);
   const virtueCount = Math.min(variant?.startingVirtues ?? 1, common.length + cultural.length);
@@ -72,7 +88,14 @@ export function virtuesRewardsDone(
     value.virtues.length >= virtueCount &&
     picksComplete &&
     commonCount >= Math.min(variant?.minCommonVirtues ?? 0, virtueCount) &&
-    value.rewards.filter((r) => r.name).length >= rewardCount
+    value.rewards.filter((r) => r.name).length >= rewardCount &&
+    // A Reward changes the piece it is set on, so it must be set on one
+    // whenever a piece fits; only with nothing to take it may it wait.
+    value.rewards.every((r, i) => {
+      if (!r.name) return true;
+      const fits = rewardFits(rules, value.rewards, i, items);
+      return fits.length === 0 || fits.some((it) => it.id === r.itemId);
+    })
   );
 }
 
@@ -247,10 +270,8 @@ export function VirtuesRewardsStep({
         Array.from({ length: rewardCount }, (_, i) => {
           const pick = value.rewards[i] ?? { name: '', itemId: '' };
           const reward = rules.startingRewards.find((r) => r.name === pick.name);
-          const usedOn = new Set(
-            value.rewards.filter((r, j) => j !== i && r.name === pick.name && r.itemId).map((r) => r.itemId),
-          );
-          const fits = reward ? items.filter((it) => reward.appliesTo.includes(gearKind(it)) && !usedOn.has(it.id)) : [];
+          const fits = rewardFits(rules, value.rewards, i, items);
+          const placed = fits.some((it) => it.id === pick.itemId);
           return (
             <div key={i}>
               <span className="label-caps">{rewardCount === 1 ? 'Your Reward' : `Reward ${i + 1}`}</span>
@@ -276,7 +297,7 @@ export function VirtuesRewardsStep({
                     aria-label={`Item for reward ${i + 1}`}
                     onChange={(e) => setReward(i, { itemId: e.target.value })}
                   >
-                    <option value="">{fits.length ? 'Choose an item…' : 'Decide later (none of your gear fits)'}</option>
+                    <option value="">{fits.length ? 'Choose an item…' : 'None of your gear fits'}</option>
                     {fits.map((it) => (
                       <option key={it.id} value={it.id}>
                         {it.name}
@@ -284,6 +305,18 @@ export function VirtuesRewardsStep({
                     ))}
                   </select>
                 </label>
+              )}
+              {reward && fits.length > 0 && !placed && (
+                <p className="make-hint" role="status">
+                  Choose the piece of gear that gets {reward.name}: it changes that piece, so the hero can't be made without it.
+                </p>
+              )}
+              {reward && fits.length === 0 && (
+                <p className="make-hint" role="status">
+                  None of your gear can take {reward.name} ({reward.appliesTo.join(', ')}). It is noted on your sheet but changes
+                  nothing yet: go back to your gear and pick a piece it fits, or later change that piece's numbers on your sheet
+                  yourself.
+                </p>
               )}
             </div>
           );
