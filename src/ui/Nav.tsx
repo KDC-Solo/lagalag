@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 export type TabId = 'company' | 'places' | 'oracle' | 'journey' | 'combat' | 'fellowship' | 'chronicle' | 'templates';
 
 interface TabDef {
@@ -43,22 +42,12 @@ interface Props {
 }
 
 export function Nav({ active, onChange, liveJourney, liveCombat, liveFellowship, restAvailable }: Props) {
-  const nav = useRef<HTMLElement>(null);
-  // On a phone the tabs scroll sideways: keep the current one in view, so the
-  // player can always see where they are (a tab opened from elsewhere, e.g.
-  // "Go to Battle", would otherwise be off the edge).
-  useEffect(() => {
-    const current = nav.current?.querySelector<HTMLElement>('button.active');
-    if (current && nav.current && nav.current.scrollWidth > nav.current.clientWidth) {
-      current.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-    }
-  }, [active]);
   const tabs = FOCUS_ON_CREATION
     ? TABS.filter((t) => FOCUSED_TABS.includes(t.id) || (t.id === 'fellowship' && (restAvailable || active === 'fellowship')))
     : TABS;
   if (tabs.length < 2) return null;
   return (
-    <nav ref={nav} className="nav" aria-label="Sections">
+    <nav className="nav" aria-label="Sections">
       {tabs.map((tab) => {
         const live =
           (tab.id === 'journey' && liveJourney) ||

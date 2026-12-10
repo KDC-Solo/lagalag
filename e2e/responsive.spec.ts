@@ -18,16 +18,20 @@ for (const [width, height] of [[390, 844], [768, 1024]] as const) {
     const as = (name: string) => ({ name: `${name}.json`, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, hero: { ...file.hero, name } })) });
     await importFile(page, ['A Long-Named Second Hero', 'Third', 'Fourth', 'Fifth'].map(as));
 
-    // Every tab can be reached and, on a tablet, shows its whole name.
+    // Every tab is in sight with its whole name, before any is touched (on a
+    // phone too: a sideways strip hid the last ones past the edge), and opens.
     const nav = page.getByRole('navigation', { name: 'Sections' });
+    const navBox = (await nav.boundingBox())!;
+    for (const tab of await nav.getByRole('button').all()) {
+      await expect(tab).toBeInViewport({ ratio: 1 });
+      const box = (await tab.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(navBox.x - 1);
+      expect(box.x + box.width).toBeLessThanOrEqual(navBox.x + navBox.width + 1);
+    }
+    expect((await nav.boundingBox())!.height).toBeLessThan(width < 640 ? 100 : 60); // two lines at most on a phone
     for (const tab of await nav.getByRole('button').all()) {
       await tab.click();
       await expect(tab).toHaveAttribute('aria-current', 'page');
-      if (width >= 768) {
-        const [box, navBox] = [await tab.boundingBox(), await nav.boundingBox()];
-        expect(box!.x).toBeGreaterThanOrEqual(navBox!.x - 1);
-        expect(box!.x + box!.width).toBeLessThanOrEqual(navBox!.x + navBox!.width + 1);
-      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
     await expect(page.getByRole('group', { name: 'Text size' }).getByRole('button', { name: 'Larger text' })).toBeInViewport();

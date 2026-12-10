@@ -3344,9 +3344,12 @@ button.world-line .world-where { letter-spacing: 0.16em; text-transform: upperca
   .app-header .nav { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow-x: visible; }
   .text-size { margin-left: auto; }
 }
-/* Phones: one line of tabs that scrolls sideways (Nav keeps the current tab in view). */
+/* Phones: the tabs wrap too, onto two lines, each line filled edge to edge,
+   so every section is in sight (a strip scrolling sideways hid The Red Book
+   and Setup past the edge, where nothing said they were). */
 @media (max-width: 640px) {
-  .app-header .nav { flex-wrap: nowrap; overflow-x: auto; }
+  .app-header .nav { gap: 0; }
+  .app-header .nav button { flex: 1 1 auto; justify-content: center; padding: 0 var(--space-2); letter-spacing: 0.05em; }
 }
 
 /* ===== MAPS: the player's own world map, and the landmark sketch ===== */
