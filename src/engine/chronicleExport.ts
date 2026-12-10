@@ -18,7 +18,7 @@ export function exportChronicleMarkdown(input: {
   const entries = sortLogChronological(input.log);
 
   const lines: string[] = [];
-  lines.push('# Chronicle');
+  lines.push(`# ${chronicle.name?.trim() || 'Chronicle'}`);
   lines.push('');
   const facts: string[] = [];
   if (chronicle.currentYear) facts.push(`Year ${chronicle.currentYear}`);

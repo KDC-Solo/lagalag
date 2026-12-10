@@ -109,7 +109,9 @@ import { Toast, type ToastMessage } from './ui/Toast.tsx';
 import { ThemePicker } from './ui/ThemePicker.tsx';
 import { HeroSheet } from './ui/HeroSheet.tsx';
 import { EyePanel } from './ui/EyePanel.tsx';
-import { NewCampaign } from './ui/NewCampaign.tsx';
+import { NewCampaign, type NewCampaignChoices } from './ui/NewCampaign.tsx';
+import { CampaignCard } from './ui/CampaignCard.tsx';
+import { beginCampaign, campaignBeginsProse } from './engine/campaign.ts';
 import { chronicleForHeroes, heroAsTheySetOut } from './engine/freshStart.ts';
 import type { Tale } from './engine/tale.ts';
 import type { CreationRules, HeroVariant } from './engine/creation.ts';
@@ -356,10 +358,12 @@ export default function App() {
   /** The activation path: name in, playable hero out, straight to the
    * Company tab with a roll ready. */
   /** The activation path: a sample hero, and their first scene ready on the Company tab. */
-  async function handleQuickStart(name: string) {
+  async function handleQuickStart(name: string, campaignName = chronicle?.name) {
     if (!chronicle) return;
     const hero = createQuickStartHero(name);
-    const next = startFirstScene(addHero(chronicle, hero), hero.id);
+    // The campaign's name comes with it: typed and then straight on to
+    // Start playing, its own save would race this one and be overwritten.
+    const next = startFirstScene(addHero({ ...chronicle, name: campaignName || undefined }, hero), hero.id);
     await persist(next, [
       createLogEntry({ type: 'company-change', heroId: hero.id, payload: { action: 'add', heroName: hero.name } }),
       createLogEntry({ type: 'prose', prose: `${FIRST_SCENE_TITLE}. ${FIRST_SCENE_OPENING}` }),
@@ -706,10 +710,17 @@ export default function App() {
 
   /** The flow persistence.ts has referenced since Milestone 0. Keeping
    * authored content by default is what makes a second campaign cheap. */
-  async function handleNewCampaign({ keepContent, keepHeroes }: { keepContent: boolean; keepHeroes: boolean }) {
+  async function handleNewCampaign({ keepContent, keepHeroes, name, havenName, patronId }: NewCampaignChoices) {
     // The same heroes, as they set out: worked out from the log before it goes.
     const carried =
       keepHeroes && chronicle ? chronicleForHeroes(chronicle, chronicle.company.map((h) => heroAsTheySetOut(h, log).hero)) : null;
+    // Set up from what is loaded now, before a full clear takes maps and patrons away.
+    const havenMap = maps.find((m) => m.havens?.some((h) => h.name === havenName)) ?? null;
+    const begun = beginCampaign(carried ?? createChronicle(), {
+      name,
+      haven: havenMap && havenName ? { map: havenMap, name: havenName } : null,
+      patron: patrons.find((p) => p.id === patronId) ?? null,
+    });
     if (keepContent) {
       await clearPlayData();
     } else {
@@ -720,16 +731,11 @@ export default function App() {
       localStorage.removeItem(ACTIVE_DICE_PACK_KEY);
       setActiveDicePackId(null);
     }
-    if (carried) {
-      await putChronicle(carried);
-      await appendLogEntry(createLogEntry({ type: 'system', prose: 'Chronicle created.' }));
-      await appendLogEntry(
-        createLogEntry({
-          type: 'system',
-          prose: `A new campaign begins. ${carried.company.map((h) => h.name).join(' and ')} set${carried.company.length === 1 ? 's' : ''} out again.`,
-        }),
-      );
-    }
+    // Always written here, heroes or not, so the name, home and patron
+    // chosen are there when the welcome screen asks for the heroes.
+    await putChronicle(begun);
+    await appendLogEntry(createLogEntry({ type: 'system', prose: 'Chronicle created.' }));
+    await appendLogEntry(createLogEntry({ type: 'system', prose: campaignBeginsProse(begun) }));
     // Drop every in-memory handle to the old campaign before reloading.
     setActiveJourneyId(null);
     setActiveFellowshipPhaseId(null);
@@ -739,12 +745,23 @@ export default function App() {
     await refresh();
     setStatus({
       tone: 'success',
-      text: carried
-        ? `New campaign started with ${carried.company.map((h) => h.name).join(' and ')}, as they first set out.`
-        : keepContent
-        ? 'New campaign started — your tables and templates were kept.'
-        : 'Everything cleared. Starting fresh.',
+      text: [
+        `${begun.name ? `${begun.name} begins` : 'New campaign started'}${
+          carried ? ` with ${carried.company.map((h) => h.name).join(' and ')}, as they first set out` : ''
+        }.`,
+        begun.safeHaven && `Home: ${begun.safeHaven.name}.`,
+        begun.patron && `Patron: ${begun.patron.patronName}.`,
+        carried ? '' : keepContent ? 'Your tables and templates were kept.' : 'Everything else was cleared.',
+      ]
+        .filter(Boolean)
+        .join(' '),
     });
+  }
+
+  /** Naming the campaign is setup, not play: saved, not logged. */
+  async function handleRenameCampaign(name: string) {
+    if (!chronicle) return;
+    await persist({ ...chronicle, name: name || undefined });
   }
 
   async function handleExport() {
@@ -1037,6 +1054,8 @@ export default function App() {
                 onGuidedCreation={cultures.length > 0 ? () => setCreating(true) : undefined}
                 onImportPacks={(files) => void handleImportPacks(files)}
                 onImportFile={(file) => void handleImportFile(file)}
+                campaignName={chronicle.name ?? ''}
+                onNameCampaign={(name) => void handleRenameCampaign(name)}
                 culturesLoaded={cultures.length}
                 loaded={[
                   cultures.length > 0 && `${cultures.length} ${cultures.length === 1 ? 'culture' : 'cultures'}`,
@@ -1301,7 +1320,7 @@ export default function App() {
             {tab === 'chronicle' && (
               <>
                 <div className="view-intro">
-                  <h2>Chronicle</h2>
+                  <h2>{chronicle.name ? `The Red Book of ${chronicle.name}` : 'The Red Book'}</h2>
                   <p>The campaign as it happened — filter it, write in it, take it with you.</p>
                 </div>
                 <ChroniclePanel
@@ -1320,8 +1339,16 @@ export default function App() {
               <>
                 <div className="view-intro">
                   <h2>Setup</h2>
-                  <p>How you like to play: dice, optional rules, your own dice art, your data, and starting over.</p>
+                  <p>Your campaign, how you like to play (dice, optional rules, your own dice art), your data, and starting a new campaign.</p>
                 </div>
+                <CampaignCard
+                  chronicle={chronicle}
+                  entries={log.length}
+                  canChooseHome={maps.some((m) => (m.havens?.length ?? 0) > 0)}
+                  canChoosePatron={patrons.length > 0}
+                  onRename={(name) => void handleRenameCampaign(name)}
+                  onGoToPlaces={() => setTab('places')}
+                />
                 {dataCard}
                 <section className="roll-panel setup-look">
                   <h3>Look</h3>
@@ -1357,7 +1384,14 @@ export default function App() {
                     onDelete={handleDeleteStepTemplate}
                   />
                 )}
-                <NewCampaign heroes={chronicle.company} log={log} onExport={handleExport} onConfirm={handleNewCampaign} />
+                <NewCampaign
+                  chronicle={chronicle}
+                  log={log}
+                  havenMap={maps.find((m) => (m.havens?.length ?? 0) > 0) ?? null}
+                  patrons={patrons}
+                  onExport={handleExport}
+                  onConfirm={(choices) => void handleNewCampaign(choices)}
+                />
                 <DicePackEditor
                   packs={dicePacks}
                   activePackId={activeDicePackId}

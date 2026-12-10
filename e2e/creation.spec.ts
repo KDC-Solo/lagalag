@@ -226,8 +226,8 @@ test('starting a new campaign returns to the welcome screen with cultures kept',
 
   // Starting over lives in Setup, in its own tab.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('button', { name: 'Setup' }).click();
-  await page.getByRole('button', { name: 'Start a new campaign…' }).click();
-  await page.getByRole('button', { name: 'Clear campaign, keep my content' }).click();
+  await page.getByRole('button', { name: 'Set up a new campaign…' }).click();
+  await page.getByRole('button', { name: 'Replace it: keep my content' }).click();
 
   await expect(page.getByRole('heading', { name: 'The road goes ever on.' })).toBeVisible();
   await expect(page.locator('.welcome-loaded')).toContainText('Loaded: 1 culture');

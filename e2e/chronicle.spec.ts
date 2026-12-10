@@ -11,7 +11,7 @@ test('the Red Book holds the rolls, takes the player\'s words and exports them',
   await expect(page.locator('.roll-panel-main')).toContainText(/Success|Failure/);
 
   await openTab(page, 'Chronicle');
-  await expect(page.getByRole('heading', { name: 'Chronicle' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'The Red Book' })).toBeVisible();
   await page.getByRole('button', { name: '▶ Start session 1' }).click();
   await expect(page.getByText(/Session 1 ·/)).toBeVisible();
   await page.getByPlaceholder('What happened, in your own words…').fill('We set out at dawn.');

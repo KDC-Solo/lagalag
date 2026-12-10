@@ -42,8 +42,8 @@ test('a new campaign clears play but keeps the tables you transcribed', async ({
   await expect(page.getByText('The old campaign.')).toBeVisible();
 
   await openTab(page, 'Setup');
-  await page.getByRole('button', { name: 'Start a new campaign…' }).click();
-  await page.getByRole('button', { name: 'Clear campaign, keep my content' }).click();
+  await page.getByRole('button', { name: 'Set up a new campaign…' }).click();
+  await page.getByRole('button', { name: 'Replace it: keep my content' }).click();
 
   // Back to a blank slate: the welcome screen, no hero, no chronicle.
   await expect(page.getByRole('heading', { name: 'The road goes ever on.' })).toBeVisible();
@@ -66,9 +66,9 @@ test('clearing everything also resets the tables to blank skeletons', async ({ p
   await importTables(page);
 
   await openTab(page, 'Setup');
-  await page.getByRole('button', { name: 'Start a new campaign…' }).click();
+  await page.getByRole('button', { name: 'Set up a new campaign…' }).click();
   await page.getByLabel(/Keep the content I loaded/).uncheck();
-  await page.getByRole('button', { name: 'Clear everything' }).click();
+  await page.getByRole('button', { name: 'Replace it: clear everything' }).click();
 
   await page.getByLabel('Name your hero').fill('Third');
   await page.getByRole('button', { name: 'Start playing →' }).click();
@@ -84,13 +84,13 @@ test('the destructive step is behind a confirmation, and cancellable', async ({ 
   await createHero(page, 'Beran');
   await openTab(page, 'Setup');
 
-  await expect(page.getByRole('button', { name: 'Clear campaign, keep my content' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Start a new campaign…' }).click();
-  await expect(page.getByText('This cannot be undone.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Export a backup first' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Replace it: keep my content' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Set up a new campaign…' }).click();
+  await expect(page.getByText(/cannot be undone/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Save a backup of .* first$/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('button', { name: 'Clear campaign, keep my content' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Replace it: keep my content' })).toHaveCount(0);
 
   // Nothing was touched.
   await openTab(page, 'Company');

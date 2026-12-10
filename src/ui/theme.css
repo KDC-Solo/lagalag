@@ -4549,3 +4549,24 @@ label.linklike:focus-within { outline: 2px solid var(--focus, var(--accent)); ou
 .paper-hex.land-dark { background: color-mix(in srgb, var(--danger) 45%, transparent); }
 .paper-hex.walked { opacity: 1; }
 .paper-hex.here { outline: 2px solid var(--fg); outline-offset: 1px; }
+
+/* ===== THE CAMPAIGN: its name, and what it holds (Setup; welcome) ===== */
+.campaign-card h3 { font-family: var(--font-display); }
+.campaign-name { display: flex; flex-direction: column; gap: var(--space-1); }
+.campaign-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-3) 0;
+}
+.campaign-facts dt { font-family: var(--font-ui); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fg-muted); }
+.campaign-facts dd { margin: 0; }
+.new-campaign-setup { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-3) 0; }
+.welcome-campaign {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: min(100%, 30rem);
+  margin: 0 auto var(--space-4);
+  text-align: left;
+}

@@ -15,10 +15,10 @@ test('a new campaign can keep the heroes, back as they set out', async ({ page }
   await expect(sheet.locator('.pool.tone-endurance .pool-now')).toHaveText('22');
 
   await openTab(page, 'Setup');
-  await page.getByRole('button', { name: 'Start a new campaign…' }).click();
+  await page.getByRole('button', { name: 'Set up a new campaign…' }).click();
   await page.getByLabel(/Keep Wren, as they were when they first set out/).check();
   await expect(page.locator('.fresh-heroes')).toContainText('Wren: Endurance back to 24, Fatigue gone.');
-  await page.getByRole('button', { name: 'Begin again with the same heroes' }).click();
+  await page.getByRole('button', { name: 'Replace it: begin again with the same heroes' }).click();
 
   // Not the welcome screen: the same hero, fresh.
   await expect(page.getByText(/New campaign started with Wren/)).toBeVisible();

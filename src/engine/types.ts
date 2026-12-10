@@ -152,6 +152,8 @@ export interface Chronicle {
   id: string;
   schemaVersion: number;
   createdAt: string; // ISO 8601
+  /** The campaign's name, the player's own: a campaign may go unnamed. */
+  name?: string;
   currentYear: number;
   /** The season of the chronicle's present — tints the world band. */
   season: Season;

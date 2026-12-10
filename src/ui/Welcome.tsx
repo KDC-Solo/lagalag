@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { BrandMark } from './BrandMark.tsx';
 
 interface Props {
-  onQuickStart: (name: string) => void;
+  /** The hero's name, and the campaign's as typed (it may not be saved yet). */
+  onQuickStart: (name: string, campaignName: string) => void;
   onFullSheet: () => void;
   /** Only offered once the player has imported cultures — the app ships
    * none, so guided creation cannot exist without them. */
@@ -17,6 +18,9 @@ interface Props {
   culturesLoaded: number;
   /** What the packs loaded so far hold, in words ("8 cultures", "a world map"). */
   loaded: string[];
+  /** The campaign's name so far ('' if none), and how to change it. */
+  campaignName: string;
+  onNameCampaign: (name: string) => void;
 }
 
 // The first thing a stranger sees, and its job is to answer three
@@ -37,12 +41,18 @@ export function Welcome({
   onImportFile,
   culturesLoaded,
   loaded,
+  campaignName,
+  onNameCampaign,
 }: Props) {
   const [name, setName] = useState('');
+  const [campaign, setCampaign] = useState(campaignName);
+  const saveCampaign = () => {
+    if (campaign.trim() !== campaignName) onNameCampaign(campaign.trim());
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    onQuickStart(name.trim() || 'The Stranger');
+    onQuickStart(name.trim() || 'The Stranger', campaign.trim());
   }
 
   return (
@@ -64,6 +74,23 @@ export function Welcome({
           needs no files at all, so it no longer waits below the pack step;
           the book's own way needs a culture pack and says so, with the
           picker right there; and a hero made on paper comes straight in. */}
+      {/* The campaign is named here, before any hero (audit of 85668c8,
+          P1-08); optional, and changed later in Setup. A new campaign set
+          up in Setup arrives here with its name already given. */}
+      <div className="welcome-campaign">
+        <label htmlFor="campaign-name-welcome" className="label-caps">
+          Name your campaign
+        </label>
+        <input
+          id="campaign-name-welcome"
+          value={campaign}
+          placeholder="Optional: you can name it later in Setup"
+          onChange={(e) => setCampaign(e.target.value)}
+          onBlur={saveCampaign}
+          onKeyDown={(e) => e.key === 'Enter' && saveCampaign()}
+        />
+      </div>
+
       <section className="welcome-paths" aria-label="Ways to begin">
         <form className="welcome-path" onSubmit={submit}>
           <h2>Try a first scene</h2>
