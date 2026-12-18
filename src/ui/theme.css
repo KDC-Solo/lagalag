@@ -3882,6 +3882,28 @@ button.world-line { flex-direction: row; flex-wrap: wrap; justify-content: cente
 .world-map-overlay .hex.start { fill: rgba(60, 80, 140, 0.3); stroke: rgba(40, 60, 120, 0.9); stroke-width: 2; }
 .world-map-overlay .hex.via { stroke: rgba(40, 60, 120, 0.9); stroke-width: 2; stroke-dasharray: 4 3; fill: none; }
 .world-map-overlay .hex.peril { fill: none; stroke: rgba(150, 30, 30, 0.95); stroke-width: 2.5; }
+.world-map-overlay .hex.been { fill: rgba(70, 90, 60, 0.22); stroke: rgba(50, 70, 40, 0.45); }
+.world-map-overlay .hex.noted { fill: rgba(176, 132, 52, 0.18); stroke: rgba(122, 90, 32, 0.9); stroke-width: 1.5; stroke-dasharray: 3 2; }
+.world-map-overlay .hex.pinned { fill: rgba(176, 132, 52, 0.5); stroke: rgba(122, 90, 32, 1); stroke-width: 2; }
+.world-map-overlay .hex.picked { fill: rgba(255, 255, 255, 0.18); stroke: var(--accent); stroke-width: 3; }
+.hex-card {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.hex-card header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.hex-card h4 { font-family: var(--font-display); margin: 0; font-size: 1.15rem; }
+.hex-card p { margin: 0; }
+.hex-card-facts { color: var(--gold-text); }
+.hex-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.hex-card-note { display: flex; flex-direction: column; gap: var(--space-1); }
+.hex-card-note span { font-family: var(--font-display); }
+.hex-card > button { align-self: flex-start; }
+.hex-marks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.hex-marks-label { font-family: var(--font-display); margin-right: var(--space-1); }
+.hex-mark { font-size: 0.95rem; max-width: 100%; text-align: left; }
+.hex-mark.active { border-color: var(--accent); }
+.hex-mark-note { font-style: italic; }
 .road { display: flex; flex-direction: column; gap: var(--space-4); }
 .road-panel {
   display: flex; flex-direction: column; gap: var(--space-3);

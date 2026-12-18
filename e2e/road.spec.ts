@@ -56,6 +56,8 @@ test('a journey: plan it on the hex map, march, meet events, arrive', async ({ p
 
   // The company stands at the tower, and Places takes it from there.
   await expect(page.getByRole('button', { name: 'Go to The Far Tower' })).toBeVisible();
+  // The map on Places remembers every hex the road took them through.
+  expect(await page.locator('.where-you-are .world-map-overlay .hex.been').count()).toBeGreaterThan(5);
   await openTab(page, 'Journey');
   await expect(page.getByRole('button', { name: /Set out for/ })).toHaveCount(0);
 });

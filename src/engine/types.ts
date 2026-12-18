@@ -4,6 +4,7 @@ import type { TaleState } from './tale.ts';
 import type { MapPoint } from './worldMap.ts';
 import type { LandmarkVisit } from './landmark.ts';
 import type { RoadJourney } from './road.ts';
+import type { HexMemory } from './hexMemory.ts';
 import type { VariantEffects } from './creation.ts';
 // Core data model — PRD §7.
 
@@ -172,6 +173,8 @@ export interface Chronicle {
   firstScene?: FirstSceneState | null;
   /** Where the company is on a world map, when the player has put them there. A landmark visit in progress shows there instead. */
   mapMarker?: MapPoint;
+  /** What the company remembers of each world map, by map id: hexes it has been in, and the player's pins and notes (hexMemory.ts). */
+  hexMemory?: Record<string, HexMemory>;
   phaseCount: number;
   company: Hero[];
   /** F1.3 — all rolls default to this hero. Null only when the company is empty. */

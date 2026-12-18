@@ -1,4 +1,5 @@
 import type { WorldMap } from './engine/worldMap.ts';
+import { rememberWhereabouts } from './engine/hexMemory.ts';
 import { useEffect, useRef, useState } from 'react';
 import { addHero, getActiveHero, removeHero, replaceHero, setActiveHero } from './engine/company.ts';
 import { createQuickStartHero } from './engine/hero.ts';
@@ -611,7 +612,9 @@ export default function App() {
   }
 
   /** Landmark visits live on the chronicle; their log entries follow. */
-  async function handleLandmarkApply(next: Chronicle, entries: LogEntry[]) {
+  async function handleLandmarkApply(given: Chronicle, entries: LogEntry[]) {
+    // Wherever Places or the Road leave the company, the map remembers it was there.
+    const next = rememberWhereabouts(given, maps);
     await putChronicle(next);
     const stamped = entries.map((e) => stampSession(e, next));
     for (const entry of stamped) await appendLogEntry(entry);

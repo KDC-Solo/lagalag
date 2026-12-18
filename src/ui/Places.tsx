@@ -43,6 +43,7 @@ import { faceArt, featFaceKey } from '../engine/dicePack.ts';
 import { chooseWorldMap, type WorldMap } from '../engine/worldMap.ts';
 import { hexAt, shortestPath } from '../engine/hexGrid.ts';
 import { WorldMapView } from './WorldMapView.tsx';
+import { RememberingMap } from './RememberingMap.tsx';
 import { LandmarkSketch } from './LandmarkSketch.tsx';
 import { actionKeys, visitChanges, type VisitChanges } from '../engine/visitChanges.ts';
 
@@ -198,16 +199,23 @@ export function Places({ chronicle, landmarks, maps, dicePack, onApply, onBeginC
   const worldPanel = worldMap ? (
     <section className="where-you-are" aria-label="Where you are">
       <h3>Where you are</h3>
-      <WorldMapView
+      <RememberingMap
         map={worldMap}
+        chronicle={chronicle}
         landmarks={landmarks}
         visits={visits}
-        here={chronicle.mapMarker?.map === worldMap.id ? chronicle.mapMarker : null}
         onMove={(p) => void onApply({ ...chronicle, mapMarker: p }, [])}
+        onSave={(next) => void onApply(next, [])}
       />
       <p className="make-hint">
         Drag to look around; pinch or use + and − to zoom. Pins are the places you have loaded (filled once you've been).
         Tap <b>Move us</b>, then the map, to show where the company is between places.
+        {worldMap.hexGrid && (
+          <>
+            {' '}Shaded hexes are where the company has been. Tap any hex to see what land it is and how far, and to pin it or write
+            yourself a note there.
+          </>
+        )}
       </p>
     </section>
   ) : (

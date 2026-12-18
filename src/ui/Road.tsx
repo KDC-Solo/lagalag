@@ -3,9 +3,10 @@ import { changeResource, recordSkillRoll, spendHopeIfUsed } from '../engine/acti
 import { woundSeverity } from '../engine/combat.ts';
 import { rollFeatDie, rollSuccessDie, type FavourMode, type FeatDieFace, type SkillRollResult } from '../engine/dice.ts';
 import { adjustEyeScore, eyeIncreaseForRoll } from '../engine/eyeAwareness.ts';
-import { hexAt, hexCentre, hexCorners, hexKey, landAt, perilousAt, sameHex, shortestPath, type Hex, type HexGrid, type Land } from '../engine/hexGrid.ts';
+import { hexAt, hexCentre, hexCorners, hexKey, landAt, sameHex, shortestPath, type Hex, type HexGrid } from '../engine/hexGrid.ts';
 import { comeToLandmark, shadowGain, type Landmark } from '../engine/landmark.ts';
 import { createLogEntry } from '../engine/log.ts';
+import { describeHex, LAND_WORDS } from '../engine/hexMemory.ts';
 import type { OracleTable } from '../engine/oracleTable.ts';
 import {
   currentHex, eventOutcome, eventTypeFor, fatigueAtEnd, favourForLand, heroesInRole, hexesLeft, journeyDays, JOURNEY_EVENTS, march,
@@ -34,9 +35,6 @@ interface Props {
   onImportPacks: (files: File[]) => void;
 }
 
-const LAND_WORDS: Record<Land, string> = {
-  border: 'a Border Land', wild: 'a Wild Land', dark: 'a Dark Land', impassable: 'impassable ground', sea: 'water', off: 'off the map',
-};
 const FAVOUR_WORDS: Record<FavourMode, string> = {
   favoured: 'Border Land: the Loremaster rolls two Feat dice and keeps the better.',
   normal: 'Wild Land: one Feat die.',
@@ -525,13 +523,6 @@ function guideName(j: RoadJourney, heroes: Hero[]): string {
 
 function pts(g: HexGrid, h: Hex, aspect: number): string {
   return hexCorners(g, h, aspect).map((p) => `${p.x},${p.y}`).join(' ');
-}
-
-function describeHex(g: HexGrid, h: Hex, landmarks: Landmark[], mapId: string, aspect: number): string {
-  const here = landmarks.find((l) => l.mapPosition?.map === mapId && sameHex(hexAt(g, l.mapPosition.x, l.mapPosition.y, aspect) ?? { c: -1, r: -1 }, h));
-  if (here) return here.name;
-  const area = perilousAt(g, h);
-  return area ? area.name : `a place in ${LAND_WORDS[landAt(g, h)]}`;
 }
 
 // ── On the road ────────────────────────────────────────────────────────
